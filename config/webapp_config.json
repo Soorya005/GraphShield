@@ -1,0 +1,44 @@
+{
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8000,
+    "max_upload_size_mb": 50,
+    "debug": false
+  },
+  "models": {
+    "original_arm": {
+      "name": "GraphShield Original CFG",
+      "checkpoint_path": "outputs/local_run_phase5/original/original_best.pt",
+      "in_channels": 44,
+      "hidden_dim": 64,
+      "num_classes": 2
+    },
+    "reduced_arm": {
+      "name": "GraphShield PCC Reduced CFG",
+      "checkpoint_path": "outputs/local_run_phase5/reduced/reduced_best.pt",
+      "in_channels": 44,
+      "hidden_dim": 64,
+      "num_classes": 2
+    }
+  },
+  "inference": {
+    "decision_threshold_tau": 0.50,
+    "raw_logit_threshold": 0.00,
+    "default_arm": "reduced",
+    "device": "cpu"
+  },
+  "screening": {
+    "abstain_on_managed_dotnet": true,
+    "abstain_on_mixed_mode_cli": true,
+    "abstain_on_empty_cfg": true,
+    "abstain_on_degenerate_stub": true,
+    "warning_extreme_ood_node_count": 20000,
+    "warning_extreme_ood_edge_ratio": 5.0,
+    "show_unseen_family_notice": true
+  },
+  "notices": {
+    "unseen_family_notice": "Empirical Generalization Notice: Leave-One-Family-Out (LOFO) evaluation shows that while GraphShield achieves >99.5% accuracy on known families, detection recall on unseen, structurally novel malware families (e.g., Mediyes, Locker) drops significantly (56%-70%). Predictions on unknown zero-day strains should be cross-verified with token and API behavioral signatures.",
+    "dotnet_abstention_notice": "Binary relies on the MSCOREE CLR execution runtime. angr control-flow graphs contain only 2-node stub thunks that do not represent execution semantics. Static IL decompilation or dynamic sandbox execution is required.",
+    "ood_graph_notice": "Graph scale (N nodes) significantly exceeds standard training distribution (median N = 2,684). Logits are extrapolated."
+  }
+}

@@ -1,0 +1,4 @@
+Model,Test Samples,Accuracy,Balanced Accuracy,Macro-F1,Malware F1,Benign Recall (Specificity),Malware Recall (Sensitivity),TN,FP,FN,TP,"Confusion Matrix [[TN, FP], [FN, TP]]"
+Token-Bag (SVD) + Logistic Regression (Balanced),2531,0.9731,0.9644,0.9355,0.9848,0.9532,0.9756,265,13,55,2198,"[[265, 13], [55, 2198]]"
+WL-Hash Nearest-Neighbor (Exact + Fallback 1-NN),2531,0.9601,0.8562,0.8885,0.9778,0.723,0.9893,201,77,24,2229,"[[201, 77], [24, 2229]]"
+LightGBM on Handcrafted Features (Balanced),2531,0.9957,0.9928,0.989,0.9976,0.9892,0.9964,275,3,8,2245,"[[275, 3], [8, 2245]]"

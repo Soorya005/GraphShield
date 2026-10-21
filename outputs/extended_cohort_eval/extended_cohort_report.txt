@@ -1,0 +1,75 @@
+============================================================================
+GraphShield Extended Cohort Evaluation Report (100 Samples)
+Generated: 2026-10-20T13:16:07.058611
+============================================================================
+
+1. Evaluation Cohort Distribution
+   Total Samples Tested:     100
+   Benign Samples:           50 (Diverse Windows utilities, compilers, CLI tools)
+   Malware Samples:          50 (Balanced across all 5 corpus malware families)
+     - benign        : 50 samples
+     - Locker        : 10 samples
+     - Mediyes       : 10 samples
+     - Winwebsec     : 10 samples
+     - Zbot          : 10 samples
+     - Zeroaccess    : 10 samples
+
+2. Classification Performance Comparison
+   Metric                   Original CFG Arm       Reduced CFG Arm        Diff (Red - Orig) 
+   ------------------------------------------------------------------------
+   Accuracy                 98.00%                 98.00%                 +0.00%
+   Macro-F1                 0.9800                 0.9800                 +0.0000
+   Malware F1               0.9796                 0.9796                 +0.0000
+   Macro-Precision          0.9808                 0.9808                 +0.0000
+   Macro-Recall             0.9800                 0.9800                 +0.0000
+   False Positive Rate      0.00%                 0.00%                 +0.00%
+
+   Confusion Matrices:
+     Original: TN=50  FP= 0  |  FN= 2  TP=48
+     Reduced:  TN=50  FP= 0  |  FN= 2  TP=48
+
+3. Graph Complexity & PCC Reduction Statistics
+   Total Cohort Nodes:       434,219 (Orig) -> 391,370 (Reduced)
+   Total Nodes Removed:      42,849 (9.87%)
+   Total Cohort Edges:       537,612 (Orig) -> 494,763 (Reduced)
+   Total Edges Removed:      42,849 (7.97%)
+   Node Reduction %:
+     Mean:   7.89% | Median: 8.16%
+     Min:    0.00% | Max:    13.60%
+     P25:    5.05% | P75:    10.92%
+   Edge Reduction %:
+     Mean:   6.19% | Median: 5.67%
+     Min:    0.00% | Max:    13.47%
+     P25:    3.63% | P75:    7.81%
+
+   Reduction by Family:
+     - Locker      : Mean Node Red =  5.33% | Mean Edge Red =  4.09%
+     - Mediyes     : Mean Node Red =  9.53% | Mean Edge Red =  6.14%
+     - Winwebsec   : Mean Node Red = 10.99% | Mean Edge Red =  8.85%
+     - Zbot        : Mean Node Red =  9.53% | Mean Edge Red =  9.54%
+     - Zeroaccess  : Mean Node Red = 11.52% | Mean Edge Red = 10.94%
+     - benign      : Mean Node Red =  6.40% | Mean Edge Red =  4.45%
+
+4. Model Agreement Analysis
+   Raw Prediction Agreement: 100.00% (100/100 samples)
+   Cohen's Kappa (kappa):    1.0000 (Near-perfect agreement)
+   Disagreements:            0 sample(s)
+
+5. Latency Breakdown (Intel Core Ultra CPU execution)
+   Feature Extraction Latency (per graph):
+     Original Feat Extr:     53.29 ms
+     Reduced Feat Extr:      76.07 ms
+     PCC Chain Compression:  93.30 ms
+     Total Reduced Prep:     169.37 ms
+   GNN Model Inference Latency (per graph):
+     Original Inference:     4.07 ms
+     Reduced Inference:      5.90 ms (Speedup: 0.69x)
+
+6. CFG Extraction Resilience & Failure Rate (Corpus-Wide)
+   Total Binaries Ingested:  9,356
+   Successful Extractions:   8,616 (92.09%)
+   Extraction Failures:      525 (5.61%)
+   Timeouts (>120s limit):   203 (2.17%)
+   Non-PE Skips:             12 (0.13%)
+   Net CFG Failure Rate:     7.78% (92.07% overall success rate)
+============================================================================

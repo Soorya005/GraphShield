@@ -1,0 +1,74 @@
+{
+  "arm": "reduced",
+  "best_epoch": 43,
+  "best_val_f1": 0.9787898801056696,
+  "best_val_auc": 0.9989881943835657,
+  "test_accuracy": 0.9952587909917029,
+  "test_macro_f1": 0.9878770751707555,
+  "test_macro_prec": 0.9878770751707555,
+  "test_macro_rec": 0.9878770751707555,
+  "test_roc_auc": 0.9978677510721117,
+  "test_mal_prec": 0.9973368841544608,
+  "test_mal_rec": 0.9973368841544608,
+  "test_mal_f1": 0.9973368841544608,
+  "confusion_matrix": [
+    [
+      272,
+      6
+    ],
+    [
+      6,
+      2247
+    ]
+  ],
+  "family_results": {
+    "Locker": {
+      "n": 74,
+      "accuracy": 0.9324324324324325,
+      "recall": 0.9324324324324325,
+      "f1": 0.965034965034965,
+      "auc": 1.0
+    },
+    "Mediyes": {
+      "n": 431,
+      "accuracy": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "auc": 1.0
+    },
+    "Winwebsec": {
+      "n": 1272,
+      "accuracy": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "auc": 1.0
+    },
+    "Zbot": {
+      "n": 441,
+      "accuracy": 0.9977324263038548,
+      "recall": 0.9977324263038548,
+      "f1": 0.9988649262202043,
+      "auc": 1.0
+    },
+    "Zeroaccess": {
+      "n": 35,
+      "accuracy": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "auc": 1.0
+    },
+    "benign": {
+      "n": 278,
+      "accuracy": 0.9784172661870504,
+      "recall": 0.9784172661870504,
+      "f1": 0.9890909090909091,
+      "auc": 1.0
+    }
+  },
+  "infer_time_s": 23.113951206207275,
+  "infer_ms_per_graph": 9.132339473017494,
+  "total_nodes": 9747539,
+  "total_edges": 13153760,
+  "ckpt_path": "outputs/local_run_phase5\\reduced\\reduced_best.pt",
+  "generated_at": "2026-10-20T12:32:23.524639"
+}

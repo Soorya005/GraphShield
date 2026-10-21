@@ -1,0 +1,35 @@
+{
+  "manifest_total_rows": 9356,
+  "manifest_status_counts": {
+    "success": 8616,
+    "failure": 525,
+    "timeout": 203,
+    "skip_non_pe": 12
+  },
+  "manifest_split_counts": {
+    "train": 6524,
+    "test": 2832
+  },
+  "manifest_success_by_split": {
+    "train": 6013,
+    "test": 2603
+  },
+  "manifest_success_by_split_and_label": {
+    "test_0": 284,
+    "test_1": 2319,
+    "train_0": 681,
+    "train_1": 5332
+  },
+  "manifest_zero_nodes": {
+    "test_0": 6,
+    "test_1": 66,
+    "train_0": 23,
+    "train_1": 148
+  },
+  "manifest_usable_nodes": {
+    "test_0": 278,
+    "test_1": 2253,
+    "train_0": 658,
+    "train_1": 5184
+  }
+}

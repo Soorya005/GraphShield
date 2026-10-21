@@ -1,0 +1,39 @@
+{
+  "arm": "original",
+  "best_epoch": 1,
+  "best_val_f1": 1.0,
+  "best_val_auc": NaN,
+  "test_accuracy": 1.0,
+  "test_macro_f1": 1.0,
+  "test_macro_prec": 1.0,
+  "test_macro_rec": 1.0,
+  "test_roc_auc": NaN,
+  "test_mal_prec": 0.0,
+  "test_mal_rec": 0.0,
+  "test_mal_f1": 0.0,
+  "confusion_matrix": [
+    [
+      10,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "family_results": {
+    "benign": {
+      "n": 10,
+      "accuracy": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "auc": 1.0
+    }
+  },
+  "infer_time_s": 0.031369924545288086,
+  "infer_ms_per_graph": 3.1369924545288086,
+  "total_nodes": 6794,
+  "total_edges": 9914,
+  "ckpt_path": "outputs/local_run_20261020_101620\\original\\original_best.pt",
+  "generated_at": "2026-10-20T10:19:42.157109"
+}

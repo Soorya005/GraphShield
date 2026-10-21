@@ -1,0 +1,62 @@
+{
+  "data/processed/manifest.csv": {
+    "sha256": "96e7bf442d4b0c94139cf6d396b625743efd1e519b66e485d10fc1214ff6cbc0",
+    "size_bytes": 1706358
+  },
+  "data/processed/svd_transform.joblib": {
+    "sha256": "884a9d12a644f9a0a7a0a0f36e38752230f12004d931dc32792d8aae6a118e1d",
+    "size_bytes": 263655
+  },
+  "data/processed/svd_transform_validation.joblib": {
+    "sha256": "fe0a9763302c2edec86d31603be8f4037f7ac9c5f8d5426acbe3bc4f3e3af2e0",
+    "size_bytes": 263655
+  },
+  "data/splits/primary_split.json": {
+    "sha256": "9e7a8b0d8c65d20631a6b5595bee64d8d7f27a7fd63fe583522d89993054e101",
+    "size_bytes": 4121525
+  },
+  "data/splits/x86_split.json": {
+    "sha256": "45846d712ce44ed81ac5a5e092851b212a0c1bae0c0a18cbe5a4e0b8a4fd2246",
+    "size_bytes": 3936294
+  },
+  "outputs/expanded_external_eval/expanded_external_predictions.csv": {
+    "sha256": "43c04e91adeea037b616be7e949ac2f9756915ee8572589470eb90685cb1fb2f",
+    "size_bytes": 5523
+  },
+  "outputs/extended_cohort_eval/extended_cohort_metrics.csv": {
+    "sha256": "7bc063286c86a96b7810e310276679709cec56520062fbfe55bc946e4c2951ac",
+    "size_bytes": 436
+  },
+  "outputs/extended_cohort_eval/extended_cohort_report.txt": {
+    "sha256": "45795477ae2ba0daa656dc9b18f9bae47aabea6e6dce1f501cd79946699ba01d",
+    "size_bytes": 3506
+  },
+  "outputs/extended_cohort_eval/per_sample_predictions.csv": {
+    "sha256": "2c2820151d115fb9eea0fa199c7ea234ec55c885038c9abffdaa1785739fb974",
+    "size_bytes": 28966
+  },
+  "outputs/local_run_phase5/original/original_best.pt": {
+    "sha256": "0f67c8a4e9864b873179434fc01d88172dad94c68b256bb794937d12b69b4e8a",
+    "size_bytes": 280959
+  },
+  "outputs/local_run_phase5/original/original_latest.pt": {
+    "sha256": "86c89be2c4bddab585d6da402663c7f0ef709667181e3352a31d712f57113db2",
+    "size_bytes": 287835
+  },
+  "outputs/local_run_phase5/reduced/reduced_best.pt": {
+    "sha256": "c9f1adc51182994f5700205ea1f1988731af168a748a83d0ff8fa6262314532c",
+    "size_bytes": 280913
+  },
+  "outputs/local_run_phase5/reduced/reduced_latest.pt": {
+    "sha256": "f68397e03d5af12cb1db9836e0760325ae05cc1700f5a530d89e6b5160beb9e1",
+    "size_bytes": 287725
+  },
+  "outputs/recent_malware_test/recent_test_predictions.csv": {
+    "sha256": "537093d696e46adb7e29d69c2f0f62c276ac23cfef1df4f206dbe35f1cf840da",
+    "size_bytes": 8182
+  },
+  "outputs/recent_malware_test/recent_test_report.txt": {
+    "sha256": "0884ec0feddb32ae16a26dc772b7c5e3f1ffb98de2b9f7eeac7ee106a6c040a7",
+    "size_bytes": 4212
+  }
+}

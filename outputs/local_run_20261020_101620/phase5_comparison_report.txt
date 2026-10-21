@@ -1,0 +1,33 @@
+========================================================================
+GraphShield Phase 5 -- Local Windows A/B Comparison Report
+Generated: 2026-10-20T10:18:11.831606
+========================================================================
+
+1. Research Invariants
+   Architecture: 2x SAGEConv(64) -> Mean+Max Pool (128) -> MLP(64, 2)
+   Batch size: 4 | Adam lr=0.001 wd=1e-4 | Epochs: 50 | Seed: 42
+   Class weights: Benign=4.439210, Malware=0.563465
+   Node cap: NOT APPLIED (Full 5,842 usable train corpus)
+
+2. Performance Comparison
+   Metric               Original Arm       Reduced Arm        Diff (Red - Orig) 
+------------------------------------------------------------------------
+   Accuracy             1.0000             1.0000                        +0.0000
+   Macro-F1             1.0000             1.0000                        +0.0000
+   ROC-AUC              nan                nan                              +nan
+   Malware F1           0.0000             0.0000                        +0.0000
+   Macro-Precision      1.0000             1.0000                        +0.0000
+   Macro-Recall         1.0000             1.0000                        +0.0000
+
+3. Computational Efficiency Comparison
+   Original Test Nodes: 6,794 | Edges: 9,914
+   Reduced  Test Nodes: 6,228 | Edges: 9,348
+   Compression: 8.33% nodes removed, 5.71% edges removed
+   Original Inference Time: 0.03s (3.37 ms/graph)
+   Reduced  Inference Time: 0.03s (3.17 ms/graph)
+
+4. Confusion Matrices
+   Original: TN=10   FP=0    | FN=0    TP=0   
+   Reduced:  TN=10   FP=0    | FN=0    TP=0   
+
+========================================================================

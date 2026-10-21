@@ -1,0 +1,4 @@
+Model,Test Samples,Accuracy,Balanced Accuracy,Macro-F1,Weighted-F1,Malware F1,Benign Recall (Specificity),Malware Recall (Sensitivity),TN,FP,FN,TP,"Confusion Matrix [[TN, FP], [FN, TP]]"
+Majority-class Baseline (always Malware),2531,0.8902,0.5,0.4709,0.8384,0.9419,0.0,1.0,0,278,0,2253,"[[0, 278], [0, 2253]]"
+Metadata-only Logistic Regression,2531,0.9411,0.7367,0.8036,0.9318,0.968,0.4748,0.9987,132,146,3,2250,"[[132, 146], [3, 2250]]"
+Metadata-only Random Forest (100 trees),2531,0.9644,0.8586,0.8987,0.9624,0.9803,0.723,0.9942,201,77,13,2240,"[[201, 77], [13, 2240]]"

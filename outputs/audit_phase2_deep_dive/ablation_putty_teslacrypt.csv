@@ -1,0 +1,6 @@
+Sample,Condition,Nodes,Edges,Removed Nodes,p(Malware),Pred Class,Delta p,Classification Correct
+"PuTTY (benign, AMD64)",Baseline (Full CFG),57818,95030,0,0.971725,MALWARE,0.0,False
+"PuTTY (benign, AMD64)",Ablated: Removed Hooked/Library Nodes,57468,91802,350,0.97248,MALWARE,0.000756,False
+"TeslaCrypt (malware, x86)",Baseline (Full CFG),3337,4879,0,6.5e-05,BENIGN,0.0,False
+"TeslaCrypt (malware, x86)",Ablated: Removed Hooked Nodes,3264,4768,73,0.000157,BENIGN,9.3e-05,False
+"TeslaCrypt (malware, x86)",Ablated: Removed Hooked + CRT Runtime Nodes,3262,4764,75,0.000157,BENIGN,9.3e-05,False

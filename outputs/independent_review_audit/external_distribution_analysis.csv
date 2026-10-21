@@ -1,0 +1,14 @@
+sample,nodes,pct_in_benign_train,pct_in_malware_train,z_score_benign_train,z_score_malware_train
+putty.exe,57818,98.5,100.0,4.07,10.75
+taskmgr.exe,166282,100.0,100.0,12.85,32.6
+procmon.exe,70632,99.1,100.0,5.11,13.33
+autoruns.exe,28962,94.9,99.4,1.74,4.94
+cmd.exe,16325,86.6,99.2,0.71,2.39
+calc.exe,229,14.7,10.3,-0.59,-0.85
+Zeus_Trojan.exe,2990,49.3,60.8,-0.37,-0.3
+WannaCry.exe,2342,42.4,44.9,-0.42,-0.43
+Cerber.exe,6854,72.7,71.9,-0.05,0.48
+TeslaCrypt.exe,3337,53.2,64.0,-0.34,-0.23
+Kovter.exe,6496,71.5,71.8,-0.08,0.41
+Locky.exe,4825,64.8,65.8,-0.22,0.07
+Petrwrap.exe,4367,63.0,65.8,-0.26,-0.02

@@ -1,0 +1,15 @@
+{
+  "native_test_samples": 2484,
+  "benign_count": 234,
+  "malware_count": 2250,
+  "benign_recall": 0.9871794871794872,
+  "malware_recall": 0.9942222222222222,
+  "accuracy": 0.9935587761674718,
+  "balanced_accuracy": 0.9907008547008547,
+  "macro_f1": 0.981481861132596,
+  "roc_auc": 0.9996771130104464,
+  "arm": "reduced",
+  "seed": 7,
+  "best_epoch": 19,
+  "best_val_f1": 0.9793293441973632
+}

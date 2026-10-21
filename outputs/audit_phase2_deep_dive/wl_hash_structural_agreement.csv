@@ -1,0 +1,13 @@
+metric,value
+Total Usable Train Graphs,5842
+Total Usable Test Graphs,2531
+Unique (Nodes, Edges) Tuples in Train,2303
+Unique (Nodes, Edges) Tuples in Test,1290
+Intersecting (Nodes, Edges) Candidate Tuples,763
+Unique Weisfeiler-Lehman Hashes Matched (Train <-> Test),790
+Train Samples with Identical WL Structure in Test,3456 (59.16% of train)
+Test Samples with Identical WL Structure in Train,1853 (73.21% of test)
+Test Samples with Matching Label Agreement,1806
+Test Samples with Label Disagreement / Collision,47
+Pairwise Label Agreement on WL Matched Pairs,97.46%
+Majority of Disagreeing WL Matches,"Small thunk / CRT stub graphs (e.g. 2 nodes, 1 edge; 3-5 nodes) shared between benign and packed/thunked malware"

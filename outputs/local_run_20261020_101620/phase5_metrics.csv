@@ -1,0 +1,3 @@
+arm,best_epoch,best_val_f1,best_val_auc,test_accuracy,test_macro_f1,test_macro_prec,test_macro_rec,test_roc_auc,test_mal_prec,test_mal_rec,test_mal_f1,infer_time_s,infer_ms_per_graph
+original,1,1.0,nan,1.0,1.0,1.0,1.0,nan,0.0,0.0,0.0,0.03370547294616699,3.370547294616699
+reduced,1,1.0,nan,1.0,1.0,1.0,1.0,nan,0.0,0.0,0.0,0.03167247772216797,3.167247772216797

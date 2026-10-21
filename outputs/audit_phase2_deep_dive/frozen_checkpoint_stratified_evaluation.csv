@@ -1,0 +1,7 @@
+Arm,Architecture,Total Samples,Benign Samples,Malware Samples,Benign Recall (Specificity),Malware Recall (Sensitivity),Accuracy,Balanced Accuracy,Macro-F1,"Confusion Matrix [[TN, FP], [FN, TP]]"
+Original Arm,all,2531,278,2253,0.9964,0.9951,0.9953,0.9958,0.9881,"[[277, 1], [11, 2242]]"
+Original Arm,x86,2389,138,2251,0.9928,0.996,0.9958,0.9944,0.9813,"[[137, 1], [9, 2242]]"
+Original Arm,x64,134,132,2,1.0,0.0,0.9851,0.5,0.4962,"[[132, 0], [2, 0]]"
+Reduced Arm,all,2531,278,2253,0.9784,0.9973,0.9953,0.9879,0.9879,"[[272, 6], [6, 2247]]"
+Reduced Arm,x86,2389,138,2251,0.9565,0.9973,0.995,0.9769,0.9769,"[[132, 6], [6, 2245]]"
+Reduced Arm,x64,134,132,2,1.0,1.0,1.0,1.0,1.0,"[[132, 0], [0, 2]]"

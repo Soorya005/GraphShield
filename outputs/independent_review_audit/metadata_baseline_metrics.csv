@@ -1,0 +1,3 @@
+model,features,test_accuracy,test_precision,test_recall,test_f1,test_roc_auc
+Metadata-only Logistic Regression,"is_x64, nodes, edges, edge_node_ratio",0.9289,0.9564,0.9642,0.9603,0.786
+Metadata-only Random Forest (100 trees),"is_x64, nodes, edges, edge_node_ratio",0.9708,0.977,0.9905,0.9837,0.9592

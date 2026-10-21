@@ -1,0 +1,2 @@
+epoch,train_loss,train_accuracy,train_macro_f1,validation_loss,validation_accuracy,validation_macro_f1,validation_roc_auc,epoch_time_s
+1,0.494753,0.8125,0.448276,0.183447,1.0,1.0,nan,0.929

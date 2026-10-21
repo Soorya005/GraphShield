@@ -1,0 +1,39 @@
+{
+  "arm": "reduced",
+  "best_epoch": 1,
+  "best_val_f1": 1.0,
+  "best_val_auc": NaN,
+  "test_accuracy": 1.0,
+  "test_macro_f1": 1.0,
+  "test_macro_prec": 1.0,
+  "test_macro_rec": 1.0,
+  "test_roc_auc": NaN,
+  "test_mal_prec": 0.0,
+  "test_mal_rec": 0.0,
+  "test_mal_f1": 0.0,
+  "confusion_matrix": [
+    [
+      10,
+      0
+    ],
+    [
+      0,
+      0
+    ]
+  ],
+  "family_results": {
+    "benign": {
+      "n": 10,
+      "accuracy": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "auc": 1.0
+    }
+  },
+  "infer_time_s": 0.03167247772216797,
+  "infer_ms_per_graph": 3.167247772216797,
+  "total_nodes": 6228,
+  "total_edges": 9348,
+  "ckpt_path": "C:\\Users\\SOORYA\\projects\\major project\\malware\\outputs\\local_run_20261020_101620\\reduced\\reduced_best.pt",
+  "generated_at": "2026-10-20T10:18:11.717855"
+}

@@ -1,0 +1,7 @@
+Family,Attempted Samples,Success,Failure,Timeout,Skip Non-PE,Zero-Node,Usable Graphs (N > 0),Success Rate (%),Failure Rate (%),Timeout Rate (%),Skip Rate (%),Zero-Node Rate (%),Usable Yield (%)
+Locker,330,277,37,16,0,25,252,83.94,11.21,4.85,0.0,7.58,76.36
+Mediyes,1450,1444,0,6,0,2,1442,99.59,0.0,0.41,0.0,0.14,99.45
+Winwebsec,4400,4260,118,22,0,0,4260,96.82,2.68,0.5,0.0,0.0,96.82
+Zbot,2100,1617,347,136,0,187,1430,77.0,16.52,6.48,0.0,8.9,68.1
+Zeroaccess,76,53,11,12,0,0,53,69.74,14.47,15.79,0.0,0.0,69.74
+benign,1000,965,12,11,12,29,936,96.5,1.2,1.1,1.2,2.9,93.6

@@ -1,0 +1,74 @@
+{
+  "arm": "original",
+  "best_epoch": 13,
+  "best_val_f1": 0.9768956143172087,
+  "best_val_auc": 0.9988201689021361,
+  "test_accuracy": 0.9952587909917029,
+  "test_macro_f1": 0.9880647737132653,
+  "test_macro_prec": 0.9806798620399266,
+  "test_macro_rec": 0.9957602493238432,
+  "test_roc_auc": 0.9993565733298847,
+  "test_mal_prec": 0.9995541685242978,
+  "test_mal_rec": 0.9951176209498447,
+  "test_mal_f1": 0.9973309608540926,
+  "confusion_matrix": [
+    [
+      277,
+      1
+    ],
+    [
+      11,
+      2242
+    ]
+  ],
+  "family_results": {
+    "Locker": {
+      "n": 74,
+      "accuracy": 0.9054054054054054,
+      "recall": 0.9054054054054054,
+      "f1": 0.950354609929078,
+      "auc": 1.0
+    },
+    "Mediyes": {
+      "n": 431,
+      "accuracy": 0.9953596287703016,
+      "recall": 0.9953596287703016,
+      "f1": 0.9976744186046511,
+      "auc": 1.0
+    },
+    "Winwebsec": {
+      "n": 1272,
+      "accuracy": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "auc": 1.0
+    },
+    "Zbot": {
+      "n": 441,
+      "accuracy": 0.9954648526077098,
+      "recall": 0.9954648526077098,
+      "f1": 0.9977272727272727,
+      "auc": 1.0
+    },
+    "Zeroaccess": {
+      "n": 35,
+      "accuracy": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "auc": 1.0
+    },
+    "benign": {
+      "n": 278,
+      "accuracy": 0.9964028776978417,
+      "recall": 0.9964028776978417,
+      "f1": 0.9981981981981982,
+      "auc": 1.0
+    }
+  },
+  "infer_time_s": 20.65853977203369,
+  "infer_ms_per_graph": 8.1622045721192,
+  "total_nodes": 10865326,
+  "total_edges": 14271547,
+  "ckpt_path": "outputs/local_run_phase5\\original\\original_best.pt",
+  "generated_at": "2026-10-20T11:35:05.957169"
+}

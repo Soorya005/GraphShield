@@ -1,0 +1,4 @@
+Category,Total Test Matches,Agree with Train Label,Disagree (Collision),Agreement Rate (%),Class Base Rate in Test (%),Delta vs Base Rate (%),Agree with Train Label (Pure),Agree with Train Majority (74/86=86.0%),Disagree (Cross-class Collision),Agreement Rate (Pure) (%),Agreement Rate (Majority Vote) (%)
+All Matched Test Graphs,1853,1806.0,47.0,97.46,89.02,8.44,,,,,
+Malware Test Matches,1809,1806.0,3.0,99.83,89.02,10.81,,,,,
+Benign Test Matches,44,,,,10.98,-10.98,0.0,44.0,44.0,0.0,100.0

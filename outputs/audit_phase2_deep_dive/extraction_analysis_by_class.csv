@@ -1,0 +1,3 @@
+Class,Attempted Samples,Success,Failure,Timeout,Skip Non-PE,Zero-Node,Usable Graphs (N > 0),Success Rate (%),Failure Rate (%),Timeout Rate (%),Skip Rate (%),Zero-Node Rate (%),Usable Yield (%)
+Benign,1000,965,12,11,12,29,936,96.5,1.2,1.1,1.2,2.9,93.6
+Malware,8356,7651,513,192,0,214,7437,91.56,6.14,2.3,0.0,2.56,89.0

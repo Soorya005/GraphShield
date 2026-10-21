@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GraphShield | Control-Flow Graph Malware Analysis & Abstention Engine</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Top Navigation -->
+        <header class="header">
+            <div class="logo-area">
+                <div class="logo-icon">🛡️</div>
+                <div class="logo-text">
+                    <h1>GraphShield <span>v2.0</span></h1>
+                    <p>Protected Chain Compression (PCC) & Calibrated GNN Inference</p>
+                </div>
+            </div>
+            <div class="header-status">
+                <span class="status-badge" id="serviceStatus">● Models Loaded</span>
+                <span class="tau-badge">Decision Threshold &tau; = <strong id="tauDisplay">0.50</strong></span>
+            </div>
+        </header>
+
+        <!-- Mandatory LOFO Generalization Callout Banner -->
+        <section class="banner-notice" id="lofoNotice">
+            <div class="notice-icon">⚠️</div>
+            <div class="notice-body">
+                <strong>Empirical Generalization Notice:</strong>
+                Leave-One-Family-Out (LOFO) evaluation indicates that while GraphShield achieves &gt;99.5% accuracy on known families, detection recall on unseen, structurally novel zero-day malware families drops significantly (56%–70% on Locker/Winwebsec; 0.6% on Mediyes for tabular shortcuts). Predictions on unclassified zero-day strains must be cross-verified with token and API behavioral signatures.
+            </div>
+        </section>
+
+        <!-- Main Workspace Grid -->
+        <main class="main-grid">
+            <!-- Left Column: Input and Controls -->
+            <section class="card input-card">
+                <h2>1. Binary Target Selection</h2>
+                <div class="control-group">
+                    <label>Evaluation Arm Architecture:</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="arm" value="reduced" checked>
+                            <span>Reduced Arm (PCC Graph Compression)</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="arm" value="original">
+                            <span>Original Arm (Full CFG)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Quick Demo Binary:</label>
+                    <select id="sampleSelect" class="select-input">
+                        <option value="">-- Choose a pre-configured sample --</option>
+                    </select>
+                </div>
+
+                <div class="divider"><span>OR</span></div>
+
+                <div class="upload-dropzone" id="dropzone">
+                    <input type="file" id="fileInput" class="file-input-hidden">
+                    <div class="dropzone-content">
+                        <div class="upload-icon">📁</div>
+                        <p class="upload-title">Drop executable binary here</p>
+                        <p class="upload-sub">Supports Windows PE (x86, AMD64, .NET, Mixed-Mode)</p>
+                        <button type="button" class="btn btn-secondary" id="browseBtn">Browse Files</button>
+                    </div>
+                    <div class="file-selected-banner" id="fileSelectedBanner" style="display:none;">
+                        <span id="selectedFileName">filename.exe</span>
+                        <button type="button" id="clearFileBtn" class="btn-clear">&times;</button>
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-primary" id="analyzeBtn">Run GraphShield Analysis</button>
+            </section>
+
+            <!-- Right Column: Results & Diagnostics -->
+            <section class="card results-card" id="resultsSection">
+                <h2>2. Analysis Verdict & Abstention Telemetry</h2>
+                
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-icon">🔬</div>
+                    <p>Select or upload a target binary to view structural screening, graph reduction, and calibrated GNN predictions.</p>
+                </div>
+
+                <div class="loading-state" id="loadingState" style="display:none;">
+                    <div class="spinner"></div>
+                    <p id="loadingMsg">Inspecting PE headers and control-flow graph...</p>
+                </div>
+
+                <div class="result-content" id="resultContent" style="display:none;">
+                    <!-- Verdict Header Card -->
+                    <div class="verdict-card" id="verdictCard">
+                        <div class="verdict-tag" id="verdictTag">UNKNOWN</div>
+                        <div class="verdict-metrics">
+                            <div class="metric-item">
+                                <span class="metric-label">Decision Status</span>
+                                <span class="metric-val" id="decisionStatus">-</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Malware Probability</span>
+                                <span class="metric-val" id="probMalware">-</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Raw Logit (&Delta;z)</span>
+                                <span class="metric-val" id="rawLogit">-</span>
+                            </div>
+                            <div class="metric-item">
+                                <span class="metric-label">Confidence</span>
+                                <span class="metric-val" id="confidenceVal">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Warnings & Abstention Alert Banner -->
+                    <div class="alert-box alert-danger" id="abstentionBanner" style="display:none;">
+                        <div class="alert-title" id="abstentionTitle">ABSTAINED</div>
+                        <div class="alert-msg" id="abstentionReason">Reason</div>
+                    </div>
+
+                    <div class="alert-box alert-warning" id="warningBanner" style="display:none;">
+                        <div class="alert-title">Advisory Warnings</div>
+                        <ul class="warning-list" id="warningList"></ul>
+                    </div>
+
+                    <!-- Detail Tabs / Grids -->
+                    <div class="details-grid">
+                        <div class="detail-box">
+                            <h3>PE Architecture</h3>
+                            <div class="kv-row"><span>Architecture:</span><strong id="peArch">-</strong></div>
+                            <div class="kv-row"><span>File Size:</span><strong id="peSize">-</strong></div>
+                            <div class="kv-row"><span>CLR Header:</span><strong id="peClr">-</strong></div>
+                            <div class="kv-row"><span>Mixed-Mode C++/CLI:</span><strong id="peMixed">-</strong></div>
+                        </div>
+                        <div class="detail-box">
+                            <h3>Control-Flow Graph</h3>
+                            <div class="kv-row"><span>Nodes (Basic Blocks):</span><strong id="cfgNodes">-</strong></div>
+                            <div class="kv-row"><span>Edges (Branching):</span><strong id="cfgEdges">-</strong></div>
+                            <div class="kv-row"><span>Edge/Node Ratio:</span><strong id="cfgRatio">-</strong></div>
+                            <div class="kv-row"><span>Analysis Latency:</span><strong id="latencyVal">-</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>GraphShield Research Implementation | Strictly Frozen Checkpoints | Windows x86/x64 Architecture</p>
+        </footer>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

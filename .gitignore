@@ -1,0 +1,67 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+
+# Testing & Cache
+.pytest_cache/
+.coverage
+htmlcov/
+.tempmediaStorage/
+
+# Datasets & Heavy Artifacts (32+ GB)
+data/
+!data/new_eval_dataset/
+data/new_eval_dataset/*
+!data/new_eval_dataset/dataset_manifest.csv
+*.npz
+*.bin
+*.mdb
+src.zip
+
+# Raw binaries / Executables (Security & Size Policy)
+*.exe
+*.dll
+*.sys
+*.obj
+*.o
+tests/fixtures/*.exe
+
+# Heavy CFG JSON dumps & quarantine folders (>10MB)
+outputs/**/cfgs/
+outputs/test_cfg/
+outputs/**/quarantine/
+outputs/**/*.log
+outputs/**/phase1_5_function_metrics.csv
+scratch/
+scratch_bench.py
+scratch_fix.py
+
+# OS / Editor specific
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

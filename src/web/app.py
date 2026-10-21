@@ -1,0 +1,175 @@
+"""
+GraphShield Web Application Server (FastAPI)
+==============================================
+Provides REST endpoints and interactive UI for malware classification,
+calibrated abstention, and out-of-distribution warnings.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from .config import WebAppConfig
+from .pipeline import AnalysisResult, WebAnalysisPipeline
+
+app = FastAPI(
+    title="GraphShield Malware Analysis Service",
+    description="Control-Flow Graph Neural Network Detection with Calibrated Abstention",
+    version="2.0.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Initialize configuration and inference pipeline
+config = WebAppConfig.load()
+pipeline = WebAnalysisPipeline(config)
+
+# Mount static files
+static_dir = Path(__file__).resolve().parent / "static"
+if static_dir.exists():
+    app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+
+@app.get("/")
+def get_index():
+    index_path = static_dir / "index.html"
+    if index_path.exists():
+        return FileResponse(index_path)
+    return {"message": "GraphShield API Online. Please place static files in src/web/static."}
+
+
+@app.get("/api/health")
+def health_check():
+    loaded_arms = list(pipeline.loaded_models.keys())
+    return {
+        "status": "healthy",
+        "service": "GraphShield",
+        "version": "2.0.0",
+        "loaded_models": loaded_arms,
+        "device": config.inference.device,
+        "tau_threshold": config.inference.decision_threshold_tau,
+    }
+
+
+@app.get("/api/config")
+def get_config():
+    return {
+        "models": {k: v.__dict__ for k, v in config.models.items()},
+        "inference": config.inference.__dict__,
+        "screening": config.screening.__dict__,
+        "notices": config.notices,
+    }
+
+
+@app.get("/api/samples")
+def list_demo_samples():
+    """Returns a list of pre-configured demo binaries available for testing."""
+    root = Path(__file__).resolve().parent.parent.parent
+    demo_samples = [
+        {
+            "id": "addinprocess",
+            "name": "AddInProcess.exe (Managed .NET)",
+            "expected_type": "ABSTAIN",
+            "path": r"C:\Windows\Microsoft.NET\Framework\v4.0.30319\AddInProcess.exe",
+            "category": "Managed .NET (2-node CLR Thunk)",
+        },
+        {
+            "id": "putty",
+            "name": "PuTTY 0.76 (AMD64)",
+            "expected_type": "BENIGN",
+            "path": str(root / "data" / "raw" / "benign" / "putty.exe"),
+            "category": "Extrapolated / Extreme OOD Benign (52k nodes)",
+        },
+        {
+            "id": "procmon",
+            "name": "Process Monitor (Sysinternals)",
+            "expected_type": "BENIGN",
+            "path": str(root / "outputs" / "recent_malware_test" / "quarantine" / "procmon.exe"),
+            "category": "Native Clean Utility (65k nodes)",
+        },
+        {
+            "id": "autoruns",
+            "name": "Autoruns (Sysinternals)",
+            "expected_type": "BENIGN",
+            "path": str(root / "outputs" / "recent_malware_test" / "quarantine" / "autoruns.exe"),
+            "category": "Native Clean Utility (26k nodes)",
+        },
+        {
+            "id": "tcpview",
+            "name": "TCPView (Sysinternals)",
+            "expected_type": "BENIGN",
+            "path": str(root / "outputs" / "recent_malware_test" / "quarantine" / "tcpview.exe"),
+            "category": "Native Clean Utility (5k nodes)",
+        },
+        {
+            "id": "csgo",
+            "name": "CSGO Executable",
+            "expected_type": "BENIGN",
+            "path": str(root / "data" / "raw" / "benign" / "csgo.exe"),
+            "category": "Native Clean Binary (15k nodes)",
+        },
+        {
+            "id": "cmd",
+            "name": "Windows Command Processor (cmd.exe)",
+            "expected_type": "BENIGN",
+            "path": r"C:\Windows\System32\cmd.exe",
+            "category": "Windows Native System Utility",
+        },
+    ]
+    # Filter to existing files
+    valid_samples = []
+    for s in demo_samples:
+        if os.path.exists(s["path"]):
+            valid_samples.append(s)
+    return valid_samples
+
+
+@app.post("/api/analyze")
+async def analyze_file(
+    file: Optional[UploadFile] = File(None),
+    sample_id: Optional[str] = Form(None),
+    arm: Optional[str] = Form("reduced"),
+):
+    arm = arm or "reduced"
+
+    # Resolve target file
+    temp_dir = None
+    target_path = None
+    try:
+        if file is not None and file.filename:
+            temp_dir = tempfile.mkdtemp(prefix="graphshield_upload_")
+            target_path = os.path.join(temp_dir, file.filename)
+            with open(target_path, "wb") as buffer:
+                shutil.copyfileobj(file.file, buffer)
+        elif sample_id:
+            samples = {s["id"]: s["path"] for s in list_demo_samples()}
+            if sample_id not in samples:
+                raise HTTPException(status_code=404, detail=f"Sample '{sample_id}' not found.")
+            target_path = samples[sample_id]
+        else:
+            raise HTTPException(status_code=400, detail="Must provide either an uploaded file or a sample_id.")
+
+        # Run pipeline
+        res = pipeline.analyze_binary(target_path, arm=arm)
+        return res.__dict__
+
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+    finally:
+        if temp_dir and os.path.exists(temp_dir):
+            shutil.rmtree(temp_dir, ignore_errors=True)
