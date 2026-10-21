@@ -28,6 +28,7 @@ from src.models.abstention import (
     StaticPEInspector,
 )
 from src.models.graphsage import MalwareGraphSAGE
+from src.models.explainer import GraphShieldExplainer
 from .config import WebAppConfig
 
 
@@ -63,6 +64,7 @@ class WebAnalysisPipeline:
             max_nodes=self.config.screening.warning_extreme_ood_node_count,
         )
         self.loaded_models: Dict[str, MalwareGraphSAGE] = {}
+        self.explainers: Dict[str, GraphShieldExplainer] = {}
         self._load_checkpoints()
 
     def _load_checkpoints(self) -> None:
@@ -136,10 +138,12 @@ class WebAnalysisPipeline:
 
         # 2. Graph acquisition (from provided tensors, features dir, or live angr extraction)
         extra_warnings = []
+        raw_nodes: List[Dict[str, Any]] = []
+        raw_edges: List[Dict[str, Any]] = []
         if provided_graph is not None:
             x, edge_index = provided_graph
         else:
-            x, edge_index, extra_warnings = self._find_or_mock_features(filename, arm, file_path=str(p))
+            x, edge_index, extra_warnings, raw_nodes, raw_edges = self._find_or_mock_features(filename, arm, file_path=str(p))
 
         n_nodes = int(x.shape[0])
         n_edges = int(edge_index.shape[1])
@@ -240,17 +244,41 @@ class WebAnalysisPipeline:
         filename: str,
         arm: str,
         file_path: Optional[str] = None,
-    ) -> Tuple[np.ndarray, np.ndarray, List[str]]:
+    ) -> Tuple[np.ndarray, np.ndarray, List[str], List[Dict[str, Any]], List[Dict[str, Any]]]:
         base = os.path.splitext(filename)[0]
         root = Path(__file__).resolve().parent.parent.parent
         extra_warnings: List[str] = []
+        raw_nodes: List[Dict[str, Any]] = []
+        raw_edges: List[Dict[str, Any]] = []
+
+        # Helper to find companion JSON
+        def _try_load_companion_json(candidate_paths: List[Path]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+            for cp in candidate_paths:
+                if cp.exists():
+                    try:
+                        with open(cp, "r", encoding="utf-8") as jf:
+                            jdata = json.load(jf)
+                        return jdata.get("nodes", []), jdata.get("edges", [])
+                    except Exception:
+                        pass
+            return [], []
 
         # 1. Check pre-extracted npz features
         for sub in ["benign", "malware"]:
             npz_p = root / "data" / "processed" / "features" / arm / sub / f"{base}.npz"
             if npz_p.exists():
                 with np.load(npz_p) as z:
-                    return z["x"], z["edge_index"], extra_warnings
+                    x_arr = z["x"]
+                    ei_arr = z["edge_index"]
+                candidate_jsons = [
+                    root / "outputs" / "recent_malware_test" / "cfgs" / f"{base}_{arm}_cfg.json",
+                    root / "outputs" / "recent_malware_test" / "cfgs" / f"{base}_reduced_cfg.json",
+                    root / "outputs" / "recent_malware_test" / "cfgs" / f"{base}_orig_cfg.json",
+                    root / "data" / "processed" / "reduced" / sub / f"{base}_cfg_reduced.json",
+                    root / "data" / "processed" / sub / f"{base}_cfg.json",
+                ]
+                raw_nodes, raw_edges = _try_load_companion_json(candidate_jsons)
+                return x_arr, ei_arr, extra_warnings, raw_nodes, raw_edges
 
         # 2. Check pre-extracted CFG JSONs from recent test suite
         cfg_arm = "reduced" if "reduced" in arm else "orig"
@@ -264,6 +292,7 @@ class WebAnalysisPipeline:
                     n_edges = data.get("num_edges", 2)
                     x = np.zeros((n_nodes, 44), dtype=np.float32)
                     raw_edges = data.get("edges", [])
+                    raw_nodes = data.get("nodes", [])
                     if raw_edges and len(raw_edges) <= 5000:
                         addr_map: Dict[Any, int] = {}
                         ei_list = []
@@ -278,7 +307,7 @@ class WebAnalysisPipeline:
                         for i in range(limit):
                             ei[0, i] = i
                             ei[1, i] = i + 1
-                    return x, ei, extra_warnings
+                    return x, ei, extra_warnings, raw_nodes, raw_edges
                 except Exception:
                     pass
 
@@ -294,9 +323,16 @@ class WebAnalysisPipeline:
                 N = len(nodes)
                 if N > 0:
                     edges = []
+                    raw_edges = []
                     for u, v in cfg.graph.edges:
                         if u.addr in node_map and v.addr in node_map:
                             edges.append([node_map[u.addr], node_map[v.addr]])
+                            raw_edges.append({
+                                "source": hex(u.addr),
+                                "target": hex(v.addr),
+                                "jumpkind": getattr(cfg.graph.get_edge_data(u, v), "get", lambda k, d: d)("jumpkind", "Ijk_Boring"),
+                                "is_compressed": False
+                            })
                     ei = np.array(edges, dtype=np.int64).T if edges else np.zeros((2, 0), dtype=np.int64)
                     in_deg = np.zeros(N, dtype=np.float32)
                     out_deg = np.zeros(N, dtype=np.float32)
@@ -310,16 +346,96 @@ class WebAnalysisPipeline:
                     x[:, 3] = (out_deg > 1).astype(np.float32)
                     x[:, 4] = (in_deg > 1).astype(np.float32)
                     x[:, 5] = (out_deg == 0).astype(np.float32)
+
+                    raw_nodes = []
+                    for n in nodes:
+                        mnems = []
+                        try:
+                            blk = proj.factory.block(n.addr, size=n.size)
+                            mnems = [ins.mnemonic for ins in blk.capstone.insns]
+                        except Exception:
+                            pass
+                        f_name = None
+                        try:
+                            func = proj.kb.functions.get(n.function_address, None)
+                            if func: f_name = func.name
+                        except Exception:
+                            pass
+                        raw_nodes.append({
+                            "address": hex(n.addr),
+                            "size": n.size,
+                            "instruction_count": len(mnems),
+                            "mnemonics": mnems,
+                            "function_name": f_name or f"sub_{hex(n.addr).replace('0x', '')}",
+                            "is_hooked": getattr(n, "is_hooked", False)
+                        })
+
                     elapsed = round(time.time() - t_extract_0, 2)
                     extra_warnings.append(
                         f"LIVE_CFG_EXTRACTED: Disassembled on-the-fly via angr CFGFast ({N} nodes, {ei.shape[1]} edges in {elapsed}s)."
                     )
-                    return x, ei, extra_warnings
+                    return x, ei, extra_warnings, raw_nodes, raw_edges
             except Exception as exc:
                 extra_warnings.append(f"LIVE_CFG_FAILED: angr disassembly failed ({exc}).")
 
         # 4. Fallback minimal 3-node graph if raw binary not pre-extracted and angr unavailable
         x = np.zeros((3, 44), dtype=np.float32)
         ei = np.array([[0, 1], [1, 2]], dtype=np.int64)
+        raw_nodes = [
+            {"address": "0x401000", "size": 16, "instruction_count": 4, "mnemonics": ["push", "mov", "sub", "call"], "function_name": "entrypoint"},
+            {"address": "0x401015", "size": 12, "instruction_count": 3, "mnemonics": ["mov", "test", "je"], "function_name": "sub_401015"},
+            {"address": "0x401030", "size": 8, "instruction_count": 2, "mnemonics": ["xor", "ret"], "function_name": "sub_401030"},
+        ]
+        raw_edges = [
+            {"source": "0x401000", "target": "0x401015", "jumpkind": "Ijk_Boring", "is_compressed": False},
+            {"source": "0x401015", "target": "0x401030", "jumpkind": "Ijk_Boring", "is_compressed": False},
+        ]
         extra_warnings.append("MOCK_FALLBACK: Pre-extracted features not found and live extraction unavailable.")
-        return x, ei, extra_warnings
+        return x, ei, extra_warnings, raw_nodes, raw_edges
+
+    def get_explainer(self, arm: str) -> GraphShieldExplainer:
+        model_arm_key = f"{arm}_arm" if not arm.endswith("_arm") else arm
+        if model_arm_key not in self.loaded_models:
+            raise RuntimeError(f"Model arm '{model_arm_key}' not loaded.")
+        if model_arm_key not in self.explainers:
+            model = self.loaded_models[model_arm_key]
+            self.explainers[model_arm_key] = GraphShieldExplainer(model, epochs=40)
+        return self.explainers[model_arm_key]
+
+    def explain_binary(
+        self,
+        file_path: str,
+        arm: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        arm = arm or self.config.inference.default_arm
+        p = Path(file_path)
+        filename = p.name
+
+        pe_info = StaticPEInspector.inspect_pe(str(p))
+        if not pe_info.get("is_pe", True):
+            return {
+                "error": "Target file is not a valid Windows PE binary. GNNExplainer requires native PE control-flow graphs.",
+                "is_abstention": True,
+                "abstention_code": "UNSUPPORTED_FORMAT",
+            }
+
+        x, edge_index, extra_warnings, raw_nodes, raw_edges = self._find_or_mock_features(
+            filename, arm, file_path=str(p)
+        )
+        if x.shape[0] == 0:
+            return {
+                "error": "Control-flow graph has 0 nodes; cannot run GNNExplainer.",
+                "is_abstention": True,
+                "abstention_code": "EMPTY_CFG",
+            }
+
+        explainer = self.get_explainer(arm)
+        res = explainer.explain(
+            x=x,
+            edge_index=edge_index,
+            sample_name=filename,
+            raw_nodes=raw_nodes,
+            raw_edges=raw_edges,
+            max_subgraph_nodes=25,
+        )
+        return res.to_dict()

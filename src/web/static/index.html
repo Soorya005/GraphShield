@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>GraphShield | Control-Flow Graph Malware Analysis & Abstention Engine</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/style.css?v=3">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -144,6 +144,101 @@
                             <div class="kv-row"><span>Analysis Latency:</span><strong id="latencyVal">-</strong></div>
                         </div>
                     </div>
+
+                    <!-- GNNExplainer Action Bar -->
+                    <div class="explain-action-bar" id="explainActionBar">
+                        <button type="button" class="btn btn-explain" id="explainBtn">
+                            <span class="btn-icon">⚡</span> Explain Prediction with GNNExplainer
+                        </button>
+                    </div>
+
+                    <!-- GNNExplainer Loading State -->
+                    <div class="explain-loading" id="explainLoading" style="display:none;">
+                        <div class="spinner-small"></div>
+                        <span>Optimizing mutual information masks over CFG with GNNExplainer...</span>
+                    </div>
+
+                    <!-- GNNExplainer Interactive Section (Requirements A, B, C) -->
+                    <div class="explain-container" id="explainContainer" style="display:none;">
+                        <div class="explain-header">
+                            <div class="explain-title-row">
+                                <h3>3. GNNExplainer Attribution &amp; Subgraph Analysis</h3>
+                                <span class="badge badge-fidelity" id="fidelityBadge">Fidelity+ Validated</span>
+                            </div>
+                            <p class="explain-summary" id="explainSummary">Computing feature attributions...</p>
+                        </div>
+
+                        <!-- Feature Importance Panel (Requirement B) -->
+                        <div class="feature-importance-card">
+                            <div class="card-subtitle-row">
+                                <h4>A. Feature Attribution Breakdown</h4>
+                                <span class="badge badge-calc">Validated Attribution</span>
+                            </div>
+                            <p class="section-subtext">Quantifies whether graph topology (degrees, branching, cycles) or instruction tokens (opcodes, API symbols) drove the prediction.</p>
+                            
+                            <div class="category-split-bar">
+                                <div class="split-segment structural-segment" id="structuralSplit" style="width: 50%;">
+                                    <span class="split-label">Structural Topology: <strong id="structuralPct">50.0%</strong></span>
+                                </div>
+                                <div class="split-segment token-segment" id="tokenSplit" style="width: 50%;">
+                                    <span class="split-label">Instruction &amp; API Tokens: <strong id="tokenPct">50.0%</strong></span>
+                                </div>
+                            </div>
+
+                            <div class="features-list-container">
+                                <h5>Top Contributing Features Driving Decision</h5>
+                                <div class="features-grid" id="featuresGrid">
+                                    <!-- Populated dynamically via app.js -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Graph & Node Inspector (Requirements A & C) -->
+                        <div class="subgraph-inspection-card">
+                            <div class="subgraph-header">
+                                <h4>B. Influential CFG Execution Subgraph &amp; Inspector</h4>
+                                <span class="subgraph-hint">Hover &amp; Click any node to inspect basic-block instructions and PCC reduction status</span>
+                            </div>
+
+                            <div class="subgraph-workbench">
+                                <!-- Graph SVG Visualizer -->
+                                <div class="graph-canvas-container" id="graphCanvasContainer">
+                                    <div class="canvas-legend">
+                                        <span class="legend-item"><span class="dot dot-high"></span> Critical Flow</span>
+                                        <span class="legend-item"><span class="dot dot-med"></span> Moderate Flow</span>
+                                        <span class="legend-item"><span class="dot dot-low"></span> Structural Base</span>
+                                        <span class="legend-item"><span class="line line-compressed"></span> PCC Chain</span>
+                                    </div>
+                                    <svg id="cfgSvg" class="cfg-svg" width="100%" height="450" viewBox="0 0 800 450"></svg>
+                                </div>
+
+                                <!-- Node Inspector Sidebar (Requirement C) -->
+                                <div class="node-inspector-panel" id="nodeInspectorPanel">
+                                    <div class="inspector-empty" id="inspectorEmpty">
+                                        <div class="inspector-icon">🎯</div>
+                                        <p>Click any node in the graph to inspect its basic block instructions, connections, and PCC reduction status.</p>
+                                    </div>
+                                    <div class="inspector-details" id="inspectorDetails" style="display:none;">
+                                        <div class="inspector-title-row">
+                                            <span class="node-badge" id="inspNodeAddr">0x00401000</span>
+                                            <span class="score-badge" id="inspImportance">Score: 92%</span>
+                                        </div>
+                                        <div class="insp-kv"><span class="insp-label">Function:</span> <strong id="inspFunction">main</strong></div>
+                                        <div class="insp-kv"><span class="insp-label">PCC Reduction:</span> <span class="badge" id="inspPccBadge">Preserved</span></div>
+                                        <div class="insp-kv"><span class="insp-label">Protection Rule:</span> <span id="inspPccRule">Tarjan SCC Loop</span></div>
+                                        <div class="insp-kv"><span class="insp-label">Degree:</span> <span id="inspDegree">In: 2 | Out: 2</span></div>
+                                        
+                                        <div class="insn-box">
+                                            <div class="insn-box-header">Basic Block Disassembly &amp; Tokens:</div>
+                                            <pre class="insn-code" id="inspMnemonics"><code>mov eax, [ebp-4]
+xor edx, edx
+call 0x402100</code></pre>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
         </main>
@@ -154,6 +249,6 @@
         </footer>
     </div>
 
-    <script src="/static/js/app.js"></script>
+    <script src="/static/js/app.js?v=3"></script>
 </body>
 </html>

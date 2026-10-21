@@ -173,3 +173,38 @@ async def analyze_file(
     finally:
         if temp_dir and os.path.exists(temp_dir):
             shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+@app.post("/api/explain")
+async def explain_file(
+    file: Optional[UploadFile] = File(None),
+    sample_id: Optional[str] = Form(None),
+    arm: Optional[str] = Form("reduced"),
+):
+    arm = arm or "reduced"
+
+    temp_dir = None
+    target_path = None
+    try:
+        if file is not None and file.filename:
+            temp_dir = tempfile.mkdtemp(prefix="graphshield_explain_")
+            target_path = os.path.join(temp_dir, file.filename)
+            with open(target_path, "wb") as buffer:
+                shutil.copyfileobj(file.file, buffer)
+        elif sample_id:
+            samples = {s["id"]: s["path"] for s in list_demo_samples()}
+            if sample_id not in samples:
+                raise HTTPException(status_code=404, detail=f"Sample '{sample_id}' not found.")
+            target_path = samples[sample_id]
+        else:
+            raise HTTPException(status_code=400, detail="Must provide either an uploaded file or a sample_id.")
+
+        explanation = pipeline.explain_binary(target_path, arm=arm)
+        return explanation
+
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+    finally:
+        if temp_dir and os.path.exists(temp_dir):
+            shutil.rmtree(temp_dir, ignore_errors=True)
+

@@ -120,10 +120,40 @@ def test_live_exe_upload():
         print(f"     [OK] Verified: pass_2.exe disassembled live on-the-fly with angr ({nodes} nodes, {edges} edges)!")
 
 
+def test_gnn_explainer_api():
+    """Verify that /api/explain computes and validates GNNExplainer feature attribution & CFG subgraphs."""
+    post_data = urllib.parse.urlencode({"sample_id": "tcpview", "arm": "reduced"}).encode()
+    req = urllib.request.Request(f"{BASE_URL}/api/explain", data=post_data)
+    with urllib.request.urlopen(req) as res:
+        data = json.loads(res.read())
+        print(f"PASS: /api/explain for tcpview")
+        print(f"  -> Prediction: {data['prediction_label']} (confidence: {data['target_confidence']*100:.1f}%)")
+        print(f"  -> Structural Attribution: {data['feature_breakdown']['structural_pct']}% | Token Attribution: {data['feature_breakdown']['token_pct']}%")
+        print(f"  -> Subgraph Nodes: {len(data['subgraph_nodes'])} | Subgraph Edges: {len(data['subgraph_edges'])}")
+        print(f"  -> Fidelity+ Score: {data['fidelity_score']} | Runtime: {data['elapsed_time_s']}s")
+
+        assert len(data["subgraph_nodes"]) > 0
+        assert len(data["subgraph_edges"]) > 0
+        assert abs(data["feature_breakdown"]["structural_pct"] + data["feature_breakdown"]["token_pct"] - 100.0) < 0.2
+        assert len(data["feature_breakdown"]["top_features"]) >= 3
+
+        # Requirement C check
+        first_node = data["subgraph_nodes"][0]
+        assert "address_hex" in first_node
+        assert "mnemonics" in first_node
+        assert first_node["pcc_status"] in ("Preserved", "Compressed")
+        assert "pcc_protection_rule" in first_node
+        print(f"  -> Sample Node [{first_node['address_hex']}]: PCC={first_node['pcc_status']} ({first_node['pcc_protection_rule']}), Degree(in={first_node['in_degree']}, out={first_node['out_degree']})")
+        if first_node["mnemonics"]:
+            print(f"     Disassembly: {first_node['mnemonics'][:2]}")
+
+
 if __name__ == "__main__":
     print("Testing GraphShield Web Service...")
     test_health()
     test_samples_and_analysis()
     test_non_pe_source_upload()
     test_live_exe_upload()
+    test_gnn_explainer_api()
     print("ALL WEB APP API TESTS PASSED!")
+
