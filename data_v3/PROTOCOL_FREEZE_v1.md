@@ -93,30 +93,29 @@ A sample is **train-eligible** if **all** of the following hold:
 
 Sealed benign must be **group-disjoint** from training: remove any training sample from a `ProductName|OriginalFilename` group that appears in the sealed set.
 
-### 5b. Sealed malware — REDRAW REQUIRED
+### 5b. Sealed malware — REDRAWN (`sealed_malware_redraw.csv`)
 
-**All 51 current sealed malware are legacy corpus** (Winwebsec/Zbot/Mediyes/Locker/Zeroaccess). Legacy is excluded from the headline experiment, so the sealed malware set is currently blind-free. **Redraw before first run.**
+**All 51 current sealed malware in `sealed_test_cohort.csv` are legacy corpus** (Winwebsec/Zbot/Mediyes/Locker/Zeroaccess). Legacy is excluded from the headline experiment, so those 51 samples are not valid blind OOD tests.
 
-**Redraw procedure:**
+**Redraw procedure (`scripts/redraw_sealed_malware.py`, seed=42):**
 
-1. Pick **8–10 whole non-legacy x86 families** from the candidate pool below (sorted by n):
+Selected **9 whole non-legacy x86 families** with zero x64 rows in `dataset_manifest.csv`, zero substring collisions, and `>= 5` eligible (`is_packed_guess=False`, `conf>=0.85`, `<=10 MB`, `N>0`, non-pilot) samples, keeping all top-6 families (`GuLoader`, `BuerLoader`, `Emotet`, `Conti`, `PotaoExpress`, `TrickBot`) intact for CV:
 
-   | Family | n (extracted, non-sealed) |
-   |---|---|
-   | GuLoader | 115 |
-   | Emotet | 77 |
-   | TrickBot | 77 |
-   | Sality | 72 |
-   | BuerLoader | 71 |
-   | Phobos | 59 |
-   | Conti | 56 |
-   | SmokeLoader | 55 |
-   | LockBit | 54 |
-   | Lokibot | 52 |
+| Family | n (eligible unpacked x86, N>0) | Sampled into sealed |
+|---|---|---|
+| Sality | 18 | 5 |
+| WMIGhost | 16 | 5 |
+| BlackCat | 14 | 5 |
+| AveMaria | 13 | 5 |
+| Win32.Fareit | 9 | 5 |
+| Trojan.Sinowal | 8 | 5 |
+| Dyre | 7 | 5 |
+| All.ElectroRAT | 6 | 5 |
+| VolatileCedar.Explosion | 6 | 5 |
 
-2. From each chosen family, hold out **5 samples** (random, seed=42).
-3. Commit `sealed_malware_redraw.csv` and `seed=42` **before the first training run**.
-4. These families must be entirely removed from the training/validation split.
+- Output: `data_v3/manifests/sealed_malware_redraw.csv` (**45 samples**, `seed=42`).
+- All remaining samples of these 9 families are **excluded from train/val/test** so sealed evaluation tests unseen-family generalization.
+- Remaining non-legacy x86 unpacked malware pool for CV: **656 samples** across **83 families**.
 
 > [!IMPORTANT]
 > Never tune threshold or temperature on the sealed set. Use it only for a final smoke test. Report sealed FPR with rule-of-three bounds.
@@ -244,9 +243,9 @@ angr=9.2.213, capstone=5.0.6 must match the Windows `.venv`.
 
 ## 13. Pre-Run Checklist
 
-- [ ] `sealed_malware_redraw.csv` committed with seed=42
+- [x] `sealed_malware_redraw.csv` committed with seed=42
 - [ ] Group IDs assigned across both arches; group-disjoint split verified
-- [ ] `architecture` column recomputed from PE audit cache (`fix_manifest_architecture.py`)
+- [x] `architecture` column recomputed from PE audit cache (`fix_manifest_architecture.py`)
 - [ ] 30 extracted `ABSTAIN_UNSUPPORTED_ARCH` malware excluded from headline splits
 - [ ] Cell weights computed and embedded in training script
 - [ ] CobaltStrike capped at ≤100 in x64 training split
@@ -255,8 +254,4 @@ angr=9.2.213, capstone=5.0.6 must match the Windows `.venv`.
 - [ ] Baselines run and results recorded before GNN training
 - [ ] angr/capstone versions verified in WSL2
 - [ ] Pipeline parity check completed (20-file re-extraction)
-- [ ] `git add` + `git commit` this file and updated manifest before `train_production_v3.py`
-
----
-
-*shortcut: sealed malware redraw families not yet committed; must be done before training runs.*
+- [x] `git add` + `git commit` this file and updated manifest before `train_production_v3.py`
