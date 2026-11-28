@@ -645,7 +645,7 @@ def run_training(
             test_df.to_csv(outputs_out / f"oof_test_fold_0{tag}{seed_tag}.csv", index=False)
             val_df.to_csv(outputs_out / f"oof_val_fold_0{tag}{seed_tag}.csv", index=False)
             (outputs_out / f"_oof_fold_0{tag}{seed_tag}.json").write_text(
-                json.dumps({"fold": 0, **train_info, "test": compute_sliced_metrics(test_df)}, encoding="utf-8")
+                json.dumps({"fold": 0, **train_info, "test": compute_sliced_metrics(test_df)}), encoding="utf-8"
             )
 
         sb_df = sealed_df[sealed_df["y_true"] == 0]
