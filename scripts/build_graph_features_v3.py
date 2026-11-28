@@ -73,8 +73,9 @@ def _stage1_worker(task: Tuple[str, str, str]) -> Optional[Dict[str, Any]]:
         if pg.edge_index
         else np.zeros((2, 0), dtype=np.int64)
     )
+    tmp_npz = f"{npz_path_str}.tmp.npz"
     np.savez(
-        npz_path_str,
+        tmp_npz,
         struct_feats=struct_feats,
         tok_data=tok_csr.data.astype(np.float32),
         tok_indices=tok_csr.indices.astype(np.int32),
@@ -82,6 +83,7 @@ def _stage1_worker(task: Tuple[str, str, str]) -> Optional[Dict[str, Any]]:
         tok_shape=np.asarray(tok_csr.shape, dtype=np.int64),
         edge_index=ei,
     )
+    Path(tmp_npz).replace(npz_path_str)
     return {
         "sha256": sha,
         "num_nodes": int(pg.N),
@@ -119,16 +121,35 @@ def run_stage1(
         npz_path = STAGE1_DIR / f"{sha}.npz"
         if npz_path.exists() and sha in existing_stats:
             stats_rows.append(existing_stats[sha])
+        elif npz_path.exists():
+            # Recover summary stats directly from already-built .npz without re-parsing JSON
+            try:
+                struct_feats, tok_csr, edge_index = _load_stage1_csr(npz_path)
+                cfg_p = cfgs_dir / f"{sha}_cfg.json"
+                stats_rows.append({
+                    "sha256": sha,
+                    "num_nodes": int(struct_feats.shape[0]),
+                    "num_edges": int(edge_index.shape[1]),
+                    "sum_instr": int(np.expm1(struct_feats[:, 11]).sum()) if struct_feats.shape[0] else 0,
+                    "sum_block_bytes": int(np.expm1(struct_feats[:, 10]).sum()) if struct_feats.shape[0] else 0,
+                    "cfg_json_bytes": int(cfg_p.stat().st_size) if cfg_p.exists() else 0,
+                })
+                continue
+            except Exception:
+                npz_path.unlink(missing_ok=True)
+            cfg_p = cfgs_dir / f"{sha}_cfg.json"
+            sz = cfg_p.stat().st_size if cfg_p.exists() else 0
+            tasks.append((sha, str(cfg_p), str(npz_path), sz))
         else:
             cfg_p = cfgs_dir / f"{sha}_cfg.json"
             sz = cfg_p.stat().st_size if cfg_p.exists() else 0
             tasks.append((sha, str(cfg_p), str(npz_path), sz))
 
-    # Split into normal (<= 20 MB, parallel) and huge (> 20 MB, serial) to prevent OOM
-    small_tasks = sorted([(s, c, n) for s, c, n, sz in tasks if sz <= 20 * 1024 * 1024], key=lambda x: x[0])
-    large_tasks = sorted([(s, c, n) for s, c, n, sz in tasks if sz > 20 * 1024 * 1024], key=lambda x: x[0])
+    # Split into normal (<= 8 MB, parallel) and huge (> 8 MB, serial) to prevent OOM
+    small_tasks = sorted([(s, c, n) for s, c, n, sz in tasks if sz <= 8 * 1024 * 1024], key=lambda x: x[0])
+    large_tasks = sorted([(s, c, n) for s, c, n, sz in tasks if sz > 8 * 1024 * 1024], key=lambda x: x[0])
 
-    print(f"[Stage1] Cached={len(stats_rows)} | Small={len(small_tasks)} (workers={workers}) | Huge>20MB={len(large_tasks)} (serial)", flush=True)
+    print(f"[Stage1] Cached={len(stats_rows)} | Small={len(small_tasks)} (workers={workers}) | Huge>8MB={len(large_tasks)} (serial)", flush=True)
     t0 = time.perf_counter()
     built = 0
     if small_tasks:
