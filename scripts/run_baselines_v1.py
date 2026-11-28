@@ -11,6 +11,7 @@ splits (data_v3/manifests/protocol_splits_v1.csv) before GNN training:
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import sys
@@ -129,8 +130,13 @@ def _eval_no_mp_oof(headline_df: pd.DataFrame, epochs: int = 30) -> pd.DataFrame
 
 
 def main() -> None:
-    OUTPUTS.mkdir(parents=True, exist_ok=True)
-    splits = pd.read_csv(MANIFESTS / "protocol_splits_v1.csv")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--splits_csv", type=Path, default=MANIFESTS / "protocol_splits_v1.csv")
+    parser.add_argument("--out_json", type=Path, default=OUTPUTS / "baselines_v1_report.json")
+    args = parser.parse_args()
+
+    args.out_json.parent.mkdir(parents=True, exist_ok=True)
+    splits = pd.read_csv(args.splits_csv)
     stats = pd.read_csv(MANIFESTS / "cfg_summary_stats.csv")
     splits["sha256"] = splits["sha256"].str.lower()
     stats["sha256"] = stats["sha256"].str.lower()
@@ -210,7 +216,7 @@ def main() -> None:
         nomp_df = _eval_no_mp_oof(hl)
         results["4_no_message_passing_mlp"] = compute_sliced_metrics(nomp_df)
 
-    out_path = OUTPUTS / "baselines_v1_report.json"
+    out_path = args.out_json
     out_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
     print("=== Baselines v1 OOF Summary (ROC-AUC / TPR / FPR) ===")
     for name in ("1_arch_only", "2_size_only_per_arch", "3_manifest_plus_cfg_summary", "4_no_message_passing_mlp"):

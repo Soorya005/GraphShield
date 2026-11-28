@@ -488,18 +488,30 @@ def _assert_quarantine_recs(
     sealed_redraw = pd.read_csv(MANIFESTS / "sealed_malware_redraw.csv")
     sealed_mal_shas = set(sealed_redraw["sha256"].str.lower())
     sealed_mal_fams = set(sealed_redraw["family"].str.lower())
-    holdout_shas = set(splits_df.loc[splits_df["split"] == "holdout_x64_benign_fpr", "sha256"].str.lower())
+    holdout_shas = set(
+        splits_df.loc[
+            splits_df["split"].isin(["holdout_x64_benign_fpr", "holdout_v2_third_party", "unused_over_cap"]),
+            "sha256",
+        ].str.lower()
+    )
     sealed_ben_groups = set(splits_df.loc[splits_df["split"] == "sealed_benign", "group_id"].astype(str))
+    holdout_v2_vendors = (
+        set(splits_df.loc[splits_df["split"] == "holdout_v2_third_party", "vendor_group"].astype(str))
+        if "vendor_group" in splits_df.columns
+        else set()
+    )
 
     for name, recs in (("train", train_recs), ("val", val_recs), ("test", test_recs)):
         shas = {str(r["sha256"]).lower() for r in recs}
         grps = {str(r["group_id"]) for r in recs}
         fams = {str(r["family"]).lower() for r in recs if int(r["label"]) == 1}
+        vgrps = {str(r["vendor_group"]) for r in recs if "vendor_group" in r}
         assert not (shas & sealed_cohort), f"Sealed cohort SHA leak in {name}"
         assert not (shas & sealed_mal_shas), f"Sealed redraw SHA leak in {name}"
-        assert not (shas & holdout_shas), f"Holdout x64 benign leak in {name}"
+        assert not (shas & holdout_shas), f"Holdout/unused SHA leak in {name}"
         assert not (fams & sealed_mal_fams), f"Sealed family leak in {name}: {fams & sealed_mal_fams}"
         assert not (grps & sealed_ben_groups), f"Sealed benign group leak in {name}"
+        assert not (vgrps & holdout_v2_vendors), f"Holdout v2 vendor leak in {name}: {vgrps & holdout_v2_vendors}"
         assert all(str(r["architecture"]) in ("x86", "x64") for r in recs), f"Unsupported arch in {name}"
         if not include_legacy:
             assert not any(bool(r["is_legacy"]) for r in recs), f"Legacy row found in headline {name}"
@@ -549,20 +561,28 @@ def run_training(
     start_fold: int = 0,
     seed: int = SEED,
     bootstrap_iters: int = 10000,
+    splits_csv: Optional[Path] = None,
+    models_dir: Optional[Path] = None,
+    outputs_dir: Optional[Path] = None,
+    stage2_dir_override: Optional[Path] = None,
+    svd_path_override: Optional[Path] = None,
 ) -> None:
     import joblib
     import shutil
 
     _set_seed(seed)
-    MODELS_DIR.mkdir(parents=True, exist_ok=True)
-    OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+    models_out = models_dir or MODELS_DIR
+    outputs_out = outputs_dir or OUTPUTS_DIR
+    models_out.mkdir(parents=True, exist_ok=True)
+    outputs_out.mkdir(parents=True, exist_ok=True)
     device = torch.device("cpu")
 
-    splits_df = pd.read_csv(MANIFESTS / "protocol_splits_v1.csv")
+    splits_path = splits_csv or (MANIFESTS / "protocol_splits_v1.csv")
+    splits_df = pd.read_csv(splits_path)
     splits_df["sha256"] = splits_df["sha256"].str.lower()
 
-    stage2_dir = DATA_V3 / ("stage2_cache_with_legacy" if include_legacy else "stage2_cache")
-    svd_path = DATA_V3 / "models" / ("fitted_svd_32_with_legacy.joblib" if include_legacy else "fitted_svd_32.joblib")
+    stage2_dir = stage2_dir_override or (DATA_V3 / ("stage2_cache_with_legacy" if include_legacy else "stage2_cache"))
+    svd_path = svd_path_override or (DATA_V3 / "models" / ("fitted_svd_32_with_legacy.joblib" if include_legacy else "fitted_svd_32.joblib"))
     svd = joblib.load(svd_path) if svd_path.exists() else None
     if not stage2_dir.exists() and svd is None:
         raise FileNotFoundError(f"Run build_graph_features_v3.py first: {stage2_dir}")
@@ -570,20 +590,21 @@ def run_training(
     all_recs = splits_df.to_dict(orient="records")
     tag = "_with_legacy" if include_legacy else ""
     seed_tag = f"_seed{seed}" if seed != SEED else ""
-    report_path = OUTPUTS_DIR / f"production_v3_evaluation_report{tag}{seed_tag}.json"
+    report_path = outputs_out / f"production_v3_evaluation_report{tag}{seed_tag}.json"
     report: Dict[str, Any] = json.loads(report_path.read_text(encoding="utf-8")) if report_path.exists() else {}
 
-    if not cv_only and not (report.get("canonical_test") and (OUTPUTS_DIR / f"canonical_test_predictions_v3{tag}{seed_tag}.csv").exists()):
+    if not cv_only and not (report.get("canonical_test") and (outputs_out / f"canonical_test_predictions_v3{tag}{seed_tag}.csv").exists()):
         train_recs = [r for r in all_recs if r["split"] == "train" or (include_legacy and r["split"] == "legacy_ablation")]
         val_recs = [r for r in all_recs if r["split"] == "val"]
         test_recs = [r for r in all_recs if r["split"] == "test"]
         sealed_recs = [r for r in all_recs if r["split"] in ("sealed_benign", "sealed_malware")]
         holdout_recs = [r for r in all_recs if r["split"] == "holdout_x64_benign_fpr"]
+        holdout_v2_recs = [r for r in all_recs if r["split"] == "holdout_v2_third_party"]
 
         _assert_quarantine_recs(splits_df, train_recs, val_recs, test_recs, include_legacy=include_legacy)
-        print(f"[Canonical Split = Fold 0 seed={seed}] train={len(train_recs)} | val={len(val_recs)} | test={len(test_recs)} | sealed={len(sealed_recs)} | holdout_x64={len(holdout_recs)} (CPU threads={torch.get_num_threads()})", flush=True)
+        print(f"[Canonical Split = Fold 0 seed={seed}] splits={splits_path.name} train={len(train_recs)} | val={len(val_recs)} | test={len(test_recs)} | sealed={len(sealed_recs)} | holdout_x64={len(holdout_recs)} | holdout_v2={len(holdout_v2_recs)} (CPU threads={torch.get_num_threads()})", flush=True)
 
-        can_ckpt = MODELS_DIR / f"_ckpt_canonical{tag}{seed_tag}.pt"
+        can_ckpt = models_out / f"_ckpt_canonical{tag}{seed_tag}.pt"
         model, scaler, train_info = train_one_split(
             train_recs, val_recs, stage2_dir, svd,
             epochs=epochs, lr=lr, batch_size=batch_size, grad_accum=grad_accum,
@@ -591,8 +612,8 @@ def run_training(
         )
 
         # Save canonical checkpoint immediately before evaluation / CV
-        torch.save(model.state_dict(), MODELS_DIR / f"best_production_graphshield_v3{tag}{seed_tag}.pt")
-        torch.save(scaler.state_dict(), MODELS_DIR / f"temperature_scaler_v3{tag}{seed_tag}.pt")
+        torch.save(model.state_dict(), models_out / f"best_production_graphshield_v3{tag}{seed_tag}.pt")
+        torch.save(scaler.state_dict(), models_out / f"temperature_scaler_v3{tag}{seed_tag}.pt")
 
         val_ds = GraphDiskDataset(val_recs, stage2_dir, svd=svd)
         test_ds = GraphDiskDataset(test_recs, stage2_dir, svd=svd)
@@ -609,17 +630,22 @@ def run_training(
         if len(holdout_df):
             holdout_df["fold"] = -1
 
-        val_df.to_csv(OUTPUTS_DIR / f"canonical_val_predictions_v3{tag}{seed_tag}.csv", index=False)
-        test_df.to_csv(OUTPUTS_DIR / f"canonical_test_predictions_v3{tag}{seed_tag}.csv", index=False)
-        sealed_df.to_csv(OUTPUTS_DIR / f"canonical_sealed_predictions_v3{tag}{seed_tag}.csv", index=False)
-        holdout_df.to_csv(OUTPUTS_DIR / f"canonical_holdout_x64_predictions_v3{tag}{seed_tag}.csv", index=False)
+        val_df.to_csv(outputs_out / f"canonical_val_predictions_v3{tag}{seed_tag}.csv", index=False)
+        test_df.to_csv(outputs_out / f"canonical_test_predictions_v3{tag}{seed_tag}.csv", index=False)
+        sealed_df.to_csv(outputs_out / f"canonical_sealed_predictions_v3{tag}{seed_tag}.csv", index=False)
+        holdout_df.to_csv(outputs_out / f"canonical_holdout_x64_predictions_v3{tag}{seed_tag}.csv", index=False)
+        if holdout_v2_recs:
+            hv2_ds = GraphDiskDataset(holdout_v2_recs, stage2_dir, svd=svd)
+            hv2_df = predict_loader(model, scaler, DataLoader(hv2_ds, batch_size=batch_size, shuffle=False, num_workers=0), device)
+            hv2_df["fold"] = -1
+            hv2_df.to_csv(outputs_out / f"canonical_holdout_v2_third_party_predictions_v3{tag}{seed_tag}.csv", index=False)
 
         # Reuse Fold 0 predictions directly for CV (Fold 0 IS the canonical split)
         if not include_legacy:
-            test_df.to_csv(OUTPUTS_DIR / f"oof_test_fold_0{tag}{seed_tag}.csv", index=False)
-            val_df.to_csv(OUTPUTS_DIR / f"oof_val_fold_0{tag}{seed_tag}.csv", index=False)
-            (OUTPUTS_DIR / f"_oof_fold_0{tag}{seed_tag}.json").write_text(
-                json.dumps({"fold": 0, **train_info, "test": compute_sliced_metrics(test_df)}), encoding="utf-8"
+            test_df.to_csv(outputs_out / f"oof_test_fold_0{tag}{seed_tag}.csv", index=False)
+            val_df.to_csv(outputs_out / f"oof_val_fold_0{tag}{seed_tag}.csv", index=False)
+            (outputs_out / f"_oof_fold_0{tag}{seed_tag}.json").write_text(
+                json.dumps({"fold": 0, **train_info, "test": compute_sliced_metrics(test_df)}, encoding="utf-8")
             )
 
         sb_df = sealed_df[sealed_df["y_true"] == 0]
@@ -667,8 +693,8 @@ def run_training(
         oof_dfs: List[pd.DataFrame] = []
         fold_summaries = []
         for te_fold in range(5):
-            fold_test_csv = OUTPUTS_DIR / f"oof_test_fold_{te_fold}{tag}{seed_tag}.csv"
-            fold_meta_json = OUTPUTS_DIR / f"_oof_fold_{te_fold}{tag}{seed_tag}.json"
+            fold_test_csv = outputs_out / f"oof_test_fold_{te_fold}{tag}{seed_tag}.csv"
+            fold_meta_json = outputs_out / f"_oof_fold_{te_fold}{tag}{seed_tag}.json"
             if fold_test_csv.exists() and (te_fold < start_fold or fold_meta_json.exists()):
                 f_pred = pd.read_csv(fold_test_csv)
                 oof_dfs.append(f_pred)
@@ -686,21 +712,21 @@ def run_training(
             _assert_quarantine_recs(splits_df, tr_r, va_r, te_r, include_legacy=False)
 
             svd_f = fit_svd_from_stage1([r["sha256"] for r in tr_r], max_nodes_per_graph=500)
-            fold_dir = DATA_V3 / f"_tmp_fold_{te_fold}"
-            fold_ckpt = MODELS_DIR / f"_ckpt_fold_{te_fold}{tag}{seed_tag}.pt"
+            fold_dir = DATA_V3 / f"_tmp_fold_{te_fold}_{outputs_out.name}"
+            fold_ckpt = models_out / f"_ckpt_fold_{te_fold}{tag}{seed_tag}.pt"
             print(f"\n--- Fold {te_fold} (train={len(tr_r)}, val={len(va_r)}, test={len(te_r)}, epochs={n_cv_ep}) ---", flush=True)
             f_model, f_scaler, f_info = train_one_split(
                 tr_r, va_r, fold_dir, svd_f,
                 epochs=n_cv_ep, lr=lr, batch_size=batch_size, grad_accum=grad_accum,
                 patience=patience, cobaltstrike_cap=cobaltstrike_cap, device=device, ckpt_path=fold_ckpt,
             )
-            torch.save(f_model.state_dict(), MODELS_DIR / f"fold_{te_fold}_model{tag}{seed_tag}.pt")
-            torch.save(f_scaler.state_dict(), MODELS_DIR / f"fold_{te_fold}_scaler{tag}{seed_tag}.pt")
+            torch.save(f_model.state_dict(), models_out / f"fold_{te_fold}_model{tag}{seed_tag}.pt")
+            torch.save(f_scaler.state_dict(), models_out / f"fold_{te_fold}_scaler{tag}{seed_tag}.pt")
 
             f_va_ds = GraphDiskDataset(va_r, fold_dir, svd=svd_f)
             f_va_pred = predict_loader(f_model, f_scaler, DataLoader(f_va_ds, batch_size=batch_size, shuffle=False, num_workers=0), device)
             f_va_pred["fold"] = va_fold
-            f_va_pred.to_csv(OUTPUTS_DIR / f"oof_val_fold_{te_fold}{tag}{seed_tag}.csv", index=False)
+            f_va_pred.to_csv(outputs_out / f"oof_val_fold_{te_fold}{tag}{seed_tag}.csv", index=False)
 
             f_te_ds = GraphDiskDataset(te_r, fold_dir, svd=svd_f)
             f_pred = predict_loader(f_model, f_scaler, DataLoader(f_te_ds, batch_size=batch_size, shuffle=False, num_workers=0), device)
@@ -715,7 +741,7 @@ def run_training(
             gc.collect()
 
         oof_all = pd.concat(oof_dfs, ignore_index=True)
-        oof_csv = OUTPUTS_DIR / f"oof_predictions_v3{tag}{seed_tag}.csv"
+        oof_csv = outputs_out / f"oof_predictions_v3{tag}{seed_tag}.csv"
         oof_all.to_csv(oof_csv, index=False)
         report["oof_cv"] = {
             "metrics": compute_sliced_metrics(oof_all),
@@ -723,7 +749,7 @@ def run_training(
             "folds": fold_summaries,
         }
         report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
-        print(f"\n[Saved] Full CV Report & OOF -> {report_path} / {oof_csv}")
+        print(f"\n[Saved] Full CV Report & OOF -> {report_path} / {oof_csv}", flush=True)
 
 
 if __name__ == "__main__":
@@ -741,6 +767,11 @@ if __name__ == "__main__":
     parser.add_argument("--include_legacy", action="store_true")
     parser.add_argument("--cv", action="store_true", help="Run 5-fold group-disjoint OOF CV")
     parser.add_argument("--bootstrap_iters", type=int, default=10000)
+    parser.add_argument("--splits_csv", type=Path, default=None)
+    parser.add_argument("--models_dir", type=Path, default=None)
+    parser.add_argument("--outputs_dir", type=Path, default=None)
+    parser.add_argument("--stage2_dir", type=Path, default=None)
+    parser.add_argument("--svd_path", type=Path, default=None)
     args = parser.parse_args()
     run_training(
         epochs=args.epochs,
@@ -756,4 +787,9 @@ if __name__ == "__main__":
         start_fold=args.start_fold,
         seed=args.seed,
         bootstrap_iters=args.bootstrap_iters,
+        splits_csv=args.splits_csv,
+        models_dir=args.models_dir,
+        outputs_dir=args.outputs_dir,
+        stage2_dir_override=args.stage2_dir,
+        svd_path_override=args.svd_path,
     )

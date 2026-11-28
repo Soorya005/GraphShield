@@ -54,6 +54,7 @@ DEFAULT_KEEP_SPLITS = {
     "sealed_benign",
     "sealed_malware",
     "holdout_x64_benign_fpr",
+    "holdout_v2_third_party",
 }
 
 
@@ -271,15 +272,18 @@ def build_graph_cache(
     max_nodes_per_graph: int = 500,
     cfgs_dir: Path = PROCESSED_CFGS,
     workers: int = 4,
+    splits_csv: Optional[Path] = None,
+    stage2_dir_override: Optional[Path] = None,
+    svd_out_override: Optional[Path] = None,
 ) -> None:
-    print("=== GraphShield Two-Stage Feature Builder (Protocol v1) ===")
+    print("=== GraphShield Two-Stage Feature Builder ===")
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
-    stage2_dir = DATA_V3 / ("stage2_cache_with_legacy" if include_legacy else "stage2_cache")
+    stage2_dir = stage2_dir_override or (DATA_V3 / ("stage2_cache_with_legacy" if include_legacy else "stage2_cache"))
     stage2_dir.mkdir(parents=True, exist_ok=True)
 
-    splits_path = MANIFESTS / "protocol_splits_v1.csv"
+    splits_path = splits_csv or (MANIFESTS / "protocol_splits_v1.csv")
     if not splits_path.exists():
-        raise FileNotFoundError(f"Run build_protocol_splits_v1.py first: {splits_path}")
+        raise FileNotFoundError(f"Missing splits file: {splits_path}")
 
     splits_df = pd.read_csv(splits_path)
     splits_df["sha256"] = splits_df["sha256"].str.lower()
@@ -299,7 +303,7 @@ def build_graph_cache(
 
     t0 = time.perf_counter()
     svd = fit_svd_from_stage1(train_shas, max_nodes_per_graph=max_nodes_per_graph)
-    svd_path = MODELS_DIR / ("fitted_svd_32_with_legacy.joblib" if include_legacy else "fitted_svd_32.joblib")
+    svd_path = svd_out_override or (MODELS_DIR / ("fitted_svd_32_with_legacy.joblib" if include_legacy else "fitted_svd_32.joblib"))
     joblib.dump(svd, svd_path)
 
     # Stream one graph at a time into stage2_dir/{sha}.pt (keeps Python heap < 300 MB)
@@ -328,6 +332,9 @@ if __name__ == "__main__":
     parser.add_argument("--max_nodes_per_graph", type=int, default=500)
     parser.add_argument("--cfgs_dir", type=Path, default=PROCESSED_CFGS)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--splits_csv", type=Path, default=None)
+    parser.add_argument("--stage2_dir", type=Path, default=None)
+    parser.add_argument("--svd_out", type=Path, default=None)
     args = parser.parse_args()
     build_graph_cache(
         include_legacy=args.include_legacy,
@@ -335,4 +342,7 @@ if __name__ == "__main__":
         max_nodes_per_graph=args.max_nodes_per_graph,
         cfgs_dir=args.cfgs_dir,
         workers=args.workers,
+        splits_csv=args.splits_csv,
+        stage2_dir_override=args.stage2_dir,
+        svd_out_override=args.svd_out,
     )
