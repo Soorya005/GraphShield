@@ -1,8 +1,9 @@
 # GraphShield Training Protocol — Freeze v1
 
 > **FROZEN.** Do not modify after the first training run is started.
-> Git hash: _(fill with `git rev-parse HEAD` after committing this file)_
-> Frozen at: 2026-11-27
+> Git hash (baseline/abstention freeze): `40f39621bd657c8635bb5eea4799aaaa4e03eb4d`
+> Seed: `42` | Extractor setting: `CFGFast(normalize=True)`
+> Frozen at: 2026-11-27 (re-pinned after `normalize=True` parity fix & `ANGR_CRASH` logging on 2026-11-28)
 
 ---
 
@@ -181,6 +182,7 @@ Apply **arch × label** cell weights to flatten P(malware|arch) to 0.5 within ea
 - `ABSTAIN: PACKED` — is_packed_guess == True
 - `ABSTAIN: UNSUPPORTED_ARCH` — architecture not in {x86, x64}
 - `ABSTAIN: TIMEOUT` — extraction exceeded 60 s cap
+- `ABSTAIN: ANGR_CRASH` — `angr` CFGFast disassembly failure (e.g. `NoneType` in `_block_is_cxx_frame_handler3`); never evidence of benign
 - `ABSTAIN: ZERO_NODE` — CFG has num_nodes == 0
 
 ---
