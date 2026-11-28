@@ -29,8 +29,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.build_graph_features_v3 import build_pyg_graphs_from_stage1, fit_svd_from_stage1
-from scripts.train_production_v3 import _attach_dynamic_cell_weights, _cap_cobaltstrike, compute_sliced_metrics
+from scripts.build_graph_features_v3 import STAGE1_DIR, _load_stage1_csr, fit_svd_from_stage1
+from scripts.train_production_v3 import compute_sliced_metrics
 
 SEED = 42
 DATA_V3 = PROJECT_ROOT / "data_v3"
@@ -55,30 +55,53 @@ class PoolMLP(nn.Module):
         return self.net(x)
 
 
+def _stream_pooled_vectors(recs: list[dict], svd) -> tuple[torch.Tensor, list[dict]]:
+    vecs, kept = [], []
+    for r in recs:
+        npz_path = STAGE1_DIR / f"{r['sha256']}.npz"
+        if not npz_path.exists():
+            continue
+        struct_feats, tok_csr, _ = _load_stage1_csr(npz_path)
+        if struct_feats.shape[0] == 0:
+            continue
+        x = np.hstack([struct_feats, svd.transform(tok_csr).astype(np.float32)]).astype(np.float32, copy=False)
+        xt = torch.from_numpy(x)
+        vecs.append(torch.cat([xt.mean(dim=0), xt.max(dim=0).values], dim=0))
+        kept.append(r)
+    return torch.stack(vecs), kept
+
+
 def _eval_no_mp_oof(headline_df: pd.DataFrame, epochs: int = 30) -> pd.DataFrame:
     torch.manual_seed(SEED)
+    rng = np.random.default_rng(SEED)
     recs = headline_df.to_dict(orient="records")
     oof_parts = []
     for te_fold in range(5):
         va_fold = (te_fold + 1) % 5
         tr_recs = [r for r in recs if int(r["cv_fold"]) not in (te_fold, va_fold)]
-        va_recs = [r for r in recs if int(r["cv_fold"]) == va_fold]
         te_recs = [r for r in recs if int(r["cv_fold"]) == te_fold]
 
+        # Cap CobaltStrike in training at 60
+        cs = [r for r in tr_recs if int(r["label"]) == 1 and r["architecture"] == "x64" and str(r["family"]).lower() == "cobaltstrike"]
+        if len(cs) > 60:
+            keep_cs = set(rng.choice([r["sha256"] for r in cs], size=60, replace=False))
+            tr_recs = [r for r in tr_recs if r not in cs or r["sha256"] in keep_cs]
+
         svd_f = fit_svd_from_stage1([r["sha256"] for r in tr_recs], max_nodes_per_graph=500)
-        f_cache = build_pyg_graphs_from_stage1(tr_recs + va_recs + te_recs, svd_f)
+        X_tr, tr_kept = _stream_pooled_vectors(tr_recs, svd_f)
+        X_te, te_kept = _stream_pooled_vectors(te_recs, svd_f)
 
-        def _pool_vec(g):
-            return torch.cat([g.x.mean(dim=0), g.x.max(dim=0).values], dim=0)
+        # Dynamic arch x label cell weights
+        from collections import Counter
+        cnt = Counter((r["architecture"], int(r["label"])) for r in tr_kept)
+        cw = {}
+        for arch in ("x86", "x64"):
+            nb, nm = cnt.get((arch, 0), 0), cnt.get((arch, 1), 0)
+            cw[(arch, 0)] = (nb + nm) / (2.0 * nb) if nb and nm else 1.0
+            cw[(arch, 1)] = (nb + nm) / (2.0 * nm) if nb and nm else 1.0
 
-        tr_g = _cap_cobaltstrike([f_cache[r["sha256"]] for r in tr_recs if r["sha256"] in f_cache], 60, SEED)
-        _attach_dynamic_cell_weights(tr_g)
-        X_tr = torch.stack([_pool_vec(g) for g in tr_g])
-        y_tr = torch.tensor([int(g.y.item()) for g in tr_g], dtype=torch.long)
-        w_tr = torch.tensor([float(g.sample_weight.item()) for g in tr_g], dtype=torch.float32)
-
-        te_g = [f_cache[r["sha256"]] for r in te_recs if r["sha256"] in f_cache]
-        X_te = torch.stack([_pool_vec(g) for g in te_g])
+        y_tr = torch.tensor([int(r["label"]) for r in tr_kept], dtype=torch.long)
+        w_tr = torch.tensor([cw[(r["architecture"], int(r["label"]))] for r in tr_kept], dtype=torch.float32)
 
         model = PoolMLP(in_dim=88, hidden=64)
         opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
@@ -92,15 +115,15 @@ def _eval_no_mp_oof(headline_df: pd.DataFrame, epochs: int = 30) -> pd.DataFrame
         model.eval()
         with torch.no_grad():
             probs = F.softmax(model(X_te), dim=1)[:, 1].numpy()
-        for g, p in zip(te_g, probs):
+        for r, p in zip(te_kept, probs):
             oof_parts.append({
-                "sha256": g.sha256,
-                "y_true": int(g.y.item()),
+                "sha256": r["sha256"],
+                "y_true": int(r["label"]),
                 "y_prob": float(p),
                 "y_pred": int(p >= 0.5),
-                "architecture": g.architecture,
-                "family": g.family,
-                "num_nodes": int(g.x.size(0)),
+                "architecture": r["architecture"],
+                "family": r["family"],
+                "num_nodes": int(r["num_nodes"]),
             })
     return pd.DataFrame(oof_parts)
 

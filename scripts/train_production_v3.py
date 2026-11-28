@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import copy
+import gc
 import json
 from pathlib import Path
 import random
@@ -53,9 +54,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts.build_graph_features_v3 import build_pyg_graphs_from_stage1, fit_svd_from_stage1
+from scripts.build_graph_features_v3 import STAGE1_DIR, build_pyg_data_single, fit_svd_from_stage1
 from src.data.augmentations import augment_graph_batch
 from src.models.improved_graphsage import ImprovedGraphShield
+from torch.utils.data import Dataset
 
 SEED = 42
 DATA_V3 = PROJECT_ROOT / "data_v3"
@@ -253,26 +255,61 @@ def predict_loader(
     return pd.DataFrame(rows)
 
 
-def _cap_cobaltstrike(graphs: List[Data], cap: int, seed: int = SEED) -> List[Data]:
+class GraphDiskDataset(Dataset):
+    """Memory-light per-graph disk dataset backed by stage2_cache/{sha}.pt (or Stage1+SVD)."""
+
+    def __init__(
+        self,
+        records: List[Dict[str, Any]],
+        cache_dir: Path,
+        svd: Any = None,
+        weights_map: Optional[Dict[Tuple[str, int], float]] = None,
+    ):
+        self.records = [
+            r for r in records if (STAGE1_DIR / f"{str(r['sha256']).lower()}.npz").exists()
+        ]
+        self.cache_dir = cache_dir
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        self.svd = svd
+        self.weights_map = weights_map or {}
+
+    def __len__(self) -> int:
+        return len(self.records)
+
+    def __getitem__(self, idx: int) -> Data:
+        rec = self.records[idx]
+        sha = str(rec["sha256"]).lower()
+        pt_path = self.cache_dir / f"{sha}.pt"
+        if pt_path.exists():
+            data: Data = torch.load(pt_path, map_location="cpu", weights_only=False)
+        else:
+            if self.svd is None:
+                raise FileNotFoundError(f"Missing {pt_path} and no SVD provided.")
+            data = build_pyg_data_single(rec, self.svd)
+            torch.save(data, pt_path)
+        w = self.weights_map.get((str(rec["architecture"]), int(rec["label"])), 1.0)
+        data.sample_weight = torch.tensor([w], dtype=torch.float32)
+        return data
+
+
+def _cap_cobaltstrike_recs(records: List[Dict[str, Any]], cap: int, seed: int = SEED) -> List[Dict[str, Any]]:
     if cap <= 0:
-        return graphs
+        return records
     rng = random.Random(seed)
-    cs = [d for d in graphs if int(d.y.item()) == 1 and str(d.architecture) == "x64" and str(d.family).lower() == "cobaltstrike"]
-    others = [d for d in graphs if not (int(d.y.item()) == 1 and str(d.architecture) == "x64" and str(d.family).lower() == "cobaltstrike")]
+    cs = [r for r in records if int(r["label"]) == 1 and str(r["architecture"]) == "x64" and str(r["family"]).lower() == "cobaltstrike"]
+    others = [r for r in records if r not in cs]
     if len(cs) > cap:
-        cs = rng.sample(sorted(cs, key=lambda g: g.sha256), cap)
+        cs = rng.sample(sorted(cs, key=lambda r: r["sha256"]), cap)
     out = others + cs
     rng.shuffle(out)
     return out
 
 
-def _attach_dynamic_cell_weights(train_graphs: List[Data]) -> Dict[Tuple[str, int], float]:
-    """Compute arch x label cell weights on the actual post-cap train set so P(mal|arch)=0.5."""
-    counts = Counter((str(d.architecture), int(d.y.item())) for d in train_graphs)
+def _compute_cell_weights_recs(records: List[Dict[str, Any]]) -> Dict[Tuple[str, int], float]:
+    counts = Counter((str(r["architecture"]), int(r["label"])) for r in records)
     weights: Dict[Tuple[str, int], float] = {}
     for arch in ("x86", "x64"):
-        nb = counts.get((arch, 0), 0)
-        nm = counts.get((arch, 1), 0)
+        nb, nm = counts.get((arch, 0), 0), counts.get((arch, 1), 0)
         if nb > 0 and nm > 0:
             tot = nb + nm
             weights[(arch, 0)] = tot / (2.0 * nb)
@@ -280,25 +317,27 @@ def _attach_dynamic_cell_weights(train_graphs: List[Data]) -> Dict[Tuple[str, in
         else:
             weights[(arch, 0)] = 1.0
             weights[(arch, 1)] = 1.0
-    for d in train_graphs:
-        d.sample_weight = torch.tensor([weights.get((str(d.architecture), int(d.y.item())), 1.0)], dtype=torch.float32)
     return weights
 
 
 def train_one_split(
-    train_graphs: List[Data],
-    val_graphs: List[Data],
+    train_recs: List[Dict[str, Any]],
+    val_recs: List[Dict[str, Any]],
+    cache_dir: Path,
+    svd: Any,
     epochs: int,
     lr: float,
     batch_size: int,
     cobaltstrike_cap: int,
     device: torch.device,
 ) -> Tuple[ImprovedGraphShield, TemperatureScaler, Dict[str, Any]]:
-    train_capped = _cap_cobaltstrike(train_graphs, cobaltstrike_cap, SEED)
-    cell_weights = _attach_dynamic_cell_weights(train_capped)
+    train_capped = _cap_cobaltstrike_recs(train_recs, cobaltstrike_cap, SEED)
+    cell_weights = _compute_cell_weights_recs(train_capped)
 
-    train_loader = DataLoader(train_capped, batch_size=batch_size, shuffle=True, num_workers=0)
-    val_loader = DataLoader(val_graphs, batch_size=batch_size, shuffle=False, num_workers=0)
+    train_ds = GraphDiskDataset(train_capped, cache_dir, svd=svd, weights_map=cell_weights)
+    val_ds = GraphDiskDataset(val_recs, cache_dir, svd=svd)
+    train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True, num_workers=0)
+    val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False, num_workers=0)
 
     model = ImprovedGraphShield(in_channels=44, hidden_channels=64, num_classes=2, num_layers=3, dropout=0.5).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
@@ -338,7 +377,7 @@ def train_one_split(
             best_weights = copy.deepcopy(model.state_dict())
 
         if epoch % 5 == 0 or epoch == 1 or epoch == epochs:
-            print(f"  Epoch {epoch:2d}/{epochs:2d} | Loss={total_loss/max(1,n_batches):.4f} | ValBAcc={val_bacc*100:.2f}% | Best={best_val_bacc*100:.2f}%")
+            print(f"  Epoch {epoch:2d}/{epochs:2d} | Loss={total_loss/max(1,n_batches):.4f} | ValBAcc={val_bacc*100:.2f}% | Best={best_val_bacc*100:.2f}%", flush=True)
 
     if best_weights is not None:
         model.load_state_dict(best_weights)
@@ -353,8 +392,8 @@ def train_one_split(
     scaler = TemperatureScaler().to(device)
     temp = scaler.fit(torch.cat(val_logits, dim=0), torch.cat(val_y, dim=0))
     info = {
-        "train_n_capped": len(train_capped),
-        "val_n": len(val_graphs),
+        "train_n_capped": len(train_ds),
+        "val_n": len(val_ds),
         "best_epoch": best_epoch,
         "best_val_bacc": best_val_bacc,
         "temperature": temp,
@@ -363,11 +402,11 @@ def train_one_split(
     return model, scaler, info
 
 
-def _assert_quarantine(
+def _assert_quarantine_recs(
     splits_df: pd.DataFrame,
-    train_graphs: List[Data],
-    val_graphs: List[Data],
-    test_graphs: List[Data],
+    train_recs: List[Dict[str, Any]],
+    val_recs: List[Dict[str, Any]],
+    test_recs: List[Dict[str, Any]],
     include_legacy: bool,
 ) -> None:
     sealed_cohort = set(pd.read_csv(MANIFESTS / "sealed_test_cohort.csv")["sha256"].str.lower())
@@ -375,36 +414,35 @@ def _assert_quarantine(
     sealed_mal_shas = set(sealed_redraw["sha256"].str.lower())
     sealed_mal_fams = set(sealed_redraw["family"].str.lower())
     holdout_shas = set(splits_df.loc[splits_df["split"] == "holdout_x64_benign_fpr", "sha256"].str.lower())
+    sealed_ben_groups = set(splits_df.loc[splits_df["split"] == "sealed_benign", "group_id"].astype(str))
 
-    sealed_ben_groups = set(
-        splits_df.loc[splits_df["split"] == "sealed_benign", "group_id"].astype(str)
-    )
-
-    for name, graphs in (("train", train_graphs), ("val", val_graphs), ("test", test_graphs)):
-        shas = {str(d.sha256).lower() for d in graphs}
-        grps = {str(d.group_id) for d in graphs}
-        fams = {str(d.family).lower() for d in graphs if int(d.y.item()) == 1}
+    for name, recs in (("train", train_recs), ("val", val_recs), ("test", test_recs)):
+        shas = {str(r["sha256"]).lower() for r in recs}
+        grps = {str(r["group_id"]) for r in recs}
+        fams = {str(r["family"]).lower() for r in recs if int(r["label"]) == 1}
         assert not (shas & sealed_cohort), f"Sealed cohort SHA leak in {name}"
         assert not (shas & sealed_mal_shas), f"Sealed redraw SHA leak in {name}"
         assert not (shas & holdout_shas), f"Holdout x64 benign leak in {name}"
         assert not (fams & sealed_mal_fams), f"Sealed family leak in {name}: {fams & sealed_mal_fams}"
         assert not (grps & sealed_ben_groups), f"Sealed benign group leak in {name}"
-        assert all(str(d.architecture) in ("x86", "x64") for d in graphs), f"Unsupported arch in {name}"
+        assert all(str(r["architecture"]) in ("x86", "x64") for r in recs), f"Unsupported arch in {name}"
         if not include_legacy:
-            assert not any(bool(d.is_legacy) for d in graphs), f"Legacy row found in headline {name}"
+            assert not any(bool(r["is_legacy"]) for r in recs), f"Legacy row found in headline {name}"
 
 
-def benchmark_cpu_latency(model: nn.Module, graphs: List[Data], max_graphs: int = 300) -> Dict[str, Any]:
+def benchmark_cpu_latency(model: nn.Module, ds: GraphDiskDataset, max_graphs: int = 300) -> Dict[str, Any]:
     prev = torch.get_num_threads()
     torch.set_num_threads(1)
     model.eval()
-    sample = random.Random(SEED).sample(graphs, min(max_graphs, len(graphs)))
+    indices = random.Random(SEED).sample(range(len(ds)), min(max_graphs, len(ds)))
     all_ms, small_ms, large_ms = [], [], []
     with torch.no_grad():
-        for d in sample[: min(10, len(sample))]:
+        for i in indices[: min(10, len(indices))]:
+            d = ds[i]
             b = torch.zeros(d.x.size(0), dtype=torch.long)
             _ = model(d.x, d.edge_index, b)
-        for d in sample:
+        for i in indices:
+            d = ds[i]
             b = torch.zeros(d.x.size(0), dtype=torch.long)
             t0 = time.perf_counter()
             _ = model(d.x, d.edge_index, b)
@@ -431,6 +469,9 @@ def run_training(
     cv: bool = False,
     bootstrap_iters: int = 10000,
 ) -> None:
+    import joblib
+    import shutil
+
     _set_seed(SEED)
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -439,34 +480,35 @@ def run_training(
     splits_df = pd.read_csv(MANIFESTS / "protocol_splits_v1.csv")
     splits_df["sha256"] = splits_df["sha256"].str.lower()
 
-    cache_name = "graphs_cache_with_legacy.pt" if include_legacy else "graphs_cache.pt"
-    cache_path = DATA_V3 / cache_name
-    if not cache_path.exists():
-        raise FileNotFoundError(f"Cache not found: {cache_path}. Run build_graph_features_v3.py first.")
+    stage2_dir = DATA_V3 / ("stage2_cache_with_legacy" if include_legacy else "stage2_cache")
+    svd_path = DATA_V3 / "models" / ("fitted_svd_32_with_legacy.joblib" if include_legacy else "fitted_svd_32.joblib")
+    svd = joblib.load(svd_path) if svd_path.exists() else None
+    if not stage2_dir.exists() and svd is None:
+        raise FileNotFoundError(f"Run build_graph_features_v3.py first: {stage2_dir}")
 
-    cache: Dict[str, Data] = torch.load(cache_path, map_location="cpu", weights_only=False)
-    print(f"[Loaded] {len(cache):,} graphs from {cache_name} (CPU threads={torch.get_num_threads()})")
+    all_recs = splits_df.to_dict(orient="records")
+    train_recs = [r for r in all_recs if r["split"] == "train" or (include_legacy and r["split"] == "legacy_ablation")]
+    val_recs = [r for r in all_recs if r["split"] == "val"]
+    test_recs = [r for r in all_recs if r["split"] == "test"]
+    sealed_recs = [r for r in all_recs if r["split"] in ("sealed_benign", "sealed_malware")]
+    holdout_recs = [r for r in all_recs if r["split"] == "holdout_x64_benign_fpr"]
 
-    sealed_ben_graphs = [d for d in cache.values() if d.split == "sealed_benign"]
-    sealed_mal_graphs = [d for d in cache.values() if d.split == "sealed_malware"]
-    holdout_x64_graphs = [d for d in cache.values() if d.split == "holdout_x64_benign_fpr"]
+    _assert_quarantine_recs(splits_df, train_recs, val_recs, test_recs, include_legacy=include_legacy)
+    print(f"[Canonical Split] train={len(train_recs)} | val={len(val_recs)} | test={len(test_recs)} | sealed={len(sealed_recs)} | holdout_x64={len(holdout_recs)} (CPU threads={torch.get_num_threads()})", flush=True)
 
-    # --- Canonical Single Split ---
-    train_g = [d for d in cache.values() if d.split == "train" or (include_legacy and d.split == "legacy_ablation")]
-    val_g = [d for d in cache.values() if d.split == "val"]
-    test_g = [d for d in cache.values() if d.split == "test"]
-    _assert_quarantine(splits_df, train_g, val_g, test_g, include_legacy=include_legacy)
-
-    print(f"\n[Canonical Split] train={len(train_g)} | val={len(val_g)} | test={len(test_g)} | sealed_ben={len(sealed_ben_graphs)} | sealed_mal={len(sealed_mal_graphs)} | holdout_x64={len(holdout_x64_graphs)}")
     model, scaler, train_info = train_one_split(
-        train_g, val_g, epochs=epochs, lr=lr, batch_size=batch_size, cobaltstrike_cap=cobaltstrike_cap, device=device
+        train_recs, val_recs, stage2_dir, svd,
+        epochs=epochs, lr=lr, batch_size=batch_size, cobaltstrike_cap=cobaltstrike_cap, device=device,
     )
 
-    test_df = predict_loader(model, scaler, DataLoader(test_g, batch_size=batch_size, shuffle=False, num_workers=0), device)
-    sealed_df = predict_loader(model, scaler, DataLoader(sealed_ben_graphs + sealed_mal_graphs, batch_size=batch_size, shuffle=False, num_workers=0), device)
-    holdout_df = predict_loader(model, scaler, DataLoader(holdout_x64_graphs, batch_size=batch_size, shuffle=False, num_workers=0), device)
+    test_ds = GraphDiskDataset(test_recs, stage2_dir, svd=svd)
+    sealed_ds = GraphDiskDataset(sealed_recs, stage2_dir, svd=svd)
+    holdout_ds = GraphDiskDataset(holdout_recs, stage2_dir, svd=svd)
 
-    # Rule-of-three upper FPR bound on sealed benign
+    test_df = predict_loader(model, scaler, DataLoader(test_ds, batch_size=batch_size, shuffle=False, num_workers=0), device)
+    sealed_df = predict_loader(model, scaler, DataLoader(sealed_ds, batch_size=batch_size, shuffle=False, num_workers=0), device)
+    holdout_df = predict_loader(model, scaler, DataLoader(holdout_ds, batch_size=batch_size, shuffle=False, num_workers=0), device) if len(holdout_ds) else pd.DataFrame(columns=["y_pred"])
+
     sb_df = sealed_df[sealed_df["y_true"] == 0]
     sm_df = sealed_df[sealed_df["y_true"] == 1]
     sb_fp = int((sb_df["y_pred"] == 1).sum())
@@ -495,34 +537,36 @@ def run_training(
                 for fam, g in sm_df.groupby("family")
             },
         },
-        "cpu_latency_ms": benchmark_cpu_latency(model, test_g),
+        "cpu_latency_ms": benchmark_cpu_latency(model, test_ds),
     }
 
-    # --- 5-Fold Group-Disjoint OOF CV (refits SVD per fold from Stage-1 cache) ---
+    # --- 5-Fold Group-Disjoint OOF CV (fold-strict SVD + per-fold disk cache cleaned up after each fold) ---
     if cv:
-        print("\n=== Running 5-Fold Group-Disjoint OOF CV (fold-strict SVD) ===")
-        headline_recs = splits_df[splits_df["split"].isin(["train", "val", "test"])].to_dict(orient="records")
+        print("\n=== Running 5-Fold Group-Disjoint OOF CV (fold-strict SVD) ===", flush=True)
+        headline_recs = [r for r in all_recs if r["split"] in ("train", "val", "test")]
         oof_dfs: List[pd.DataFrame] = []
         fold_summaries = []
         for te_fold in range(5):
             va_fold = (te_fold + 1) % 5
-            tr_recs = [r for r in headline_recs if int(r["cv_fold"]) not in (te_fold, va_fold)]
-            va_recs = [r for r in headline_recs if int(r["cv_fold"]) == va_fold]
-            te_recs = [r for r in headline_recs if int(r["cv_fold"]) == te_fold]
-            svd_f = fit_svd_from_stage1([r["sha256"] for r in tr_recs], max_nodes_per_graph=500)
-            f_cache = build_pyg_graphs_from_stage1(tr_recs + va_recs + te_recs, svd_f)
-            f_tr = [f_cache[r["sha256"]] for r in tr_recs if r["sha256"] in f_cache]
-            f_va = [f_cache[r["sha256"]] for r in va_recs if r["sha256"] in f_cache]
-            f_te = [f_cache[r["sha256"]] for r in te_recs if r["sha256"] in f_cache]
-            _assert_quarantine(splits_df, f_tr, f_va, f_te, include_legacy=False)
-            print(f"\n--- Fold {te_fold} (train={len(f_tr)}, val={len(f_va)}, test={len(f_te)}) ---")
+            tr_r = [r for r in headline_recs if int(r["cv_fold"]) not in (te_fold, va_fold)]
+            va_r = [r for r in headline_recs if int(r["cv_fold"]) == va_fold]
+            te_r = [r for r in headline_recs if int(r["cv_fold"]) == te_fold]
+            _assert_quarantine_recs(splits_df, tr_r, va_r, te_r, include_legacy=False)
+
+            svd_f = fit_svd_from_stage1([r["sha256"] for r in tr_r], max_nodes_per_graph=500)
+            fold_dir = DATA_V3 / f"_tmp_fold_{te_fold}"
+            print(f"\n--- Fold {te_fold} (train={len(tr_r)}, val={len(va_r)}, test={len(te_r)}) ---", flush=True)
             f_model, f_scaler, f_info = train_one_split(
-                f_tr, f_va, epochs=epochs, lr=lr, batch_size=batch_size, cobaltstrike_cap=cobaltstrike_cap, device=device
+                tr_r, va_r, fold_dir, svd_f,
+                epochs=epochs, lr=lr, batch_size=batch_size, cobaltstrike_cap=cobaltstrike_cap, device=device,
             )
-            f_pred = predict_loader(f_model, f_scaler, DataLoader(f_te, batch_size=batch_size, shuffle=False, num_workers=0), device)
+            f_te_ds = GraphDiskDataset(te_r, fold_dir, svd=svd_f)
+            f_pred = predict_loader(f_model, f_scaler, DataLoader(f_te_ds, batch_size=batch_size, shuffle=False, num_workers=0), device)
             f_pred["fold"] = te_fold
             oof_dfs.append(f_pred)
             fold_summaries.append({"fold": te_fold, **f_info, "test": compute_sliced_metrics(f_pred)})
+            shutil.rmtree(fold_dir, ignore_errors=True)
+            gc.collect()
 
         oof_all = pd.concat(oof_dfs, ignore_index=True)
         oof_csv = OUTPUTS_DIR / "oof_predictions_v3.csv"

@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
+import gc
 from pathlib import Path
 import sys
 import time
@@ -237,38 +238,31 @@ def fit_svd_from_stage1(
     return svd
 
 
-def build_pyg_graphs_from_stage1(
-    records: List[Dict[str, Any]],
-    svd: TruncatedSVD,
-) -> Dict[str, Data]:
-    """Transform Stage-1 cached arrays using a pre-fitted SVD into PyG Data dict keyed by sha256."""
-    cache_dict: Dict[str, Data] = {}
-    for rec in records:
-        sha = str(rec["sha256"]).lower()
-        npz_path = STAGE1_DIR / f"{sha}.npz"
-        if not npz_path.exists():
-            continue
-        struct_feats, tok_csr, edge_index = _load_stage1_csr(npz_path)
-        if struct_feats.shape[0] == 0:
-            continue
-        svd_feats = svd.transform(tok_csr).astype(np.float32)
-        x_44 = np.hstack([struct_feats, svd_feats]).astype(np.float32, copy=False)
-
-        cache_dict[sha] = Data(
-            x=torch.from_numpy(x_44),
-            edge_index=torch.from_numpy(edge_index.copy()),
-            y=torch.tensor([int(rec["label"])], dtype=torch.long),
-            sha256=sha,
-            family=str(rec["family"]),
-            architecture=str(rec["architecture"]),
-            group_id=str(rec["group_id"]),
-            split=str(rec["split"]),
-            cv_fold=int(rec["cv_fold"]),
-            is_legacy=bool(rec["is_legacy"]),
-            cell_weight=float(rec["cell_weight"]),
-            file_size=int(rec.get("file_size") or 0),
-        )
-    return cache_dict
+def build_pyg_data_single(rec: Dict[str, Any], svd: TruncatedSVD) -> Optional[Data]:
+    """Load one Stage-1 .npz and transform with SVD into a PyG Data object."""
+    sha = str(rec["sha256"]).lower()
+    npz_path = STAGE1_DIR / f"{sha}.npz"
+    if not npz_path.exists():
+        return None
+    struct_feats, tok_csr, edge_index = _load_stage1_csr(npz_path)
+    if struct_feats.shape[0] == 0:
+        return None
+    svd_feats = svd.transform(tok_csr).astype(np.float32)
+    x_44 = np.hstack([struct_feats, svd_feats]).astype(np.float32, copy=False)
+    return Data(
+        x=torch.from_numpy(x_44),
+        edge_index=torch.from_numpy(edge_index.copy()),
+        y=torch.tensor([int(rec["label"])], dtype=torch.long),
+        sha256=sha,
+        family=str(rec["family"]),
+        architecture=str(rec["architecture"]),
+        group_id=str(rec["group_id"]),
+        split=str(rec["split"]),
+        cv_fold=int(rec["cv_fold"]),
+        is_legacy=bool(rec["is_legacy"]),
+        cell_weight=float(rec["cell_weight"]),
+        file_size=int(rec.get("file_size") or 0),
+    )
 
 
 def build_graph_cache(
@@ -280,6 +274,9 @@ def build_graph_cache(
 ) -> None:
     print("=== GraphShield Two-Stage Feature Builder (Protocol v1) ===")
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    stage2_dir = DATA_V3 / ("stage2_cache_with_legacy" if include_legacy else "stage2_cache")
+    stage2_dir.mkdir(parents=True, exist_ok=True)
+
     splits_path = MANIFESTS / "protocol_splits_v1.csv"
     if not splits_path.exists():
         raise FileNotFoundError(f"Run build_protocol_splits_v1.py first: {splits_path}")
@@ -305,14 +302,23 @@ def build_graph_cache(
     svd_path = MODELS_DIR / ("fitted_svd_32_with_legacy.joblib" if include_legacy else "fitted_svd_32.joblib")
     joblib.dump(svd, svd_path)
 
-    cache_dict = build_pyg_graphs_from_stage1(sub.to_dict(orient="records"), svd)
-    out_name = "graphs_cache_with_legacy.pt" if include_legacy else "graphs_cache.pt"
-    out_path = DATA_V3 / out_name
-    torch.save(cache_dict, out_path)
-    size_mb = out_path.stat().st_size / (1024 * 1024)
-    split_counts = Counter(d.split for d in cache_dict.values())
-    print(f"[Complete] Saved {len(cache_dict)} graphs ({size_mb:.2f} MB) -> {out_path} in {time.perf_counter()-t0:.1f}s")
-    print(f"[Splits] {dict(split_counts)}")
+    # Stream one graph at a time into stage2_dir/{sha}.pt (keeps Python heap < 300 MB)
+    recs = sub.to_dict(orient="records")
+    saved = 0
+    for idx, rec in enumerate(recs, 1):
+        sha = str(rec["sha256"]).lower()
+        out_p = stage2_dir / f"{sha}.pt"
+        if not out_p.exists():
+            data = build_pyg_data_single(rec, svd)
+            if data is None:
+                continue
+            torch.save(data, out_p)
+            del data
+        saved += 1
+        if idx % 1000 == 0 or idx == len(recs):
+            print(f"  [Stage2] {idx}/{len(recs)} ready in {stage2_dir.name} ({time.perf_counter()-t0:.1f}s)")
+
+    print(f"[Complete] {saved} Stage-2 graph files ready in {stage2_dir} ({time.perf_counter()-t0:.1f}s)")
 
 
 if __name__ == "__main__":
