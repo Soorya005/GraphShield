@@ -1,0 +1,562 @@
+"""
+scripts/train_production_v3.py
+==============================
+Protocol-v1 compliant CPU trainer and evaluator for ImprovedGraphShield.
+
+Key protocol guarantees:
+- Loads splits & groups from data_v3/manifests/protocol_splits_v1.csv.
+- Quarantines sealed_test_cohort.csv (benign), sealed_malware_redraw.csv (9 unseen families),
+  and holdout_x64_benign_fpr from train/val/test (with group-disjoint assertions).
+- Excludes legacy_corpus from headline runs (optional --include_legacy ablation arm).
+- Caps CobaltStrike in training split (--cobaltstrike_cap, default 60 <= 100).
+- Uses arch x label cell weights computed dynamically on the post-cap training split
+  (class_weight=None -- never stacked with global class weights).
+- Supports single canonical split (default) or 5-fold group-disjoint CV (--cv) with
+  fold-strict SVD refitting from Stage-1 cache and true OOF metric aggregation.
+- Reports per-arch metrics (x86, x64, x64_non_cs), TPR@FPR=0.1%/1%, PPV at 1%/5%
+  prevalence, family-cluster bootstrap CIs, sealed rule-of-three FPR, and CPU latency.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import copy
+import json
+from pathlib import Path
+import random
+import sys
+import time
+from typing import Any, Dict, List, Optional, Tuple
+
+import numpy as np
+import pandas as pd
+from scipy.stats import pearsonr
+from sklearn.metrics import (
+    accuracy_score,
+    balanced_accuracy_score,
+    confusion_matrix,
+    f1_score,
+    log_loss,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+    roc_curve,
+)
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from torch.optim.lr_scheduler import CosineAnnealingLR, LinearLR, SequentialLR
+from torch_geometric.data import Data
+from torch_geometric.loader import DataLoader
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT / "src"))
+sys.path.insert(0, str(PROJECT_ROOT))
+
+from scripts.build_graph_features_v3 import build_pyg_graphs_from_stage1, fit_svd_from_stage1
+from src.data.augmentations import augment_graph_batch
+from src.models.improved_graphsage import ImprovedGraphShield
+
+SEED = 42
+DATA_V3 = PROJECT_ROOT / "data_v3"
+MANIFESTS = DATA_V3 / "manifests"
+MODELS_DIR = PROJECT_ROOT / "models"
+OUTPUTS_DIR = PROJECT_ROOT / "outputs"
+
+
+def _set_seed(seed: int = SEED) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+
+class TemperatureScaler(nn.Module):
+    """Post-hoc temperature scaling for calibrated probability estimates."""
+
+    def __init__(self):
+        super().__init__()
+        self.temperature = nn.Parameter(torch.ones(1) * 1.5)
+
+    def forward(self, logits: torch.Tensor) -> torch.Tensor:
+        temp = torch.clamp(self.temperature, min=0.05, max=10.0)
+        return logits / temp
+
+    def fit(self, val_logits: torch.Tensor, val_labels: torch.Tensor) -> float:
+        optimizer = torch.optim.LBFGS([self.temperature], lr=0.01, max_iter=50)
+        criterion = nn.CrossEntropyLoss()
+
+        def eval_fn():
+            optimizer.zero_grad()
+            loss = criterion(self.forward(val_logits), val_labels)
+            loss.backward()
+            return loss
+
+        optimizer.step(eval_fn)
+        return float(self.temperature.item())
+
+
+def _tpr_at_fpr(y_true: np.ndarray, y_prob: np.ndarray, max_fpr: float) -> Tuple[float, float]:
+    """Return (TPR, achieved_FPR) at largest threshold with FPR <= max_fpr."""
+    if len(np.unique(y_true)) < 2:
+        return 0.0, 0.0
+    fpr, tpr, _ = roc_curve(y_true, y_prob)
+    idx = np.where(fpr <= max_fpr)[0]
+    if len(idx) == 0:
+        return 0.0, 0.0
+    best = int(idx[-1])
+    return float(tpr[best]), float(fpr[best])
+
+
+def _ppv(tpr: float, fpr: float, prevalence: float) -> float:
+    num = prevalence * tpr
+    den = num + (1.0 - prevalence) * fpr
+    return float(num / den) if den > 0 else 0.0
+
+
+def compute_metrics(
+    y_true: np.ndarray,
+    y_prob: np.ndarray,
+    node_counts: Optional[np.ndarray] = None,
+) -> Dict[str, Any]:
+    if len(y_true) == 0:
+        return {}
+    y_pred = (y_prob >= 0.5).astype(int)
+    n_pos = int((y_true == 1).sum())
+    n_neg = int((y_true == 0).sum())
+    tn, fp, fn, tp = confusion_matrix(y_true, y_pred, labels=[0, 1]).ravel()
+    tpr = float(tp / n_pos) if n_pos else 0.0
+    fpr = float(fp / n_neg) if n_neg else 0.0
+
+    has_both = n_pos > 0 and n_neg > 0
+    auc = float(roc_auc_score(y_true, y_prob)) if has_both else None
+    tpr_01, fpr_01 = _tpr_at_fpr(y_true, y_prob, 0.001) if has_both else (None, None)
+    tpr_1, fpr_1 = _tpr_at_fpr(y_true, y_prob, 0.01) if has_both else (None, None)
+
+    r_shortcut, p_shortcut = (0.0, 1.0)
+    if node_counts is not None and len(node_counts) >= 3 and np.std(node_counts) > 0 and np.std(y_prob) > 0:
+        r_val, p_val = pearsonr(node_counts.astype(np.float64), y_prob.astype(np.float64))
+        r_shortcut, p_shortcut = float(r_val), float(p_val)
+
+    return {
+        "n": int(len(y_true)),
+        "n_benign": n_neg,
+        "n_malware": n_pos,
+        "accuracy": float(accuracy_score(y_true, y_pred)),
+        "balanced_accuracy": float(balanced_accuracy_score(y_true, y_pred)) if has_both else None,
+        "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
+        "precision": float(precision_score(y_true, y_pred, zero_division=0)),
+        "tpr": tpr,
+        "fpr": fpr,
+        "f1": float(f1_score(y_true, y_pred, zero_division=0)),
+        "roc_auc": auc,
+        "tpr_at_fpr_0.1pct": tpr_01,
+        "tpr_at_fpr_1pct": tpr_1,
+        "ppv_1pct_prev_at_0.5": _ppv(tpr, fpr, 0.01),
+        "ppv_5pct_prev_at_0.5": _ppv(tpr, fpr, 0.05),
+        "ppv_1pct_prev_at_1pct_fpr": _ppv(tpr_1, fpr_1, 0.01) if tpr_1 is not None else None,
+        "log_loss": float(log_loss(y_true, np.vstack([1 - y_prob, y_prob]).T, labels=[0, 1])),
+        "brier_score": float(np.mean((y_prob - y_true) ** 2)),
+        "shortcut_pearson_r": r_shortcut,
+        "shortcut_p_value": p_shortcut,
+        "confusion_matrix": [[int(tn), int(fp)], [int(fn), int(tp)]],
+    }
+
+
+def compute_sliced_metrics(df_pred: pd.DataFrame) -> Dict[str, Any]:
+    """Compute overall + per-arch (x86, x64, x64_non_cs) metrics from a prediction DataFrame."""
+    out: Dict[str, Any] = {
+        "overall": compute_metrics(df_pred["y_true"].to_numpy(), df_pred["y_prob"].to_numpy(), df_pred["num_nodes"].to_numpy())
+    }
+    for arch in ("x86", "x64"):
+        sub = df_pred[df_pred["architecture"] == arch]
+        if len(sub):
+            out[arch] = compute_metrics(sub["y_true"].to_numpy(), sub["y_prob"].to_numpy(), sub["num_nodes"].to_numpy())
+    sub_non_cs = df_pred[(df_pred["architecture"] == "x64") & (df_pred["family"].str.lower() != "cobaltstrike")]
+    if len(sub_non_cs):
+        out["x64_non_cs"] = compute_metrics(sub_non_cs["y_true"].to_numpy(), sub_non_cs["y_prob"].to_numpy(), sub_non_cs["num_nodes"].to_numpy())
+    return out
+
+
+def family_cluster_bootstrap_ci(
+    df_pred: pd.DataFrame, n_boot: int = 10000, seed: int = SEED
+) -> Dict[str, Any]:
+    """Family/group-cluster bootstrap 95% CIs on x86 malware recall and benign FPR."""
+    rng = np.random.default_rng(seed)
+    x86_mal = df_pred[(df_pred["architecture"] == "x86") & (df_pred["y_true"] == 1)]
+    x86_ben = df_pred[(df_pred["architecture"] == "x86") & (df_pred["y_true"] == 0)]
+
+    def _boot_rate(sub: pd.DataFrame, group_col: str, target_pred: int) -> Optional[Dict[str, Any]]:
+        if sub.empty:
+            return None
+        clusters = [g["y_pred"].to_numpy() == target_pred for _, g in sub.groupby(group_col)]
+        k = len(clusters)
+        rates = np.empty(n_boot, dtype=np.float64)
+        for i in range(n_boot):
+            idx = rng.integers(0, k, size=k)
+            hits = sum(int(clusters[j].sum()) for j in idx)
+            tot = sum(len(clusters[j]) for j in idx)
+            rates[i] = hits / tot if tot else 0.0
+        return {
+            "point": float((sub["y_pred"] == target_pred).mean()),
+            "ci95": [float(np.percentile(rates, 2.5)), float(np.percentile(rates, 97.5))],
+            "n_clusters": k,
+            "n_samples": len(sub),
+        }
+
+    top5_fams = x86_mal["family"].value_counts().head(5).index.tolist()
+    per_top_fam = {}
+    for fam in top5_fams:
+        fsub = x86_mal[x86_mal["family"] == fam]
+        vals = (fsub["y_pred"] == 1).to_numpy()
+        p_idx = rng.integers(0, len(vals), size=(n_boot, len(vals)))
+        boot_means = vals[p_idx].mean(axis=1)
+        per_top_fam[fam] = {
+            "n": len(vals),
+            "recall": float(vals.mean()),
+            "ci95": [float(np.percentile(boot_means, 2.5)), float(np.percentile(boot_means, 97.5))],
+        }
+
+    return {
+        "x86_malware_cluster_tpr": _boot_rate(x86_mal, "family", 1),
+        "x86_benign_cluster_fpr": _boot_rate(x86_ben, "group_id", 1),
+        "x86_top5_families": per_top_fam,
+    }
+
+
+def predict_loader(
+    model: nn.Module,
+    scaler: Optional[nn.Module],
+    loader: DataLoader,
+    device: torch.device,
+) -> pd.DataFrame:
+    model.eval()
+    rows = []
+    with torch.no_grad():
+        for batch in loader:
+            batch = batch.to(device)
+            logits = model(batch.x, batch.edge_index, batch.batch)
+            if scaler is not None:
+                logits = scaler(logits)
+            probs = F.softmax(logits, dim=1)[:, 1].cpu().numpy()
+            for i, d in enumerate(batch.to_data_list()):
+                p = float(probs[i])
+                rows.append({
+                    "sha256": str(getattr(d, "sha256", "")),
+                    "y_true": int(d.y.item()),
+                    "y_prob": p,
+                    "y_pred": int(p >= 0.5),
+                    "architecture": str(getattr(d, "architecture", "unknown")),
+                    "family": str(getattr(d, "family", "unknown")),
+                    "group_id": str(getattr(d, "group_id", "")),
+                    "num_nodes": int(d.x.size(0)),
+                })
+    return pd.DataFrame(rows)
+
+
+def _cap_cobaltstrike(graphs: List[Data], cap: int, seed: int = SEED) -> List[Data]:
+    if cap <= 0:
+        return graphs
+    rng = random.Random(seed)
+    cs = [d for d in graphs if int(d.y.item()) == 1 and str(d.architecture) == "x64" and str(d.family).lower() == "cobaltstrike"]
+    others = [d for d in graphs if not (int(d.y.item()) == 1 and str(d.architecture) == "x64" and str(d.family).lower() == "cobaltstrike")]
+    if len(cs) > cap:
+        cs = rng.sample(sorted(cs, key=lambda g: g.sha256), cap)
+    out = others + cs
+    rng.shuffle(out)
+    return out
+
+
+def _attach_dynamic_cell_weights(train_graphs: List[Data]) -> Dict[Tuple[str, int], float]:
+    """Compute arch x label cell weights on the actual post-cap train set so P(mal|arch)=0.5."""
+    counts = Counter((str(d.architecture), int(d.y.item())) for d in train_graphs)
+    weights: Dict[Tuple[str, int], float] = {}
+    for arch in ("x86", "x64"):
+        nb = counts.get((arch, 0), 0)
+        nm = counts.get((arch, 1), 0)
+        if nb > 0 and nm > 0:
+            tot = nb + nm
+            weights[(arch, 0)] = tot / (2.0 * nb)
+            weights[(arch, 1)] = tot / (2.0 * nm)
+        else:
+            weights[(arch, 0)] = 1.0
+            weights[(arch, 1)] = 1.0
+    for d in train_graphs:
+        d.sample_weight = torch.tensor([weights.get((str(d.architecture), int(d.y.item())), 1.0)], dtype=torch.float32)
+    return weights
+
+
+def train_one_split(
+    train_graphs: List[Data],
+    val_graphs: List[Data],
+    epochs: int,
+    lr: float,
+    batch_size: int,
+    cobaltstrike_cap: int,
+    device: torch.device,
+) -> Tuple[ImprovedGraphShield, TemperatureScaler, Dict[str, Any]]:
+    train_capped = _cap_cobaltstrike(train_graphs, cobaltstrike_cap, SEED)
+    cell_weights = _attach_dynamic_cell_weights(train_capped)
+
+    train_loader = DataLoader(train_capped, batch_size=batch_size, shuffle=True, num_workers=0)
+    val_loader = DataLoader(val_graphs, batch_size=batch_size, shuffle=False, num_workers=0)
+
+    model = ImprovedGraphShield(in_channels=44, hidden_channels=64, num_classes=2, num_layers=3, dropout=0.5).to(device)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+    criterion = nn.CrossEntropyLoss(reduction="none")
+    warmup_epochs = min(4, max(1, epochs // 5))
+    scheduler = SequentialLR(
+        optimizer,
+        schedulers=[
+            LinearLR(optimizer, start_factor=0.1, total_iters=warmup_epochs),
+            CosineAnnealingLR(optimizer, T_max=max(1, epochs - warmup_epochs), eta_min=1e-5),
+        ],
+        milestones=[warmup_epochs],
+    )
+
+    best_val_bacc, best_epoch, best_weights = -1.0, 0, None
+    for epoch in range(1, epochs + 1):
+        model.train()
+        total_loss, n_batches = 0.0, 0
+        for batch in train_loader:
+            aug = augment_graph_batch(batch, p_edge=0.10, p_mask=0.05, noise_std=0.01, training=True).to(device)
+            sw = batch.sample_weight.to(device).view(-1)
+            optimizer.zero_grad()
+            out = model(aug.x, aug.edge_index, aug.batch)
+            loss_vec = criterion(out, aug.y)
+            loss = (loss_vec * sw).mean()
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=2.0)
+            optimizer.step()
+            total_loss += float(loss.item())
+            n_batches += 1
+        scheduler.step()
+
+        val_df = predict_loader(model, None, val_loader, device)
+        val_bacc = balanced_accuracy_score(val_df["y_true"], val_df["y_pred"])
+        if val_bacc > best_val_bacc:
+            best_val_bacc, best_epoch = float(val_bacc), epoch
+            best_weights = copy.deepcopy(model.state_dict())
+
+        if epoch % 5 == 0 or epoch == 1 or epoch == epochs:
+            print(f"  Epoch {epoch:2d}/{epochs:2d} | Loss={total_loss/max(1,n_batches):.4f} | ValBAcc={val_bacc*100:.2f}% | Best={best_val_bacc*100:.2f}%")
+
+    if best_weights is not None:
+        model.load_state_dict(best_weights)
+
+    model.eval()
+    val_logits, val_y = [], []
+    with torch.no_grad():
+        for batch in val_loader:
+            batch = batch.to(device)
+            val_logits.append(model(batch.x, batch.edge_index, batch.batch))
+            val_y.append(batch.y)
+    scaler = TemperatureScaler().to(device)
+    temp = scaler.fit(torch.cat(val_logits, dim=0), torch.cat(val_y, dim=0))
+    info = {
+        "train_n_capped": len(train_capped),
+        "val_n": len(val_graphs),
+        "best_epoch": best_epoch,
+        "best_val_bacc": best_val_bacc,
+        "temperature": temp,
+        "cell_weights": {f"{a}_{l}": round(w, 4) for (a, l), w in sorted(cell_weights.items())},
+    }
+    return model, scaler, info
+
+
+def _assert_quarantine(
+    splits_df: pd.DataFrame,
+    train_graphs: List[Data],
+    val_graphs: List[Data],
+    test_graphs: List[Data],
+    include_legacy: bool,
+) -> None:
+    sealed_cohort = set(pd.read_csv(MANIFESTS / "sealed_test_cohort.csv")["sha256"].str.lower())
+    sealed_redraw = pd.read_csv(MANIFESTS / "sealed_malware_redraw.csv")
+    sealed_mal_shas = set(sealed_redraw["sha256"].str.lower())
+    sealed_mal_fams = set(sealed_redraw["family"].str.lower())
+    holdout_shas = set(splits_df.loc[splits_df["split"] == "holdout_x64_benign_fpr", "sha256"].str.lower())
+
+    sealed_ben_groups = set(
+        splits_df.loc[splits_df["split"] == "sealed_benign", "group_id"].astype(str)
+    )
+
+    for name, graphs in (("train", train_graphs), ("val", val_graphs), ("test", test_graphs)):
+        shas = {str(d.sha256).lower() for d in graphs}
+        grps = {str(d.group_id) for d in graphs}
+        fams = {str(d.family).lower() for d in graphs if int(d.y.item()) == 1}
+        assert not (shas & sealed_cohort), f"Sealed cohort SHA leak in {name}"
+        assert not (shas & sealed_mal_shas), f"Sealed redraw SHA leak in {name}"
+        assert not (shas & holdout_shas), f"Holdout x64 benign leak in {name}"
+        assert not (fams & sealed_mal_fams), f"Sealed family leak in {name}: {fams & sealed_mal_fams}"
+        assert not (grps & sealed_ben_groups), f"Sealed benign group leak in {name}"
+        assert all(str(d.architecture) in ("x86", "x64") for d in graphs), f"Unsupported arch in {name}"
+        if not include_legacy:
+            assert not any(bool(d.is_legacy) for d in graphs), f"Legacy row found in headline {name}"
+
+
+def benchmark_cpu_latency(model: nn.Module, graphs: List[Data], max_graphs: int = 300) -> Dict[str, Any]:
+    prev = torch.get_num_threads()
+    torch.set_num_threads(1)
+    model.eval()
+    sample = random.Random(SEED).sample(graphs, min(max_graphs, len(graphs)))
+    all_ms, small_ms, large_ms = [], [], []
+    with torch.no_grad():
+        for d in sample[: min(10, len(sample))]:
+            b = torch.zeros(d.x.size(0), dtype=torch.long)
+            _ = model(d.x, d.edge_index, b)
+        for d in sample:
+            b = torch.zeros(d.x.size(0), dtype=torch.long)
+            t0 = time.perf_counter()
+            _ = model(d.x, d.edge_index, b)
+            ms = (time.perf_counter() - t0) * 1000.0
+            all_ms.append(ms)
+            (small_ms if d.x.size(0) <= 1000 else large_ms).append(ms)
+    torch.set_num_threads(prev)
+
+    def _stats(v: List[float]) -> Optional[Dict[str, float]]:
+        if not v:
+            return None
+        a = np.asarray(v, dtype=np.float64)
+        return {"n": len(v), "median_ms": float(np.median(a)), "p90_ms": float(np.percentile(a, 90)), "mean_ms": float(a.mean())}
+
+    return {"overall": _stats(all_ms), "n_le_1000": _stats(small_ms), "n_gt_1000": _stats(large_ms)}
+
+
+def run_training(
+    epochs: int = 40,
+    lr: float = 1e-3,
+    batch_size: int = 32,
+    cobaltstrike_cap: int = 60,
+    include_legacy: bool = False,
+    cv: bool = False,
+    bootstrap_iters: int = 10000,
+) -> None:
+    _set_seed(SEED)
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
+    device = torch.device("cpu")
+
+    splits_df = pd.read_csv(MANIFESTS / "protocol_splits_v1.csv")
+    splits_df["sha256"] = splits_df["sha256"].str.lower()
+
+    cache_name = "graphs_cache_with_legacy.pt" if include_legacy else "graphs_cache.pt"
+    cache_path = DATA_V3 / cache_name
+    if not cache_path.exists():
+        raise FileNotFoundError(f"Cache not found: {cache_path}. Run build_graph_features_v3.py first.")
+
+    cache: Dict[str, Data] = torch.load(cache_path, map_location="cpu", weights_only=False)
+    print(f"[Loaded] {len(cache):,} graphs from {cache_name} (CPU threads={torch.get_num_threads()})")
+
+    sealed_ben_graphs = [d for d in cache.values() if d.split == "sealed_benign"]
+    sealed_mal_graphs = [d for d in cache.values() if d.split == "sealed_malware"]
+    holdout_x64_graphs = [d for d in cache.values() if d.split == "holdout_x64_benign_fpr"]
+
+    # --- Canonical Single Split ---
+    train_g = [d for d in cache.values() if d.split == "train" or (include_legacy and d.split == "legacy_ablation")]
+    val_g = [d for d in cache.values() if d.split == "val"]
+    test_g = [d for d in cache.values() if d.split == "test"]
+    _assert_quarantine(splits_df, train_g, val_g, test_g, include_legacy=include_legacy)
+
+    print(f"\n[Canonical Split] train={len(train_g)} | val={len(val_g)} | test={len(test_g)} | sealed_ben={len(sealed_ben_graphs)} | sealed_mal={len(sealed_mal_graphs)} | holdout_x64={len(holdout_x64_graphs)}")
+    model, scaler, train_info = train_one_split(
+        train_g, val_g, epochs=epochs, lr=lr, batch_size=batch_size, cobaltstrike_cap=cobaltstrike_cap, device=device
+    )
+
+    test_df = predict_loader(model, scaler, DataLoader(test_g, batch_size=batch_size, shuffle=False, num_workers=0), device)
+    sealed_df = predict_loader(model, scaler, DataLoader(sealed_ben_graphs + sealed_mal_graphs, batch_size=batch_size, shuffle=False, num_workers=0), device)
+    holdout_df = predict_loader(model, scaler, DataLoader(holdout_x64_graphs, batch_size=batch_size, shuffle=False, num_workers=0), device)
+
+    # Rule-of-three upper FPR bound on sealed benign
+    sb_df = sealed_df[sealed_df["y_true"] == 0]
+    sm_df = sealed_df[sealed_df["y_true"] == 1]
+    sb_fp = int((sb_df["y_pred"] == 1).sum())
+    sb_n = len(sb_df)
+
+    report: Dict[str, Any] = {
+        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "include_legacy": include_legacy,
+        "cobaltstrike_cap": cobaltstrike_cap,
+        "train_info": train_info,
+        "canonical_test": compute_sliced_metrics(test_df),
+        "holdout_x64_benign_fpr": {
+            "n": len(holdout_df),
+            "fp": int((holdout_df["y_pred"] == 1).sum()),
+            "fpr": float((holdout_df["y_pred"] == 1).mean()) if len(holdout_df) else None,
+        },
+        "sealed_smoke_test": {
+            "benign_n": sb_n,
+            "benign_fp": sb_fp,
+            "benign_fpr": float(sb_fp / sb_n) if sb_n else None,
+            "benign_rule_of_3_upper": float(3.0 / sb_n) if (sb_n and sb_fp == 0) else None,
+            "malware_n": len(sm_df),
+            "malware_tpr": float((sm_df["y_pred"] == 1).mean()) if len(sm_df) else None,
+            "malware_per_family": {
+                fam: {"n": len(g), "recall": float((g["y_pred"] == 1).mean())}
+                for fam, g in sm_df.groupby("family")
+            },
+        },
+        "cpu_latency_ms": benchmark_cpu_latency(model, test_g),
+    }
+
+    # --- 5-Fold Group-Disjoint OOF CV (refits SVD per fold from Stage-1 cache) ---
+    if cv:
+        print("\n=== Running 5-Fold Group-Disjoint OOF CV (fold-strict SVD) ===")
+        headline_recs = splits_df[splits_df["split"].isin(["train", "val", "test"])].to_dict(orient="records")
+        oof_dfs: List[pd.DataFrame] = []
+        fold_summaries = []
+        for te_fold in range(5):
+            va_fold = (te_fold + 1) % 5
+            tr_recs = [r for r in headline_recs if int(r["cv_fold"]) not in (te_fold, va_fold)]
+            va_recs = [r for r in headline_recs if int(r["cv_fold"]) == va_fold]
+            te_recs = [r for r in headline_recs if int(r["cv_fold"]) == te_fold]
+            svd_f = fit_svd_from_stage1([r["sha256"] for r in tr_recs], max_nodes_per_graph=500)
+            f_cache = build_pyg_graphs_from_stage1(tr_recs + va_recs + te_recs, svd_f)
+            f_tr = [f_cache[r["sha256"]] for r in tr_recs if r["sha256"] in f_cache]
+            f_va = [f_cache[r["sha256"]] for r in va_recs if r["sha256"] in f_cache]
+            f_te = [f_cache[r["sha256"]] for r in te_recs if r["sha256"] in f_cache]
+            _assert_quarantine(splits_df, f_tr, f_va, f_te, include_legacy=False)
+            print(f"\n--- Fold {te_fold} (train={len(f_tr)}, val={len(f_va)}, test={len(f_te)}) ---")
+            f_model, f_scaler, f_info = train_one_split(
+                f_tr, f_va, epochs=epochs, lr=lr, batch_size=batch_size, cobaltstrike_cap=cobaltstrike_cap, device=device
+            )
+            f_pred = predict_loader(f_model, f_scaler, DataLoader(f_te, batch_size=batch_size, shuffle=False, num_workers=0), device)
+            f_pred["fold"] = te_fold
+            oof_dfs.append(f_pred)
+            fold_summaries.append({"fold": te_fold, **f_info, "test": compute_sliced_metrics(f_pred)})
+
+        oof_all = pd.concat(oof_dfs, ignore_index=True)
+        oof_csv = OUTPUTS_DIR / "oof_predictions_v3.csv"
+        oof_all.to_csv(oof_csv, index=False)
+        report["oof_cv"] = {
+            "metrics": compute_sliced_metrics(oof_all),
+            "bootstrap_ci": family_cluster_bootstrap_ci(oof_all, n_boot=bootstrap_iters, seed=SEED),
+            "folds": fold_summaries,
+        }
+
+    tag = "_with_legacy" if include_legacy else ""
+    torch.save(model.state_dict(), MODELS_DIR / f"best_production_graphshield_v3{tag}.pt")
+    torch.save(scaler.state_dict(), MODELS_DIR / f"temperature_scaler_v3{tag}.pt")
+    report_path = OUTPUTS_DIR / f"production_v3_evaluation_report{tag}.json"
+    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(f"\n[Saved] Report -> {report_path}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--epochs", type=int, default=40)
+    parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--batch_size", type=int, default=32)
+    parser.add_argument("--cobaltstrike_cap", type=int, default=60)
+    parser.add_argument("--include_legacy", action="store_true")
+    parser.add_argument("--cv", action="store_true", help="Run 5-fold group-disjoint OOF CV")
+    parser.add_argument("--bootstrap_iters", type=int, default=10000)
+    args = parser.parse_args()
+    run_training(
+        epochs=args.epochs,
+        lr=args.lr,
+        batch_size=args.batch_size,
+        cobaltstrike_cap=args.cobaltstrike_cap,
+        include_legacy=args.include_legacy,
+        cv=args.cv,
+        bootstrap_iters=args.bootstrap_iters,
+    )

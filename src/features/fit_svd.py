@@ -104,6 +104,7 @@ def fit_svd(
     svd_path: str,
     progress_every: int = 500,
     verbose: bool = True,
+    max_nodes_per_graph: Optional[int] = None,
 ) -> Tuple[HashingVectorizer, TruncatedSVD]:
     """
     Fit TruncatedSVD on node tokens from training CFG files ONLY.
@@ -158,6 +159,10 @@ def fit_svd(
             continue
 
         tokens = graph_tokens(graph)
+        if max_nodes_per_graph is not None and len(tokens) > max_nodes_per_graph:
+            rng = np.random.default_rng(SVD_RANDOM_STATE + i)
+            sel = np.sort(rng.choice(len(tokens), size=max_nodes_per_graph, replace=False))
+            tokens = [tokens[int(idx)] for idx in sel]
         # HashingVectorizer expects an iterable of strings.
         # It returns a sparse [N_nodes, 1024] matrix.
         block: sp.csr_matrix = vectorizer.transform(tokens)

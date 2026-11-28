@@ -61,6 +61,8 @@ class AbstentionReason(str, Enum):
     EMPTY_CFG = "empty_cfg_zero_nodes"
     TRIVIAL_THUNK_STUB = "trivial_entry_thunk_stub"
     UNSUPPORTED_FORMAT = "unsupported_binary_format"
+    UNSUPPORTED_ARCH = "unsupported_cpu_architecture"
+    EXTRACTION_TIMEOUT = "cfg_extraction_timeout"
     PACKED_NON_DISASSEMBLED = "packed_or_encrypted_code_section"
     LOW_CONFIDENCE = "low_prediction_confidence"
 

@@ -203,6 +203,23 @@ def test_invalid_edge_count():
     assert graph.E == 0
 
 
+def test_hex_and_int_edge_endpoints(tmp_path):
+    """load_cfg parses both decimal int and hex-string ('0x...') edge endpoints."""
+    cfg_dict = _make_cfg_dict(
+        nodes=[_node("0x1000"), _node("0x1100"), _node("0x1200")],
+        edges=[
+            {"source": "0x1000", "target": "0x1100", "jumpkind": "Ijk_Boring"},
+            {"source": int("0x1100", 16), "target": int("0x1200", 16), "jumpkind": "Ijk_Call"},
+        ],
+    )
+    p = tmp_path / "hex_edges_cfg.json"
+    p.write_text(json.dumps(cfg_dict), encoding="utf-8")
+    graph = load_cfg(str(p))
+    assert not graph.has_invalid_edges
+    assert graph.E == 2
+    assert graph.edge_index == [(0, 1), (1, 2)]
+
+
 # ===========================================================================
 # Test 3 -- Degree calculation
 # ===========================================================================

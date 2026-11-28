@@ -25,7 +25,7 @@ Node keys: address (hex str), size (int), instruction_count (int),
            mnemonics (list[str]), function_address (hex str | None),
            function_name (str | None), is_hooked (bool)
 
-Edge keys: source (int, decimal), target (int, decimal), jumpkind (str)
+Edge keys: source (int or hex str), target (int or hex str), jumpkind (str)
            [reduced only] is_compressed (bool), original_nodes (list[str]),
                           original_edges (list[dict])
 """
@@ -135,12 +135,24 @@ class ParsedGraph:
 # Parsing helpers
 # ---------------------------------------------------------------------------
 
+def _parse_addr_int(value) -> int:
+    """Parse an integer address from int, hex string ('0x...'), or decimal string."""
+    if isinstance(value, bool) or value is None:
+        raise ValueError(f"Invalid node address: {value!r}")
+    if isinstance(value, int):
+        return value
+    s = str(value).strip()
+    return int(s, 16) if s.lower().startswith("0x") else int(s)
+
+
 def _safe_hex_to_int(value: Optional[str]) -> Optional[int]:
-    """Convert a hex string like '0x44b7b0' to int. Returns None on failure."""
-    if value is None:
+    """Convert an int or hex string like '0x44b7b0' to int. Returns None on failure."""
+    if value is None or isinstance(value, bool):
         return None
+    if isinstance(value, int):
+        return value
     try:
-        return int(value, 16)
+        return int(str(value).strip(), 16)
     except (ValueError, TypeError):
         return None
 
@@ -154,8 +166,9 @@ def _parse_node(raw: dict) -> RawNode:
     - Missing mnemonics -> empty tuple.
     - Missing size / instruction_count -> 0.
     """
-    addr_hex: str = raw["address"]   # required; will raise KeyError if absent
-    addr_int: int = int(addr_hex, 16)
+    raw_addr = raw["address"]   # required; will raise KeyError if absent
+    addr_int: int = raw_addr if isinstance(raw_addr, int) and not isinstance(raw_addr, bool) else int(str(raw_addr).strip(), 16)
+    addr_hex: str = hex(addr_int) if isinstance(raw_addr, int) else raw_addr
 
     fa_raw: Optional[str] = raw.get("function_address")
     fa_int: Optional[int] = _safe_hex_to_int(fa_raw) if fa_raw else None
@@ -184,8 +197,8 @@ def _parse_edge(raw: dict) -> RawEdge:
     orig_nodes = raw.get("original_nodes") or []
     orig_edges = raw.get("original_edges") or []
     return RawEdge(
-        source=int(raw["source"]),
-        target=int(raw["target"]),
+        source=_parse_addr_int(raw["source"]),
+        target=_parse_addr_int(raw["target"]),
         jumpkind=raw.get("jumpkind", ""),
         is_compressed=bool(raw.get("is_compressed", False)),
         original_nodes=tuple(orig_nodes),
