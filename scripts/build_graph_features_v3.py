@@ -113,38 +113,57 @@ def run_stage1(
         for r in pd.read_csv(stats_path).to_dict(orient="records"):
             existing_stats[str(r["sha256"]).lower()] = r
 
-    tasks: List[Tuple[str, str, str]] = []
+    tasks: List[Tuple[str, str, str, int]] = []
     for row in sub.itertuples(index=False):
         sha = str(row.sha256).lower()
         npz_path = STAGE1_DIR / f"{sha}.npz"
         if npz_path.exists() and sha in existing_stats:
             stats_rows.append(existing_stats[sha])
         else:
-            tasks.append((sha, str(cfgs_dir / f"{sha}_cfg.json"), str(npz_path)))
+            cfg_p = cfgs_dir / f"{sha}_cfg.json"
+            sz = cfg_p.stat().st_size if cfg_p.exists() else 0
+            tasks.append((sha, str(cfg_p), str(npz_path), sz))
 
-    print(f"[Stage1] Cached={len(stats_rows)} | To process={len(tasks)} (workers={workers}, src={cfgs_dir})")
+    # Split into normal (<= 20 MB, parallel) and huge (> 20 MB, serial) to prevent OOM
+    small_tasks = sorted([(s, c, n) for s, c, n, sz in tasks if sz <= 20 * 1024 * 1024], key=lambda x: x[0])
+    large_tasks = sorted([(s, c, n) for s, c, n, sz in tasks if sz > 20 * 1024 * 1024], key=lambda x: x[0])
+
+    print(f"[Stage1] Cached={len(stats_rows)} | Small={len(small_tasks)} (workers={workers}) | Huge>20MB={len(large_tasks)} (serial)", flush=True)
     t0 = time.perf_counter()
     built = 0
-    if tasks:
+    if small_tasks:
         if workers <= 1:
-            for idx, t in enumerate(tasks, 1):
+            for idx, t in enumerate(small_tasks, 1):
                 rec = _stage1_worker(t)
                 if rec is not None:
                     stats_rows.append(rec)
                     built += 1
-                if idx % 250 == 0 or idx == len(tasks):
-                    print(f"  [Stage1] {idx}/{len(tasks)} built={built} ({time.perf_counter()-t0:.1f}s)")
+                if idx % 250 == 0 or idx == len(small_tasks):
+                    print(f"  [Stage1 small] {idx}/{len(small_tasks)} built={built} ({time.perf_counter()-t0:.1f}s)", flush=True)
+                    pd.DataFrame(stats_rows).drop_duplicates(subset=["sha256"]).to_csv(stats_path, index=False)
         else:
             with ProcessPoolExecutor(max_workers=workers) as ex:
-                futs = [ex.submit(_stage1_worker, t) for t in tasks]
+                futs = [ex.submit(_stage1_worker, t) for t in small_tasks]
                 for idx, fut in enumerate(as_completed(futs), 1):
                     rec = fut.result()
                     if rec is not None:
                         stats_rows.append(rec)
                         built += 1
-                    if idx % 250 == 0 or idx == len(tasks):
-                        print(f"  [Stage1] {idx}/{len(tasks)} built={built} ({time.perf_counter()-t0:.1f}s)")
+                    if idx % 250 == 0 or idx == len(small_tasks):
+                        print(f"  [Stage1 small] {idx}/{len(small_tasks)} built={built} ({time.perf_counter()-t0:.1f}s)", flush=True)
                         pd.DataFrame(stats_rows).drop_duplicates(subset=["sha256"]).to_csv(stats_path, index=False)
+
+    if large_tasks:
+        import gc
+        for idx, t in enumerate(large_tasks, 1):
+            rec = _stage1_worker(t)
+            if rec is not None:
+                stats_rows.append(rec)
+                built += 1
+            gc.collect()
+            if idx % 25 == 0 or idx == len(large_tasks):
+                print(f"  [Stage1 huge]  {idx}/{len(large_tasks)} built={built} ({time.perf_counter()-t0:.1f}s)", flush=True)
+                pd.DataFrame(stats_rows).drop_duplicates(subset=["sha256"]).to_csv(stats_path, index=False)
 
     stats_df = pd.DataFrame(stats_rows).drop_duplicates(subset=["sha256"])
     stats_df.to_csv(stats_path, index=False)
