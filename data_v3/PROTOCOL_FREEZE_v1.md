@@ -1,7 +1,7 @@
 # GraphShield Training Protocol — Freeze v1
 
 > **FROZEN.** Do not modify after the first training run is started.
-> Git hash (baseline/abstention freeze): `40f39621bd657c8635bb5eea4799aaaa4e03eb4d`
+> Git hash (running trainer): `0b832cb` (from `40f3962` + fast eval / `batch_size=8, grad_accum=4, epochs=20, patience=6`, Fold 0 = Canonical reuse)
 > Seed: `42` | Extractor setting: `CFGFast(normalize=True)`
 > Frozen at: 2026-11-27 (re-pinned after `normalize=True` parity fix & `ANGR_CRASH` logging on 2026-11-28)
 
