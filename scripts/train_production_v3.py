@@ -236,15 +236,19 @@ def predict_loader(
     with torch.no_grad():
         for batch in loader:
             batch = batch.to(device)
-            logits = model(batch.x, batch.edge_index, batch.batch)
-            if scaler is not None:
-                logits = scaler(logits)
-            probs = F.softmax(logits, dim=1)[:, 1].cpu().numpy()
+            raw_logits = model(batch.x, batch.edge_index, batch.batch)
+            scaled_logits = scaler(raw_logits) if scaler is not None else raw_logits
+            probs = F.softmax(scaled_logits, dim=1)[:, 1].cpu().numpy()
+            rl = raw_logits.cpu().numpy()
             for i, d in enumerate(batch.to_data_list()):
                 p = float(probs[i])
+                l0, l1 = float(rl[i, 0]), float(rl[i, 1])
                 rows.append({
                     "sha256": str(getattr(d, "sha256", "")),
                     "y_true": int(d.y.item()),
+                    "raw_logit0": l0,
+                    "raw_logit1": l1,
+                    "raw_logit_diff": l1 - l0,
                     "y_prob": p,
                     "y_pred": int(p >= 0.5),
                     "architecture": str(getattr(d, "architecture", "unknown")),
@@ -353,6 +357,7 @@ def train_one_split(
     )
 
     best_val_bacc, best_epoch, best_weights = -1.0, 0, None
+    history = []
     for epoch in range(1, epochs + 1):
         model.train()
         total_loss, n_batches = 0.0, 0
@@ -371,13 +376,15 @@ def train_one_split(
         scheduler.step()
 
         val_df = predict_loader(model, None, val_loader, device)
-        val_bacc = balanced_accuracy_score(val_df["y_true"], val_df["y_pred"])
+        val_bacc = float(balanced_accuracy_score(val_df["y_true"], val_df["y_pred"]))
+        avg_loss = total_loss / max(1, n_batches)
+        history.append({"epoch": epoch, "train_loss": round(avg_loss, 5), "val_bacc": round(val_bacc, 5)})
         if val_bacc > best_val_bacc:
-            best_val_bacc, best_epoch = float(val_bacc), epoch
+            best_val_bacc, best_epoch = val_bacc, epoch
             best_weights = copy.deepcopy(model.state_dict())
 
         if epoch % 5 == 0 or epoch == 1 or epoch == epochs:
-            print(f"  Epoch {epoch:2d}/{epochs:2d} | Loss={total_loss/max(1,n_batches):.4f} | ValBAcc={val_bacc*100:.2f}% | Best={best_val_bacc*100:.2f}%", flush=True)
+            print(f"  Epoch {epoch:2d}/{epochs:2d} | Loss={avg_loss:.4f} | ValBAcc={val_bacc*100:.2f}% | Best={best_val_bacc*100:.2f}%", flush=True)
 
     if best_weights is not None:
         model.load_state_dict(best_weights)
@@ -392,12 +399,14 @@ def train_one_split(
     scaler = TemperatureScaler().to(device)
     temp = scaler.fit(torch.cat(val_logits, dim=0), torch.cat(val_y, dim=0))
     info = {
+        "epochs": epochs,
         "train_n_capped": len(train_ds),
         "val_n": len(val_ds),
         "best_epoch": best_epoch,
         "best_val_bacc": best_val_bacc,
         "temperature": temp,
         "cell_weights": {f"{a}_{l}": round(w, 4) for (a, l), w in sorted(cell_weights.items())},
+        "history": history,
     }
     return model, scaler, info
 
@@ -467,12 +476,16 @@ def run_training(
     cobaltstrike_cap: int = 60,
     include_legacy: bool = False,
     cv: bool = False,
+    cv_epochs: Optional[int] = None,
+    cv_only: bool = False,
+    start_fold: int = 0,
+    seed: int = SEED,
     bootstrap_iters: int = 10000,
 ) -> None:
     import joblib
     import shutil
 
-    _set_seed(SEED)
+    _set_seed(seed)
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
     device = torch.device("cpu")
@@ -487,66 +500,99 @@ def run_training(
         raise FileNotFoundError(f"Run build_graph_features_v3.py first: {stage2_dir}")
 
     all_recs = splits_df.to_dict(orient="records")
-    train_recs = [r for r in all_recs if r["split"] == "train" or (include_legacy and r["split"] == "legacy_ablation")]
-    val_recs = [r for r in all_recs if r["split"] == "val"]
-    test_recs = [r for r in all_recs if r["split"] == "test"]
-    sealed_recs = [r for r in all_recs if r["split"] in ("sealed_benign", "sealed_malware")]
-    holdout_recs = [r for r in all_recs if r["split"] == "holdout_x64_benign_fpr"]
+    tag = "_with_legacy" if include_legacy else ""
+    seed_tag = f"_seed{seed}" if seed != SEED else ""
+    report_path = OUTPUTS_DIR / f"production_v3_evaluation_report{tag}{seed_tag}.json"
+    report: Dict[str, Any] = json.loads(report_path.read_text(encoding="utf-8")) if (cv_only and report_path.exists()) else {}
 
-    _assert_quarantine_recs(splits_df, train_recs, val_recs, test_recs, include_legacy=include_legacy)
-    print(f"[Canonical Split] train={len(train_recs)} | val={len(val_recs)} | test={len(test_recs)} | sealed={len(sealed_recs)} | holdout_x64={len(holdout_recs)} (CPU threads={torch.get_num_threads()})", flush=True)
+    if not cv_only:
+        train_recs = [r for r in all_recs if r["split"] == "train" or (include_legacy and r["split"] == "legacy_ablation")]
+        val_recs = [r for r in all_recs if r["split"] == "val"]
+        test_recs = [r for r in all_recs if r["split"] == "test"]
+        sealed_recs = [r for r in all_recs if r["split"] in ("sealed_benign", "sealed_malware")]
+        holdout_recs = [r for r in all_recs if r["split"] == "holdout_x64_benign_fpr"]
 
-    model, scaler, train_info = train_one_split(
-        train_recs, val_recs, stage2_dir, svd,
-        epochs=epochs, lr=lr, batch_size=batch_size, cobaltstrike_cap=cobaltstrike_cap, device=device,
-    )
+        _assert_quarantine_recs(splits_df, train_recs, val_recs, test_recs, include_legacy=include_legacy)
+        print(f"[Canonical Split seed={seed}] train={len(train_recs)} | val={len(val_recs)} | test={len(test_recs)} | sealed={len(sealed_recs)} | holdout_x64={len(holdout_recs)} (CPU threads={torch.get_num_threads()})", flush=True)
 
-    test_ds = GraphDiskDataset(test_recs, stage2_dir, svd=svd)
-    sealed_ds = GraphDiskDataset(sealed_recs, stage2_dir, svd=svd)
-    holdout_ds = GraphDiskDataset(holdout_recs, stage2_dir, svd=svd)
+        model, scaler, train_info = train_one_split(
+            train_recs, val_recs, stage2_dir, svd,
+            epochs=epochs, lr=lr, batch_size=batch_size, cobaltstrike_cap=cobaltstrike_cap, device=device,
+        )
 
-    test_df = predict_loader(model, scaler, DataLoader(test_ds, batch_size=batch_size, shuffle=False, num_workers=0), device)
-    sealed_df = predict_loader(model, scaler, DataLoader(sealed_ds, batch_size=batch_size, shuffle=False, num_workers=0), device)
-    holdout_df = predict_loader(model, scaler, DataLoader(holdout_ds, batch_size=batch_size, shuffle=False, num_workers=0), device) if len(holdout_ds) else pd.DataFrame(columns=["y_pred"])
+        # Save canonical checkpoint immediately before evaluation / CV
+        torch.save(model.state_dict(), MODELS_DIR / f"best_production_graphshield_v3{tag}{seed_tag}.pt")
+        torch.save(scaler.state_dict(), MODELS_DIR / f"temperature_scaler_v3{tag}{seed_tag}.pt")
 
-    sb_df = sealed_df[sealed_df["y_true"] == 0]
-    sm_df = sealed_df[sealed_df["y_true"] == 1]
-    sb_fp = int((sb_df["y_pred"] == 1).sum())
-    sb_n = len(sb_df)
+        val_ds = GraphDiskDataset(val_recs, stage2_dir, svd=svd)
+        test_ds = GraphDiskDataset(test_recs, stage2_dir, svd=svd)
+        sealed_ds = GraphDiskDataset(sealed_recs, stage2_dir, svd=svd)
+        holdout_ds = GraphDiskDataset(holdout_recs, stage2_dir, svd=svd)
 
-    report: Dict[str, Any] = {
-        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "include_legacy": include_legacy,
-        "cobaltstrike_cap": cobaltstrike_cap,
-        "train_info": train_info,
-        "canonical_test": compute_sliced_metrics(test_df),
-        "holdout_x64_benign_fpr": {
-            "n": len(holdout_df),
-            "fp": int((holdout_df["y_pred"] == 1).sum()),
-            "fpr": float((holdout_df["y_pred"] == 1).mean()) if len(holdout_df) else None,
-        },
-        "sealed_smoke_test": {
-            "benign_n": sb_n,
-            "benign_fp": sb_fp,
-            "benign_fpr": float(sb_fp / sb_n) if sb_n else None,
-            "benign_rule_of_3_upper": float(3.0 / sb_n) if (sb_n and sb_fp == 0) else None,
-            "malware_n": len(sm_df),
-            "malware_tpr": float((sm_df["y_pred"] == 1).mean()) if len(sm_df) else None,
-            "malware_per_family": {
-                fam: {"n": len(g), "recall": float((g["y_pred"] == 1).mean())}
-                for fam, g in sm_df.groupby("family")
+        val_df = predict_loader(model, scaler, DataLoader(val_ds, batch_size=batch_size, shuffle=False, num_workers=0), device)
+        val_df["fold"] = 1
+        test_df = predict_loader(model, scaler, DataLoader(test_ds, batch_size=batch_size, shuffle=False, num_workers=0), device)
+        test_df["fold"] = 0
+        sealed_df = predict_loader(model, scaler, DataLoader(sealed_ds, batch_size=batch_size, shuffle=False, num_workers=0), device)
+        sealed_df["fold"] = -1
+        holdout_df = predict_loader(model, scaler, DataLoader(holdout_ds, batch_size=batch_size, shuffle=False, num_workers=0), device) if len(holdout_ds) else pd.DataFrame(columns=["y_pred"])
+        if len(holdout_df):
+            holdout_df["fold"] = -1
+
+        val_df.to_csv(OUTPUTS_DIR / f"canonical_val_predictions_v3{tag}{seed_tag}.csv", index=False)
+        test_df.to_csv(OUTPUTS_DIR / f"canonical_test_predictions_v3{tag}{seed_tag}.csv", index=False)
+        sealed_df.to_csv(OUTPUTS_DIR / f"canonical_sealed_predictions_v3{tag}{seed_tag}.csv", index=False)
+        holdout_df.to_csv(OUTPUTS_DIR / f"canonical_holdout_x64_predictions_v3{tag}{seed_tag}.csv", index=False)
+
+        sb_df = sealed_df[sealed_df["y_true"] == 0]
+        sm_df = sealed_df[sealed_df["y_true"] == 1]
+        sb_fp = int((sb_df["y_pred"] == 1).sum())
+        sb_n = len(sb_df)
+
+        report.update({
+            "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "seed": seed,
+            "include_legacy": include_legacy,
+            "cobaltstrike_cap": cobaltstrike_cap,
+            "train_info": train_info,
+            "canonical_test": compute_sliced_metrics(test_df),
+            "holdout_x64_benign_fpr": {
+                "n": len(holdout_df),
+                "fp": int((holdout_df["y_pred"] == 1).sum()),
+                "fpr": float((holdout_df["y_pred"] == 1).mean()) if len(holdout_df) else None,
             },
-        },
-        "cpu_latency_ms": benchmark_cpu_latency(model, test_ds),
-    }
+            "sealed_smoke_test": {
+                "benign_n": sb_n,
+                "benign_fp": sb_fp,
+                "benign_fpr": float(sb_fp / sb_n) if sb_n else None,
+                "benign_rule_of_3_upper": float(3.0 / sb_n) if (sb_n and sb_fp == 0) else None,
+                "malware_n": len(sm_df),
+                "malware_tpr": float((sm_df["y_pred"] == 1).mean()) if len(sm_df) else None,
+                "malware_per_family": {
+                    fam: {"n": len(g), "recall": float((g["y_pred"] == 1).mean())}
+                    for fam, g in sm_df.groupby("family")
+                },
+            },
+            "cpu_latency_ms": benchmark_cpu_latency(model, test_ds),
+        })
+        report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(f"[Canonical Saved] Checkpoints, CSVs, and report -> {report_path}", flush=True)
 
-    # --- 5-Fold Group-Disjoint OOF CV (fold-strict SVD + per-fold disk cache cleaned up after each fold) ---
+    # --- 5-Fold Group-Disjoint OOF CV (fold-strict SVD + per-fold checkpoints & val/test CSVs) ---
     if cv:
-        print("\n=== Running 5-Fold Group-Disjoint OOF CV (fold-strict SVD) ===", flush=True)
+        n_cv_ep = cv_epochs if cv_epochs is not None else epochs
+        print(f"\n=== Running 5-Fold Group-Disjoint OOF CV (epochs={n_cv_ep}, start_fold={start_fold}) ===", flush=True)
         headline_recs = [r for r in all_recs if r["split"] in ("train", "val", "test")]
         oof_dfs: List[pd.DataFrame] = []
         fold_summaries = []
         for te_fold in range(5):
+            fold_test_csv = OUTPUTS_DIR / f"oof_test_fold_{te_fold}{tag}{seed_tag}.csv"
+            if te_fold < start_fold and fold_test_csv.exists():
+                f_pred = pd.read_csv(fold_test_csv)
+                oof_dfs.append(f_pred)
+                fold_summaries.append({"fold": te_fold, "reused_from_csv": True, "test": compute_sliced_metrics(f_pred)})
+                continue
+
             va_fold = (te_fold + 1) % 5
             tr_r = [r for r in headline_recs if int(r["cv_fold"]) not in (te_fold, va_fold)]
             va_r = [r for r in headline_recs if int(r["cv_fold"]) == va_fold]
@@ -555,39 +601,48 @@ def run_training(
 
             svd_f = fit_svd_from_stage1([r["sha256"] for r in tr_r], max_nodes_per_graph=500)
             fold_dir = DATA_V3 / f"_tmp_fold_{te_fold}"
-            print(f"\n--- Fold {te_fold} (train={len(tr_r)}, val={len(va_r)}, test={len(te_r)}) ---", flush=True)
+            print(f"\n--- Fold {te_fold} (train={len(tr_r)}, val={len(va_r)}, test={len(te_r)}, epochs={n_cv_ep}) ---", flush=True)
             f_model, f_scaler, f_info = train_one_split(
                 tr_r, va_r, fold_dir, svd_f,
-                epochs=epochs, lr=lr, batch_size=batch_size, cobaltstrike_cap=cobaltstrike_cap, device=device,
+                epochs=n_cv_ep, lr=lr, batch_size=batch_size, cobaltstrike_cap=cobaltstrike_cap, device=device,
             )
+            torch.save(f_model.state_dict(), MODELS_DIR / f"fold_{te_fold}_model{tag}{seed_tag}.pt")
+            torch.save(f_scaler.state_dict(), MODELS_DIR / f"fold_{te_fold}_scaler{tag}{seed_tag}.pt")
+
+            f_va_ds = GraphDiskDataset(va_r, fold_dir, svd=svd_f)
+            f_va_pred = predict_loader(f_model, f_scaler, DataLoader(f_va_ds, batch_size=batch_size, shuffle=False, num_workers=0), device)
+            f_va_pred["fold"] = va_fold
+            f_va_pred.to_csv(OUTPUTS_DIR / f"oof_val_fold_{te_fold}{tag}{seed_tag}.csv", index=False)
+
             f_te_ds = GraphDiskDataset(te_r, fold_dir, svd=svd_f)
             f_pred = predict_loader(f_model, f_scaler, DataLoader(f_te_ds, batch_size=batch_size, shuffle=False, num_workers=0), device)
             f_pred["fold"] = te_fold
+            f_pred.to_csv(fold_test_csv, index=False)
+
             oof_dfs.append(f_pred)
             fold_summaries.append({"fold": te_fold, **f_info, "test": compute_sliced_metrics(f_pred)})
             shutil.rmtree(fold_dir, ignore_errors=True)
             gc.collect()
 
         oof_all = pd.concat(oof_dfs, ignore_index=True)
-        oof_csv = OUTPUTS_DIR / "oof_predictions_v3.csv"
+        oof_csv = OUTPUTS_DIR / f"oof_predictions_v3{tag}{seed_tag}.csv"
         oof_all.to_csv(oof_csv, index=False)
         report["oof_cv"] = {
             "metrics": compute_sliced_metrics(oof_all),
-            "bootstrap_ci": family_cluster_bootstrap_ci(oof_all, n_boot=bootstrap_iters, seed=SEED),
+            "bootstrap_ci": family_cluster_bootstrap_ci(oof_all, n_boot=bootstrap_iters, seed=seed),
             "folds": fold_summaries,
         }
-
-    tag = "_with_legacy" if include_legacy else ""
-    torch.save(model.state_dict(), MODELS_DIR / f"best_production_graphshield_v3{tag}.pt")
-    torch.save(scaler.state_dict(), MODELS_DIR / f"temperature_scaler_v3{tag}.pt")
-    report_path = OUTPUTS_DIR / f"production_v3_evaluation_report{tag}.json"
-    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(f"\n[Saved] Report -> {report_path}")
+        report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(f"\n[Saved] Full CV Report & OOF -> {report_path} / {oof_csv}")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--epochs", type=int, default=40)
+    parser.add_argument("--cv_epochs", type=int, default=None)
+    parser.add_argument("--cv_only", action="store_true")
+    parser.add_argument("--start_fold", type=int, default=0)
+    parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--batch_size", type=int, default=32)
     parser.add_argument("--cobaltstrike_cap", type=int, default=60)
@@ -602,5 +657,9 @@ if __name__ == "__main__":
         cobaltstrike_cap=args.cobaltstrike_cap,
         include_legacy=args.include_legacy,
         cv=args.cv,
+        cv_epochs=args.cv_epochs,
+        cv_only=args.cv_only,
+        start_fold=args.start_fold,
+        seed=args.seed,
         bootstrap_iters=args.bootstrap_iters,
     )

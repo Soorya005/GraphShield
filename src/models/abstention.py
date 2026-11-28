@@ -63,6 +63,7 @@ class AbstentionReason(str, Enum):
     UNSUPPORTED_FORMAT = "unsupported_binary_format"
     UNSUPPORTED_ARCH = "unsupported_cpu_architecture"
     EXTRACTION_TIMEOUT = "cfg_extraction_timeout"
+    ANGR_CRASH = "angr_cfg_extraction_crash"
     PACKED_NON_DISASSEMBLED = "packed_or_encrypted_code_section"
     LOW_CONFIDENCE = "low_prediction_confidence"
 
