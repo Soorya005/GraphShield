@@ -1,0 +1,43 @@
+{
+  "manifest_abstain_breakdown": {
+    "dll_excluded_csv": 1561,
+    "dotnet_excluded_csv": 2980,
+    "manifest_abstain_packed": 831,
+    "manifest_abstain_unsupported_arch": 29,
+    "manifest_abstain_zero_node": 102,
+    "manifest_excluded_oversize": 16
+  },
+  "benign": {
+    "n": 100,
+    "outcome_counts": {
+      "PRED_BENIGN": 82,
+      "UNSUPPORTED_ARCH": 1,
+      "INSTALLER": 9,
+      "TIMEOUT": 3,
+      "PRED_REVIEW": 2,
+      "TOO_LARGE": 1,
+      "PRED_MALWARE": 1,
+      "PACKED": 1
+    },
+    "mean_angr_s": 9.247,
+    "mean_model_ms": 26.794
+  },
+  "malware": {
+    "n": 100,
+    "outcome_counts": {
+      "INSTALLER": 31,
+      "PACKED": 18,
+      "FROZEN_SCRIPT": 7,
+      "ANGR_CRASH": 1,
+      "UNSUPPORTED_ARCH": 1,
+      "PRED_MALWARE": 20,
+      "TOO_LARGE": 12,
+      "PRED_REVIEW": 2,
+      "UNSUPPORTED_FORMAT": 2,
+      "PRED_BENIGN": 4,
+      "TIMEOUT": 2
+    },
+    "mean_angr_s": 3.759,
+    "mean_model_ms": 9.065
+  }
+}

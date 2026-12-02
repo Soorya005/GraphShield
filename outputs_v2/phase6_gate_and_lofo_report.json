@@ -1,0 +1,50 @@
+{
+  "phase6_go_mingw_gate": {
+    "raw_malware_total": 191,
+    "raw_malware_in_stage1_cache": 20,
+    "raw_go_gcc_total": 54,
+    "raw_go_gcc_in_stage1": 2,
+    "raw_go_gcc_in_v2_train_val": 1,
+    "status_counts": {
+      "TIMEOUT": 33,
+      "SUCCESS": 11,
+      "ABSTAIN_PRE": 6
+    },
+    "usable_non_overlapping_go_mingw": 9,
+    "criterion2_powered_ge_30": false
+  },
+  "lofo_top4_nonlegacy_x86": {
+    "GuLoader": {
+      "n_malware": 104,
+      "n_benign_x86": 142,
+      "roc_auc": 1.0,
+      "tpr_at_0.5": 1.0,
+      "tpr_at_1pct_fpr": 1.0,
+      "fpr_at_0.5": 0.02112676056338028
+    },
+    "BuerLoader": {
+      "n_malware": 46,
+      "n_benign_x86": 142,
+      "roc_auc": 0.9981628903857931,
+      "tpr_at_0.5": 0.9782608695652174,
+      "tpr_at_1pct_fpr": 0.9347826086956522,
+      "fpr_at_0.5": 0.028169014084507043
+    },
+    "Emotet": {
+      "n_malware": 45,
+      "n_benign_x86": 142,
+      "roc_auc": 1.0,
+      "tpr_at_0.5": 1.0,
+      "tpr_at_1pct_fpr": 1.0,
+      "fpr_at_0.5": 0.0
+    },
+    "Conti": {
+      "n_malware": 44,
+      "n_benign_x86": 142,
+      "roc_auc": 0.9601472471190781,
+      "tpr_at_0.5": 0.29545454545454547,
+      "tpr_at_1pct_fpr": 0.22727272727272727,
+      "fpr_at_0.5": 0.02112676056338028
+    }
+  }
+}

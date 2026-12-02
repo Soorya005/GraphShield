@@ -1,0 +1,457 @@
+{
+  "summary": {
+    "k=5": {
+      "n_graphs": 45,
+      "topk_prob_drop_mean": 0.0312,
+      "topk_prob_drop_sd": 0.0752,
+      "randk_prob_drop_mean": 0.0344,
+      "randk_prob_drop_sd": 0.0775,
+      "topk_logit_drop_mean": 1.6726,
+      "randk_logit_drop_mean": 1.6458
+    },
+    "k=10": {
+      "n_graphs": 45,
+      "topk_prob_drop_mean": 0.0594,
+      "topk_prob_drop_sd": 0.1244,
+      "randk_prob_drop_mean": 0.0305,
+      "randk_prob_drop_sd": 0.0651,
+      "topk_logit_drop_mean": 2.0285,
+      "randk_logit_drop_mean": 1.5855
+    },
+    "k=20": {
+      "n_graphs": 45,
+      "topk_prob_drop_mean": 0.0489,
+      "topk_prob_drop_sd": 0.115,
+      "randk_prob_drop_mean": 0.03,
+      "randk_prob_drop_sd": 0.06,
+      "topk_logit_drop_mean": 1.9506,
+      "randk_logit_drop_mean": 1.6571
+    }
+  },
+  "case_studies": [
+    {
+      "sha256": "14608aeec352d1a1197f3d9cbc354c57a7d32cee1bc42c14feb4bcbc769e36bd",
+      "family": "Win32.Unknown_SpectreMeltdown",
+      "p_orig": 0.9986,
+      "topk_10_prob_drop": 0.0044,
+      "randk_10_prob_drop": 0.0013,
+      "top_blocks": [
+        {
+          "node_idx": 0,
+          "importance": 18.252,
+          "address": "0x401500",
+          "is_hooked": false,
+          "function_name": "mainCRTStartup",
+          "mnemonics_head": [
+            "sub",
+            "mov",
+            "mov",
+            "call"
+          ]
+        },
+        {
+          "node_idx": 31,
+          "importance": 18.1279,
+          "address": "0x402650",
+          "is_hooked": false,
+          "function_name": "__mingw_SEH_error_handler",
+          "mnemonics_head": [
+            "sub",
+            "mov",
+            "cmp",
+            "ja"
+          ]
+        },
+        {
+          "node_idx": 23,
+          "importance": 17.7863,
+          "address": "0x402000",
+          "is_hooked": false,
+          "function_name": "__mingw_raise_matherr",
+          "mnemonics_head": [
+            "sub",
+            "mov",
+            "test",
+            "je"
+          ]
+        },
+        {
+          "node_idx": 25,
+          "importance": 17.6648,
+          "address": "0x402060",
+          "is_hooked": false,
+          "function_name": "_matherr",
+          "mnemonics_head": [
+            "push",
+            "push",
+            "sub",
+            "movaps",
+            "movaps",
+            "movaps"
+          ]
+        },
+        {
+          "node_idx": 18,
+          "importance": 17.5119,
+          "address": "0x401d70",
+          "is_hooked": false,
+          "function_name": "__security_init_cookie",
+          "mnemonics_head": [
+            "push",
+            "push",
+            "push",
+            "push",
+            "push",
+            "sub"
+          ]
+        },
+        {
+          "node_idx": 34,
+          "importance": 17.4682,
+          "address": "0x402b30",
+          "is_hooked": false,
+          "function_name": "___w64_mingwthr_add_key_dtor",
+          "mnemonics_head": [
+            "push",
+            "push",
+            "push",
+            "push",
+            "sub",
+            "mov"
+          ]
+        },
+        {
+          "node_idx": 38,
+          "importance": 17.3585,
+          "address": "0x402d70",
+          "is_hooked": false,
+          "function_name": "_FindPESection",
+          "mnemonics_head": [
+            "movsxd",
+            "add",
+            "movzx",
+            "lea",
+            "movzx",
+            "test"
+          ]
+        },
+        {
+          "node_idx": 15,
+          "importance": 17.2907,
+          "address": "0x401d30",
+          "is_hooked": false,
+          "function_name": "__main",
+          "mnemonics_head": [
+            "mov",
+            "test",
+            "je"
+          ]
+        },
+        {
+          "node_idx": 43,
+          "importance": 17.2076,
+          "address": "0x402fa0",
+          "is_hooked": false,
+          "function_name": "_GetPEImageBase",
+          "mnemonics_head": [
+            "sub",
+            "mov",
+            "xor",
+            "cmp",
+            "je"
+          ]
+        },
+        {
+          "node_idx": 366,
+          "importance": 17.0846,
+          "address": "0x4024a6",
+          "is_hooked": false,
+          "function_name": "_pei386_runtime_relocator",
+          "mnemonics_head": [
+            "add",
+            "cmp",
+            "jb"
+          ]
+        }
+      ]
+    },
+    {
+      "sha256": "b38b4c1dcf6d6ecd1bbfc236b43c37c18044c2f42f11e5088384f4bd0751929c",
+      "family": "Ransomware.Satana",
+      "p_orig": 0.9976,
+      "topk_10_prob_drop": 0.0069,
+      "randk_10_prob_drop": 0.002,
+      "top_blocks": [
+        {
+          "node_idx": 163,
+          "importance": 17.13,
+          "address": "0x4013c0",
+          "is_hooked": false,
+          "function_name": "sub_40132f",
+          "mnemonics_head": [
+            "popal",
+            "add",
+            "add",
+            "popal",
+            "add",
+            "add"
+          ]
+        },
+        {
+          "node_idx": 192,
+          "importance": 16.863,
+          "address": "0x401e30",
+          "is_hooked": false,
+          "function_name": "sub_401e10",
+          "mnemonics_head": [
+            "movzx",
+            "movzx",
+            "mov",
+            "sub",
+            "mov",
+            "mov"
+          ]
+        },
+        {
+          "node_idx": 79,
+          "importance": 16.7455,
+          "address": "0x4027f0",
+          "is_hooked": false,
+          "function_name": "sub_402780",
+          "mnemonics_head": [
+            "mov",
+            "xor",
+            "add",
+            "and",
+            "xor",
+            "mov"
+          ]
+        },
+        {
+          "node_idx": 68,
+          "importance": 16.703,
+          "address": "0x402f97",
+          "is_hooked": false,
+          "function_name": "sub_402f20",
+          "mnemonics_head": [
+            "rep movsd"
+          ]
+        },
+        {
+          "node_idx": 75,
+          "importance": 16.6788,
+          "address": "0x4027a0",
+          "is_hooked": false,
+          "function_name": "sub_402780",
+          "mnemonics_head": [
+            "mov",
+            "xor",
+            "inc",
+            "and",
+            "xor",
+            "mov"
+          ]
+        },
+        {
+          "node_idx": 385,
+          "importance": 16.6504,
+          "address": "0x403388",
+          "is_hooked": false,
+          "function_name": "sub_40332c",
+          "mnemonics_head": [
+            "rep movsd"
+          ]
+        },
+        {
+          "node_idx": 161,
+          "importance": 16.596,
+          "address": "0x401335",
+          "is_hooked": false,
+          "function_name": "sub_40132f",
+          "mnemonics_head": [
+            "and",
+            "add",
+            "and",
+            "je"
+          ]
+        },
+        {
+          "node_idx": 787,
+          "importance": 16.5903,
+          "address": "0x404aa5",
+          "is_hooked": false,
+          "function_name": "sub_404936",
+          "mnemonics_head": [
+            "mov",
+            "inc",
+            "mov",
+            "add",
+            "cmp",
+            "jb"
+          ]
+        },
+        {
+          "node_idx": 705,
+          "importance": 16.5243,
+          "address": "0x404500",
+          "is_hooked": false,
+          "function_name": "sub_4044d3",
+          "mnemonics_head": [
+            "mov",
+            "add",
+            "test",
+            "jne"
+          ]
+        },
+        {
+          "node_idx": 146,
+          "importance": 16.5063,
+          "address": "0x401533",
+          "is_hooked": false,
+          "function_name": "sub_40132f",
+          "mnemonics_head": [
+            "and",
+            "and",
+            "jb"
+          ]
+        }
+      ]
+    },
+    {
+      "sha256": "7313eaf95a8a8b4c206b9afe306e7c0675a21999921a71a5a16456894571d21d",
+      "family": "Win32.Sofacy.A",
+      "p_orig": 0.9997,
+      "topk_10_prob_drop": 0.0023,
+      "randk_10_prob_drop": 0.0015,
+      "top_blocks": [
+        {
+          "node_idx": 7,
+          "importance": 16.4412,
+          "address": "0x401600",
+          "is_hooked": false,
+          "function_name": "sub_401600",
+          "mnemonics_head": [
+            "mov",
+            "test",
+            "je"
+          ]
+        },
+        {
+          "node_idx": 27,
+          "importance": 16.2863,
+          "address": "0x4018d8",
+          "is_hooked": false,
+          "function_name": "sub_4018d8",
+          "mnemonics_head": [
+            "add",
+            "jne"
+          ]
+        },
+        {
+          "node_idx": 55,
+          "importance": 16.2506,
+          "address": "0x4018d0",
+          "is_hooked": false,
+          "function_name": "sub_401800",
+          "mnemonics_head": [
+            "rep movsb"
+          ]
+        },
+        {
+          "node_idx": 111,
+          "importance": 16.213,
+          "address": "0x401630",
+          "is_hooked": false,
+          "function_name": "sub_401630",
+          "mnemonics_head": [
+            "mov",
+            "movzx",
+            "mov",
+            "test",
+            "je"
+          ]
+        },
+        {
+          "node_idx": 209,
+          "importance": 16.1489,
+          "address": "0x4017d6",
+          "is_hooked": false,
+          "function_name": "sub_4017cd",
+          "mnemonics_head": [
+            "xor",
+            "movzx",
+            "shl",
+            "shr",
+            "inc",
+            "or"
+          ]
+        },
+        {
+          "node_idx": 11,
+          "importance": 16.0927,
+          "address": "0x401616",
+          "is_hooked": false,
+          "function_name": "sub_401600",
+          "mnemonics_head": [
+            "mov",
+            "mov",
+            "inc",
+            "dec",
+            "jne"
+          ]
+        },
+        {
+          "node_idx": 37,
+          "importance": 16.0848,
+          "address": "0x401906",
+          "is_hooked": false,
+          "function_name": "sub_401906",
+          "mnemonics_head": [
+            "inc",
+            "push",
+            "call"
+          ]
+        },
+        {
+          "node_idx": 31,
+          "importance": 16.0685,
+          "address": "0x40183a",
+          "is_hooked": false,
+          "function_name": "sub_401800",
+          "mnemonics_head": [
+            "jae"
+          ]
+        },
+        {
+          "node_idx": 13,
+          "importance": 16.0673,
+          "address": "0x401660",
+          "is_hooked": false,
+          "function_name": "sub_401660",
+          "mnemonics_head": [
+            "mov",
+            "mov",
+            "mov",
+            "add",
+            "test",
+            "jne"
+          ]
+        },
+        {
+          "node_idx": 204,
+          "importance": 16.059,
+          "address": "0x401790",
+          "is_hooked": false,
+          "function_name": "sub_401770",
+          "mnemonics_head": [
+            "mov",
+            "mov",
+            "inc",
+            "dec",
+            "jne"
+          ]
+        }
+      ]
+    }
+  ]
+}

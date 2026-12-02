@@ -1,0 +1,76 @@
+{
+  "full_corpus_2516_reduction": {
+    "overall": {
+      "n_graphs": 2516,
+      "total_orig_nodes": 32746056,
+      "total_pcc_nodes": 30065260,
+      "pooled_node_reduction_pct": 8.19,
+      "mean_per_graph_node_reduction_pct": 7.59,
+      "median_per_graph_node_reduction_pct": 7.57,
+      "total_orig_edges": 49637842,
+      "total_pcc_edges": 46957046,
+      "pooled_edge_reduction_pct": 5.4
+    },
+    "benign": {
+      "n_graphs": 1661,
+      "total_orig_nodes": 23293533,
+      "total_pcc_nodes": 21209942,
+      "pooled_node_reduction_pct": 8.94,
+      "mean_per_graph_node_reduction_pct": 8.28,
+      "median_per_graph_node_reduction_pct": 8.38,
+      "total_orig_edges": 36368599,
+      "total_pcc_edges": 34285008,
+      "pooled_edge_reduction_pct": 5.73
+    },
+    "malware": {
+      "n_graphs": 855,
+      "total_orig_nodes": 9452523,
+      "total_pcc_nodes": 8855318,
+      "pooled_node_reduction_pct": 6.32,
+      "mean_per_graph_node_reduction_pct": 6.24,
+      "median_per_graph_node_reduction_pct": 5.3,
+      "total_orig_edges": 13269243,
+      "total_pcc_edges": 12672038,
+      "pooled_edge_reduction_pct": 4.5
+    },
+    "x86": {
+      "n_graphs": 1372,
+      "total_orig_nodes": 13038152,
+      "total_pcc_nodes": 12072950,
+      "pooled_node_reduction_pct": 7.4,
+      "mean_per_graph_node_reduction_pct": 7.34,
+      "median_per_graph_node_reduction_pct": 6.99,
+      "total_orig_edges": 18993966,
+      "total_pcc_edges": 18028764,
+      "pooled_edge_reduction_pct": 5.08
+    },
+    "x64": {
+      "n_graphs": 1144,
+      "total_orig_nodes": 19707904,
+      "total_pcc_nodes": 17992310,
+      "pooled_node_reduction_pct": 8.71,
+      "mean_per_graph_node_reduction_pct": 7.88,
+      "median_per_graph_node_reduction_pct": 8.16,
+      "total_orig_edges": 30643876,
+      "total_pcc_edges": 28928282,
+      "pooled_edge_reduction_pct": 5.6
+    }
+  },
+  "paired_unreduced_vs_pcc": {
+    "n_paired_total": 337,
+    "mean_orig_nodes": 16155.7,
+    "mean_pcc_nodes": 14816.3,
+    "paired_node_reduction_pct": 8.29,
+    "orig_latency_median_ms": 21.978,
+    "pcc_latency_median_ms": 17.462,
+    "orig_latency_p90_ms": 169.575,
+    "pcc_latency_p90_ms": 127.847,
+    "prediction_agreement_all": 0.9199,
+    "mean_abs_prob_diff": 0.0344,
+    "eval_non_train_n": 266,
+    "eval_non_train_acc_orig": 0.7481,
+    "eval_non_train_acc_pcc": 0.703,
+    "eval_non_train_auc_orig": 0.8601,
+    "eval_non_train_auc_pcc": 0.8589
+  }
+}
