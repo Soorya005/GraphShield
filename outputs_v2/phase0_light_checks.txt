@@ -1,0 +1,66 @@
+=== 1. OOF Benign FPR by Hooked-Node Fraction & N Bin ===
+Total OOF benign: 1661 | FP (y_pred==1): 75 (4.52%)
+OOF benign excl. MSYS2: 1625 | FP: 40 (2.46%)
+
+-- All OOF Benign by hooked_node_fraction quartile (n=1661) --
+
+-- OOF Benign (excl. MSYS2) by hooked_node_fraction quartile (n=1625) --
+
+-- OOF Benign x86 (excl. MSYS2) by hooked_node_fraction quartile (n=712) --
+
+-- OOF Benign x64 (excl. MSYS2) by hooked_node_fraction quartile (n=913) --
+
+-- All OOF Benign by num_nodes bin (n=1661) --
+  [0, 50)                  | n=  58 | FP=  2 | FPR=  3.45%
+  [50, 150)                | n=  14 | FP=  2 | FPR= 14.29%
+  [150, 400)               | n=  96 | FP=  7 | FPR=  7.29%
+  [400, 1000)              | n= 197 | FP=  5 | FPR=  2.54%
+  [1000, 3000)             | n= 415 | FP= 27 | FPR=  6.51%
+  [3000, 1000000)          | n= 881 | FP= 32 | FPR=  3.63%
+
+-- OOF Benign (excl. MSYS2) by num_nodes bin (n=1625) --
+  [0, 50)                  | n=  58 | FP=  2 | FPR=  3.45%
+  [50, 150)                | n=  12 | FP=  0 | FPR=  0.00%
+  [150, 400)               | n=  95 | FP=  6 | FPR=  6.32%
+  [400, 1000)              | n= 194 | FP=  2 | FPR=  1.03%
+  [1000, 3000)             | n= 397 | FP=  9 | FPR=  2.27%
+  [3000, 1000000)          | n= 869 | FP= 21 | FPR=  2.42%
+
+-- OOF Benign x86 (excl. MSYS2) by num_nodes bin (n=712) --
+  [0, 50)                  | n=   2 | FP=  2 | FPR=100.00%
+  [50, 150)                | n=   5 | FP=  0 | FPR=  0.00%
+  [150, 400)               | n=  32 | FP=  2 | FPR=  6.25%
+  [400, 1000)              | n=  99 | FP=  0 | FPR=  0.00%
+  [1000, 3000)             | n= 222 | FP=  4 | FPR=  1.80%
+  [3000, 1000000)          | n= 352 | FP=  6 | FPR=  1.70%
+
+-- OOF Benign x64 (excl. MSYS2) by num_nodes bin (n=913) --
+  [0, 50)                  | n=  56 | FP=  0 | FPR=  0.00%
+  [50, 150)                | n=   7 | FP=  0 | FPR=  0.00%
+  [150, 400)               | n=  63 | FP=  4 | FPR=  6.35%
+  [400, 1000)              | n=  95 | FP=  2 | FPR=  2.11%
+  [1000, 3000)             | n= 175 | FP=  5 | FPR=  2.86%
+  [3000, 1000000)          | n= 517 | FP= 15 | FPR=  2.90%
+
+=== 2. Toolchain-by-Label Table (Surviving Raw Files) ===
+Surviving raw malware files scanned: 191 (unique sha256: 191)
+Raw benign files in benign_toolchain_tags.csv: 5000
+
+  toolchain_tag    | Benign Raw | Malware Raw | Malware %
+  --------------------------------------------------------
+  gcc_mingw        |        107 |          13 |      6.8%
+  go               |          0 |          41 |     21.5%
+  go_buildinfo     |         29 |           0 |      0.0%
+  msvc_rich        |       4459 |           0 |      0.0%
+  msys2_dll        |        302 |           0 |      0.0%
+  non_rich_other   |         91 |           0 |      0.0%
+  nsis_inno        |         12 |          41 |     21.5%
+  other_no_rich    |          0 |          96 |     50.3%
+
+  has_rich_header=True  in raw malware: 0/191 (0.0%)
+  has_rich_header=True  in raw benign : 4473/5000 (89.5%)
+
+  Surviving raw malware in OOF v2 evaluated set: 19/855
+    OOF Malware gcc_mingw        | n=  2 | TPR@0.5=100.00%
+    OOF Malware nsis_inno        | n=  5 | TPR@0.5= 40.00%
+    OOF Malware other_no_rich    | n= 12 | TPR@0.5= 75.00%

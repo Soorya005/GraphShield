@@ -1,0 +1,172 @@
+{
+  "variant": "svd32",
+  "folds_included": [
+    1
+  ],
+  "sliced": {
+    "overall": {
+      "n": 479,
+      "n_benign": 327,
+      "n_malware": 152,
+      "accuracy": 0.8893528183716075,
+      "balanced_accuracy": 0.8784705456301304,
+      "macro_f1": 0.8738327278510265,
+      "precision": 0.8113207547169812,
+      "tpr": 0.8486842105263158,
+      "fpr": 0.09174311926605505,
+      "f1": 0.8295819935691319,
+      "roc_auc": 0.9375301786576533,
+      "tpr_at_fpr_0.1pct": 0.3157894736842105,
+      "tpr_at_fpr_1pct": 0.3684210526315789,
+      "ppv_1pct_prev_at_0.5": 0.08545590460736231,
+      "ppv_5pct_prev_at_0.5": 0.3274492908874968,
+      "ppv_1pct_prev_at_1pct_fpr": 0.3782845810609817,
+      "log_loss": 0.6289875133363578,
+      "brier_score": 0.21815337924089276,
+      "shortcut_pearson_r": 0.0935330712339825,
+      "shortcut_p_value": 0.040735685603985515,
+      "confusion_matrix": [
+        [
+          297,
+          30
+        ],
+        [
+          23,
+          129
+        ]
+      ]
+    },
+    "x86": {
+      "n": 274,
+      "n_benign": 142,
+      "n_malware": 132,
+      "accuracy": 0.8686131386861314,
+      "balanced_accuracy": 0.8673708920187794,
+      "macro_f1": 0.8680436643835616,
+      "precision": 0.8870967741935484,
+      "tpr": 0.8333333333333334,
+      "fpr": 0.09859154929577464,
+      "f1": 0.859375,
+      "roc_auc": 0.944355527102006,
+      "tpr_at_fpr_0.1pct": 0.553030303030303,
+      "tpr_at_fpr_1pct": 0.5833333333333334,
+      "ppv_1pct_prev_at_0.5": 0.07866164413915357,
+      "ppv_5pct_prev_at_0.5": 0.30789245446660884,
+      "ppv_1pct_prev_at_1pct_fpr": 0.45554537121906513,
+      "log_loss": 0.6260954634161797,
+      "brier_score": 0.21666526952900853,
+      "shortcut_pearson_r": 0.039025919268088696,
+      "shortcut_p_value": 0.5200386896587217,
+      "confusion_matrix": [
+        [
+          128,
+          14
+        ],
+        [
+          22,
+          110
+        ]
+      ]
+    },
+    "x64": {
+      "n": 205,
+      "n_benign": 185,
+      "n_malware": 20,
+      "accuracy": 0.9170731707317074,
+      "balanced_accuracy": 0.9317567567567567,
+      "macro_f1": 0.8215108834827145,
+      "precision": 0.5428571428571428,
+      "tpr": 0.95,
+      "fpr": 0.08648648648648649,
+      "f1": 0.6909090909090909,
+      "roc_auc": 0.9562162162162162,
+      "tpr_at_fpr_0.1pct": 0.15,
+      "tpr_at_fpr_1pct": 0.2,
+      "ppv_1pct_prev_at_0.5": 0.09987214092910925,
+      "ppv_5pct_prev_at_0.5": 0.36633663366336633,
+      "ppv_1pct_prev_at_1pct_fpr": 0.27205882352941174,
+      "log_loss": 0.6328529849369862,
+      "brier_score": 0.2201423649045819,
+      "shortcut_pearson_r": 0.22566574629859903,
+      "shortcut_p_value": 0.001140513628589236,
+      "confusion_matrix": [
+        [
+          169,
+          16
+        ],
+        [
+          1,
+          19
+        ]
+      ]
+    },
+    "x64_non_cs": {
+      "n": 205,
+      "n_benign": 185,
+      "n_malware": 20,
+      "accuracy": 0.9170731707317074,
+      "balanced_accuracy": 0.9317567567567567,
+      "macro_f1": 0.8215108834827145,
+      "precision": 0.5428571428571428,
+      "tpr": 0.95,
+      "fpr": 0.08648648648648649,
+      "f1": 0.6909090909090909,
+      "roc_auc": 0.9562162162162162,
+      "tpr_at_fpr_0.1pct": 0.15,
+      "tpr_at_fpr_1pct": 0.2,
+      "ppv_1pct_prev_at_0.5": 0.09987214092910925,
+      "ppv_5pct_prev_at_0.5": 0.36633663366336633,
+      "ppv_1pct_prev_at_1pct_fpr": 0.27205882352941174,
+      "log_loss": 0.6328529849369862,
+      "brier_score": 0.2201423649045819,
+      "shortcut_pearson_r": 0.22566574629859903,
+      "shortcut_p_value": 0.001140513628589236,
+      "confusion_matrix": [
+        [
+          169,
+          16
+        ],
+        [
+          1,
+          19
+        ]
+      ]
+    }
+  },
+  "bucket_fpr": {
+    "OS": {
+      "fp": 7,
+      "n": 251,
+      "fpr": 0.0279
+    },
+    "MS_3P": {
+      "fp": 21,
+      "n": 64,
+      "fpr": 0.3281
+    },
+    "NON_MS_3P": {
+      "fp": 2,
+      "n": 12,
+      "fpr": 0.1667
+    }
+  },
+  "toolchain_tag_fpr": {
+    "msvc_rich": {
+      "fp": 29,
+      "n": 322,
+      "fpr": 0.0901
+    },
+    "non_rich_other": {
+      "fp": 1,
+      "n": 5,
+      "fpr": 0.2
+    }
+  },
+  "cs_zero_shot_fold2": null,
+  "train_info": {
+    "best_epoch": 1,
+    "best_val_bacc": 0.7788536691272254,
+    "temperature": 1.4822416305541992,
+    "elapsed_s": 1011.5
+  }
+}
