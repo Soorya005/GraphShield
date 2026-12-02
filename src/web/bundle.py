@@ -137,6 +137,15 @@ class VersionedBundle:
         return verdict, reasons
 
 
+import re
+
+def sanitize_filename(name: str) -> str:
+    """Strip directory traversal and unsafe characters from uploaded filenames."""
+    base = Path(name).name or "upload.bin"
+    cleaned = re.sub(r"[^A-Za-z0-9._-]", "_", base).lstrip(".")
+    return cleaned or "upload.bin"
+
+
 _ANGR_WORKER_CODE = """
 import json, sys, resource
 file_path, out_json, mem_mb = sys.argv[1], sys.argv[2], int(sys.argv[3])
@@ -146,6 +155,17 @@ try:
 except Exception:
     pass
 import angr
+from angr.analyses.cfg.cfg_fast import CFGFast
+
+# Safe guard for angr 9.2.213 NoneType byte_string crash on x86 hooked/simprocedure blocks;
+# bit-identical on all nodes where node.byte_string is present.
+@staticmethod
+def _safe_cxx_frame_handler3(node):
+    bs = getattr(node, "byte_string", None)
+    return bool(bs) and node.size >= 13 and bs[:13] == b"\\x55\\x8b\\xec\\x83\\xec\\x08\\x53\\x56\\x57\\xfc\\x89\\x45\\xfc"
+
+CFGFast._block_is_cxx_frame_handler3 = _safe_cxx_frame_handler3
+
 proj = angr.Project(file_path, auto_load_libs=False)
 cfg = proj.analyses.CFGFast(normalize=True)
 nodes = list(cfg.graph.nodes)

@@ -54,10 +54,13 @@ class ScreeningConfig:
     abstain_on_managed_dotnet: bool = True
     abstain_on_mixed_mode_cli: bool = True
     abstain_on_dll: bool = True
+    abstain_on_installer: bool = True
+    abstain_on_frozen_script: bool = True
     abstain_on_packed: bool = True
     abstain_on_unsupported_arch: bool = True
     abstain_on_empty_cfg: bool = True
     abstain_on_degenerate_stub: bool = True
+    max_raw_pe_size_mb: float = 15.0
     warning_extreme_ood_node_count: int = 20000
     max_nodes_abstain: int = 150000
     warning_extreme_ood_edge_ratio: float = 5.0

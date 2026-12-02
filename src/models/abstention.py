@@ -65,6 +65,8 @@ class AbstentionReason(str, Enum):
     UNSUPPORTED_FORMAT = "unsupported_binary_format"
     UNSUPPORTED_ARCH = "unsupported_cpu_architecture"
     DLL = "dll_library_excluded"
+    INSTALLER = "installer_wrapper_not_analyzed"
+    FROZEN_SCRIPT = "frozen_script_wrapper"
     TOO_LARGE = "cfg_too_large_exceeds_limit"
     TIMEOUT = "cfg_extraction_timeout"
     EXTRACTION_TIMEOUT = "cfg_extraction_timeout"
@@ -221,12 +223,15 @@ class StaticPEInspector:
 
             has_corexe_import = False
             imports_msys2_dll = False
+            imports_vb6_dll = False
             mscoree_imports = []
             if hasattr(pe, "DIRECTORY_ENTRY_IMPORT"):
                 for entry in pe.DIRECTORY_ENTRY_IMPORT:
                     dll_name = entry.dll.decode(errors="ignore").lower()
                     if "msys-2.0.dll" in dll_name:
                         imports_msys2_dll = True
+                    if "msvbvm60" in dll_name or "msvbvm50" in dll_name:
+                        imports_vb6_dll = True
                     if "mscoree" in dll_name:
                         for imp in entry.imports:
                             if imp.name:
@@ -249,12 +254,41 @@ class StaticPEInspector:
 
             pe.close()
 
-            # Toolchain INFO & routing only (NEVER fed into model features)
+            # Toolchain & wrapper INFO / routing only (NEVER fed into model features)
             raw_bytes = binary_path.read_bytes()
             low_bytes = raw_bytes.lower()
             has_nsis_inno = bool(
                 b"nullsoft" in low_bytes or b"nsis" in low_bytes or b"inno setup" in low_bytes or b"jr.inno" in low_bytes
             )
+
+            # Installer wrapper detection (payload not analyzed)
+            installer_type = None
+            if b"nullsoft" in low_bytes or b"nsis" in low_bytes:
+                installer_type = "NSIS"
+            elif b"inno setup" in low_bytes or b"jr.inno" in low_bytes:
+                installer_type = "Inno Setup"
+            elif b"installshield" in low_bytes:
+                installer_type = "InstallShield"
+            elif b"windows installer xml" in low_bytes or b"wix toolset" in low_bytes or b"wixburn" in low_bytes:
+                installer_type = "WiX"
+            elif b";!@install@!utf-8!" in low_bytes or b"7-zip sfx" in low_bytes:
+                installer_type = "7z SFX"
+            is_installer = installer_type is not None
+
+            # Frozen script wrapper detection (bootloader CFG uninformative)
+            frozen_script_type = None
+            if b"pyinstaller" in low_bytes or b"pyi-windows-manifest" in low_bytes or b"pyz-00.pyz" in low_bytes or b"mei\x0c\x0b\x0a\x0b\x0e" in low_bytes:
+                frozen_script_type = "PyInstaller"
+            elif b"pythonscript" in low_bytes or b"py2exe" in low_bytes:
+                frozen_script_type = "py2exe"
+            elif b"__nuitka_version__" in low_bytes or b"nuitka" in low_bytes:
+                frozen_script_type = "Nuitka"
+            elif b"au3!ea06" in low_bytes or b"autoit v3" in low_bytes:
+                frozen_script_type = "AutoIt"
+            elif imports_vb6_dll or b"msvbvm60.dll" in low_bytes or b"msvbvm50.dll" in low_bytes:
+                frozen_script_type = "VB6"
+            is_frozen_script = frozen_script_type is not None
+
             has_go_buildinfo = bool(
                 b"go buildinfo" in raw_bytes or b"\xff go buildinf:" in low_bytes or b"runtime.main" in raw_bytes
             )
@@ -279,7 +313,12 @@ class StaticPEInspector:
                 "architecture": arch,
                 "arch_key": arch_key,
                 "file_size": file_size,
+                "raw_size_mb": round(file_size / (1024.0 * 1024.0), 3),
                 "is_dll": is_dll,
+                "is_installer": is_installer,
+                "installer_type": installer_type,
+                "is_frozen_script": is_frozen_script,
+                "frozen_script_type": frozen_script_type,
                 "is_packed": is_packed,
                 "packed_reason": packed_reason,
                 "max_section_entropy": round(max_sec_entropy, 3),

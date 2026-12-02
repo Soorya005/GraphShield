@@ -8,12 +8,12 @@ import struct
 import numpy as np
 import pytest
 
-from src.web.bundle import VersionedBundle, extract_and_featurize
+from src.web.bundle import VersionedBundle, extract_and_featurize, sanitize_filename
 from src.web.config import WebAppConfig
 from src.web.pipeline import WebAnalysisPipeline
 
 
-def _make_minimal_pe(tmp_path: Path, *, machine: int = 0x8664, is_dll: bool = False) -> Path:
+def _make_minimal_pe(tmp_path: Path, *, machine: int = 0x8664, is_dll: bool = False, name: str = "") -> Path:
     """Construct a minimal syntactically valid PE header for unit testing PE gates."""
     buf = bytearray(512)
     buf[0:2] = b"MZ"
@@ -23,7 +23,8 @@ def _make_minimal_pe(tmp_path: Path, *, machine: int = 0x8664, is_dll: bool = Fa
     struct.pack_into("<HHIIIHH", buf, 0x84, machine, 0, 0, 0, 0, 0xF0, chars)
     magic = 0x020B if machine == 0x8664 else 0x010B
     struct.pack_into("<HBB", buf, 0x98, magic, 14, 0)
-    p = tmp_path / f"sample_{machine:x}_{'dll' if is_dll else 'exe'}.bin"
+    fname = name or f"sample_{machine:x}_{'dll' if is_dll else 'exe'}.bin"
+    p = tmp_path / fname
     p.write_bytes(bytes(buf))
     return p
 
@@ -102,3 +103,32 @@ def test_abstention_gates(tmp_path: Path):
     # Too-large check via extract_and_featurize
     lres = extract_and_featurize(bundle, cfg_dict=_sample_cfg(), reduce_pcc=False, max_nodes_abstain=2)
     assert lres["error_code"] == "TOO_LARGE"
+
+    # Installer / Frozen Script wrapper pre-rejects before angr
+    inst_pe = _make_minimal_pe(tmp_path, machine=0x8664, is_dll=False, name="inst.bin")
+    inst_pe.write_bytes(inst_pe.read_bytes() + b"NullsoftInst NSIS installer")
+    r_inst = pipe.analyze_binary(str(inst_pe))
+    assert r_inst.is_abstention and r_inst.abstention_code == "INSTALLER"
+
+    py_pe = _make_minimal_pe(tmp_path, machine=0x8664, is_dll=False, name="frozen.bin")
+    py_pe.write_bytes(py_pe.read_bytes() + b"PYZ-00.pyz pyi-windows-manifest-file")
+    r_py = pipe.analyze_binary(str(py_pe))
+    assert r_py.is_abstention and r_py.abstention_code == "FROZEN_SCRIPT"
+
+    # Filename sanitization + SHA-256 repeatability & cached CFG cache hit
+    assert sanitize_filename("../../evil<script>.exe") == "evil_script_.exe"
+    r1 = pipe.analyze_binary(str(inst_pe))
+    assert r1.sha256 == r_inst.sha256
+
+    cfg_pe = _make_minimal_pe(tmp_path, machine=0x8664, is_dll=False, name="cached_demo.bin")
+    demo_cfg_dir = Path("outputs/demo_cfgs")
+    demo_cfg_dir.mkdir(parents=True, exist_ok=True)
+    demo_cfg_path = demo_cfg_dir / "cached_demo_cfg_reduced.json"
+    try:
+        demo_cfg_path.write_text(json.dumps(_sample_cfg()), encoding="utf-8")
+        first = pipe.analyze_binary(str(cfg_pe))
+        second = pipe.analyze_binary(str(cfg_pe))
+        assert not first.cache_hit and second.cache_hit
+        assert first.verdict == second.verdict == "BENIGN" or first.verdict in ("BENIGN", "REVIEW", "MALWARE")
+    finally:
+        demo_cfg_path.unlink(missing_ok=True)

@@ -175,6 +175,22 @@ function renderResults(data) {
 
     verdictTag.className = "verdict-tag";
 
+    const infoChips = document.getElementById("infoChips");
+    if (infoChips) {
+        const pe = data.pe_info || {};
+        const tc = data.toolchain_info || pe.toolchain || {};
+        const chips = [
+            `Arch: ${pe.arch_key || pe.architecture || "?"}`,
+            `Size: ${formatBytes(pe.file_size || 0)}`,
+            `Toolchain: ${tc.toolchain_tag || "N/A"}`,
+            `Packed: ${pe.is_packed ? "Yes" : "No"}`,
+        ];
+        if (data.cache_hit) chips.push("SHA-256 Cache Hit");
+        infoChips.innerHTML = chips.map(c => `<span class="badge">${c}</span>`).join("");
+    }
+    const scopeEl = document.getElementById("scopeNote");
+    if (scopeEl && data.scope_note) scopeEl.textContent = data.scope_note;
+
     if (data.is_abstention) {
         verdictTag.textContent = "ABSTAINED";
         verdictTag.classList.add("verdict-abstained");
@@ -185,7 +201,7 @@ function renderResults(data) {
 
         abstentionBanner.style.display = "block";
         abstentionTitle.textContent = `[ABSTAINED: ${data.abstention_code}]`;
-        abstentionReason.textContent = data.abstention_reason || "Target binary unsupported by GraphShield representation.";
+        abstentionReason.textContent = data.why_no_verdict || data.abstention_reason || "Target binary unsupported by GraphShield representation.";
         
         if (explainPanel) explainPanel.style.display = "none";
     } else {

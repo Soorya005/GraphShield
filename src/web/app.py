@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .bundle import sanitize_filename
 from .config import WebAppConfig
 from .pipeline import AnalysisResult, WebAnalysisPipeline
 
@@ -153,7 +154,8 @@ async def analyze_file(
     try:
         if file is not None and file.filename:
             temp_dir = tempfile.mkdtemp(prefix="graphshield_upload_")
-            target_path = os.path.join(temp_dir, file.filename)
+            safe_name = sanitize_filename(file.filename)
+            target_path = os.path.join(temp_dir, safe_name)
             with open(target_path, "wb") as buffer:
                 shutil.copyfileobj(file.file, buffer)
         elif sample_id:
@@ -188,7 +190,8 @@ async def explain_file(
     try:
         if file is not None and file.filename:
             temp_dir = tempfile.mkdtemp(prefix="graphshield_explain_")
-            target_path = os.path.join(temp_dir, file.filename)
+            safe_name = sanitize_filename(file.filename)
+            target_path = os.path.join(temp_dir, safe_name)
             with open(target_path, "wb") as buffer:
                 shutil.copyfileobj(file.file, buffer)
         elif sample_id:

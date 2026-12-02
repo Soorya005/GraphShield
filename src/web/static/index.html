@@ -89,13 +89,23 @@
 
                 <div class="loading-state" id="loadingState" style="display:none;">
                     <div class="spinner"></div>
-                    <p id="loadingMsg">Inspecting PE headers and control-flow graph...</p>
+                    <p id="loadingMsg">Stage 1/4: Type &amp; PE Check → CFG Extraction → PCC + Featurization → Inference...</p>
+                    <div class="stage-pills" id="loadingStages">
+                        <span class="stage-pill active" id="stPe">1. Type &amp; PE Check</span>
+                        <span class="stage-pill" id="stCfg">2. CFG Extraction (angr)</span>
+                        <span class="stage-pill" id="stFeat">3. PCC + Featurize</span>
+                        <span class="stage-pill" id="stGnn">4. GraphShield</span>
+                    </div>
                 </div>
 
                 <div class="result-content" id="resultContent" style="display:none;">
                     <!-- Verdict Header Card -->
                     <div class="verdict-card" id="verdictCard">
                         <div class="verdict-tag" id="verdictTag">UNKNOWN</div>
+                        <div class="info-chips" id="infoChips" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;"></div>
+                        <div class="scope-note" id="scopeNote" style="font-size:12px;color:#94a3b8;margin-bottom:8px;">
+                            Scope: Trained on known unpacked native x86/x64 malware families, not PUA/cracks or wrappers.
+                        </div>
                         <div class="verdict-metrics">
                             <div class="metric-item">
                                 <span class="metric-label">Decision Status</span>
