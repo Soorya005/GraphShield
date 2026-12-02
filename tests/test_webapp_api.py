@@ -5,10 +5,26 @@ Tests all endpoints, demo sample classifications, .NET abstention, and OOD warni
 
 import json
 import os
+import socket
 import urllib.parse
 import urllib.request
+import pytest
 
 BASE_URL = "http://127.0.0.1:8000"
+
+
+def is_server_running(host: str = "127.0.0.1", port: int = 8000) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=0.5):
+            return True
+    except OSError:
+        return False
+
+
+pytestmark = [
+    pytest.mark.webapp,
+    pytest.mark.skipif(not is_server_running(), reason="Webapp server not running on port 8000"),
+]
 
 
 def test_health():
@@ -42,7 +58,7 @@ def test_samples_and_analysis():
 
             if s_id == "addinprocess":
                 assert dec == "ABSTAINED"
-                assert abst == "MANAGED_DOTNET"
+                assert abst in ("DOTNET", "MANAGED_DOTNET")
                 print("     [OK] Verified: Managed .NET cleanly abstained via PE header check.")
             elif s_id == "putty":
                 assert warns > 0

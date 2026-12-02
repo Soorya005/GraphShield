@@ -1,0 +1,200 @@
+{
+  "variant": "struct12_seed44",
+  "folds_included": [
+    3
+  ],
+  "sliced": {
+    "overall": {
+      "n": 497,
+      "n_benign": 348,
+      "n_malware": 149,
+      "accuracy": 0.8672032193158954,
+      "balanced_accuracy": 0.8245776440638741,
+      "macro_f1": 0.8359243697478991,
+      "precision": 0.816793893129771,
+      "tpr": 0.7181208053691275,
+      "fpr": 0.06896551724137931,
+      "f1": 0.7642857142857142,
+      "roc_auc": 0.9267530664198103,
+      "tpr_at_fpr_0.1pct": 0.5704697986577181,
+      "tpr_at_fpr_1pct": 0.6241610738255033,
+      "ppv_1pct_prev_at_0.5": 0.09516945253795431,
+      "ppv_5pct_prev_at_0.5": 0.35402167712492877,
+      "ppv_1pct_prev_at_1pct_fpr": 0.4224127804534242,
+      "log_loss": 0.3807862372592625,
+      "brier_score": 0.11052958371312144,
+      "shortcut_pearson_r": -0.055326724780421305,
+      "shortcut_p_value": 0.21822428079297998,
+      "confusion_matrix": [
+        [
+          324,
+          24
+        ],
+        [
+          42,
+          107
+        ]
+      ]
+    },
+    "x86": {
+      "n": 275,
+      "n_benign": 143,
+      "n_malware": 132,
+      "accuracy": 0.8472727272727273,
+      "balanced_accuracy": 0.8423659673659674,
+      "macro_f1": 0.843445022771633,
+      "precision": 0.95,
+      "tpr": 0.7196969696969697,
+      "fpr": 0.03496503496503497,
+      "f1": 0.8189655172413793,
+      "roc_auc": 0.945910150455605,
+      "tpr_at_fpr_0.1pct": 0.5833333333333334,
+      "tpr_at_fpr_1pct": 0.5909090909090909,
+      "ppv_1pct_prev_at_0.5": 0.1721254355400697,
+      "ppv_5pct_prev_at_0.5": 0.52,
+      "ppv_1pct_prev_at_1pct_fpr": 0.4604904632152589,
+      "log_loss": 0.39743676220370816,
+      "brier_score": 0.11984537019039744,
+      "shortcut_pearson_r": 0.004740523836290804,
+      "shortcut_p_value": 0.9376251696678942,
+      "confusion_matrix": [
+        [
+          138,
+          5
+        ],
+        [
+          37,
+          95
+        ]
+      ]
+    },
+    "x64": {
+      "n": 222,
+      "n_benign": 205,
+      "n_malware": 17,
+      "accuracy": 0.8918918918918919,
+      "balanced_accuracy": 0.8065997130559541,
+      "macro_f1": 0.7196969696969697,
+      "precision": 0.3870967741935484,
+      "tpr": 0.7058823529411765,
+      "fpr": 0.09268292682926829,
+      "f1": 0.5,
+      "roc_auc": 0.9225251076040172,
+      "tpr_at_fpr_0.1pct": 0.5294117647058824,
+      "tpr_at_fpr_1pct": 0.5882352941176471,
+      "ppv_1pct_prev_at_0.5": 0.07143479397160031,
+      "ppv_5pct_prev_at_0.5": 0.2861463301151565,
+      "ppv_1pct_prev_at_1pct_fpr": 0.37850812407680945,
+      "log_loss": 0.3601605869902421,
+      "brier_score": 0.09898975812190121,
+      "shortcut_pearson_r": -0.04865150531345302,
+      "shortcut_p_value": 0.47077040068320997,
+      "confusion_matrix": [
+        [
+          186,
+          19
+        ],
+        [
+          5,
+          12
+        ]
+      ]
+    },
+    "x64_non_cs": {
+      "n": 222,
+      "n_benign": 205,
+      "n_malware": 17,
+      "accuracy": 0.8918918918918919,
+      "balanced_accuracy": 0.8065997130559541,
+      "macro_f1": 0.7196969696969697,
+      "precision": 0.3870967741935484,
+      "tpr": 0.7058823529411765,
+      "fpr": 0.09268292682926829,
+      "f1": 0.5,
+      "roc_auc": 0.9225251076040172,
+      "tpr_at_fpr_0.1pct": 0.5294117647058824,
+      "tpr_at_fpr_1pct": 0.5882352941176471,
+      "ppv_1pct_prev_at_0.5": 0.07143479397160031,
+      "ppv_5pct_prev_at_0.5": 0.2861463301151565,
+      "ppv_1pct_prev_at_1pct_fpr": 0.37850812407680945,
+      "log_loss": 0.3601605869902421,
+      "brier_score": 0.09898975812190121,
+      "shortcut_pearson_r": -0.04865150531345302,
+      "shortcut_p_value": 0.47077040068320997,
+      "confusion_matrix": [
+        [
+          186,
+          19
+        ],
+        [
+          5,
+          12
+        ]
+      ]
+    }
+  },
+  "bucket_fpr": {
+    "OS": {
+      "fp": 4,
+      "n": 240,
+      "fpr": 0.0167
+    },
+    "MS_3P": {
+      "fp": 0,
+      "n": 59,
+      "fpr": 0.0
+    },
+    "MSYS2": {
+      "fp": 19,
+      "n": 36,
+      "fpr": 0.5278
+    },
+    "NON_MS_3P": {
+      "fp": 1,
+      "n": 13,
+      "fpr": 0.0769
+    }
+  },
+  "toolchain_tag_fpr": {
+    "gcc_mingw": {
+      "fp": 8,
+      "n": 10,
+      "fpr": 0.8
+    },
+    "go_buildinfo": {
+      "fp": 0,
+      "n": 1,
+      "fpr": 0.0
+    },
+    "msvc_rich": {
+      "fp": 5,
+      "n": 307,
+      "fpr": 0.0163
+    },
+    "msys2_dll": {
+      "fp": 11,
+      "n": 26,
+      "fpr": 0.4231
+    },
+    "non_rich_other": {
+      "fp": 0,
+      "n": 3,
+      "fpr": 0.0
+    },
+    "nsis_inno": {
+      "fp": 0,
+      "n": 1,
+      "fpr": 0.0
+    }
+  },
+  "cs_zero_shot_fold2": null,
+  "seed": 44,
+  "fold": 3,
+  "base_variant": "struct12",
+  "train_info": {
+    "best_epoch": 2,
+    "best_val_bacc": 0.9953216035806614,
+    "temperature": 1.410642385482788,
+    "elapsed_s": 1043.1
+  }
+}

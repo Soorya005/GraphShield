@@ -57,13 +57,19 @@ class AbstentionReason(str, Enum):
     """Enumeration of reasons why the system abstained from a binary verdict."""
     NONE = "none"
     MANAGED_DOTNET = "managed_dotnet_assembly"
+    DOTNET = "managed_dotnet_assembly"
     MIXED_MODE_CLI = "mixed_mode_cpp_cli"
     EMPTY_CFG = "empty_cfg_zero_nodes"
+    ZERO_NODES = "empty_cfg_zero_nodes"
     TRIVIAL_THUNK_STUB = "trivial_entry_thunk_stub"
     UNSUPPORTED_FORMAT = "unsupported_binary_format"
     UNSUPPORTED_ARCH = "unsupported_cpu_architecture"
+    DLL = "dll_library_excluded"
+    TOO_LARGE = "cfg_too_large_exceeds_limit"
+    TIMEOUT = "cfg_extraction_timeout"
     EXTRACTION_TIMEOUT = "cfg_extraction_timeout"
     ANGR_CRASH = "angr_cfg_extraction_crash"
+    PACKED = "packed_or_encrypted_code_section"
     PACKED_NON_DISASSEMBLED = "packed_or_encrypted_code_section"
     LOW_CONFIDENCE = "low_prediction_confidence"
 
@@ -165,18 +171,43 @@ class StaticPEInspector:
 
             # Determine architecture from PE machine header
             arch = "Unknown"
+            arch_key = "unsupported"
+            is_dll = False
             if hasattr(pe, "FILE_HEADER"):
                 machine = pe.FILE_HEADER.Machine
+                is_dll = bool(pe.FILE_HEADER.Characteristics & 0x2000)
                 if machine == 0x014c:
                     arch = "x86 (32-bit)"
+                    arch_key = "x86"
                 elif machine == 0x8664:
                     arch = "AMD64 (64-bit)"
+                    arch_key = "x64"
                 elif machine == 0x0200:
                     arch = "IA64"
                 elif machine == 0xaa64:
                     arch = "ARM64"
                 else:
                     arch = f"Machine 0x{machine:04x}"
+
+            has_rich_header = getattr(pe, "RICH_HEADER", None) is not None
+            linker_ver = ""
+            if hasattr(pe, "OPTIONAL_HEADER"):
+                linker_ver = f"{pe.OPTIONAL_HEADER.MajorLinkerVersion}.{pe.OPTIONAL_HEADER.MinorLinkerVersion}"
+
+            # Section entropy & known packer signatures (INFO / abstention gate)
+            max_sec_entropy = 0.0
+            packed_reason = None
+            packer_markers = ("upx", "aspack", "mpress", ".enigma", "themida", ".vmp")
+            for sec in getattr(pe, "sections", []):
+                sec_name = sec.Name.decode(errors="ignore").rstrip("\x00").lower()
+                ent = float(sec.get_entropy())
+                if ent > max_sec_entropy:
+                    max_sec_entropy = ent
+                if any(m in sec_name for m in packer_markers):
+                    packed_reason = f"packer_section:{sec_name}"
+                elif (sec.Characteristics & 0x20000000) and ent >= 7.2:
+                    packed_reason = packed_reason or f"high_entropy_exec:{ent:.2f}"
+            is_packed = packed_reason is not None or max_sec_entropy >= 7.5
 
             has_clr_header = False
             try:
@@ -189,10 +220,13 @@ class StaticPEInspector:
                 has_clr_header = False
 
             has_corexe_import = False
+            imports_msys2_dll = False
             mscoree_imports = []
             if hasattr(pe, "DIRECTORY_ENTRY_IMPORT"):
                 for entry in pe.DIRECTORY_ENTRY_IMPORT:
                     dll_name = entry.dll.decode(errors="ignore").lower()
+                    if "msys-2.0.dll" in dll_name:
+                        imports_msys2_dll = True
                     if "mscoree" in dll_name:
                         for imp in entry.imports:
                             if imp.name:
@@ -215,15 +249,54 @@ class StaticPEInspector:
 
             pe.close()
 
+            # Toolchain INFO & routing only (NEVER fed into model features)
+            raw_bytes = binary_path.read_bytes()
+            low_bytes = raw_bytes.lower()
+            has_nsis_inno = bool(
+                b"nullsoft" in low_bytes or b"nsis" in low_bytes or b"inno setup" in low_bytes or b"jr.inno" in low_bytes
+            )
+            has_go_buildinfo = bool(
+                b"go buildinfo" in raw_bytes or b"\xff go buildinf:" in low_bytes or b"runtime.main" in raw_bytes
+            )
+            has_gcc_mingw = bool(
+                b"mingw" in low_bytes or b"gcc: (" in low_bytes or b"libgcc_s" in low_bytes or b"cygwin" in low_bytes or b"msys-2.0.dll" in low_bytes
+            )
+            if imports_msys2_dll:
+                toolchain_tag = "msys2_dll"
+            elif has_go_buildinfo:
+                toolchain_tag = "go_buildinfo"
+            elif has_nsis_inno:
+                toolchain_tag = "nsis_inno"
+            elif has_gcc_mingw:
+                toolchain_tag = "gcc_mingw"
+            elif has_rich_header:
+                toolchain_tag = "msvc_rich"
+            else:
+                toolchain_tag = "non_rich_other"
+
             return {
                 "is_pe": True,
                 "architecture": arch,
+                "arch_key": arch_key,
                 "file_size": file_size,
+                "is_dll": is_dll,
+                "is_packed": is_packed,
+                "packed_reason": packed_reason,
+                "max_section_entropy": round(max_sec_entropy, 3),
                 "is_dotnet": is_dotnet,
                 "is_mixed_mode": is_mixed_mode,
                 "has_clr_header": has_clr_header,
                 "has_corexe_import": has_corexe_import,
                 "mscoree_imports": mscoree_imports,
+                "toolchain": {
+                    "has_rich_header": has_rich_header,
+                    "linker_ver": linker_ver,
+                    "has_nsis_inno": has_nsis_inno,
+                    "has_go_buildinfo": has_go_buildinfo,
+                    "has_gcc_mingw": has_gcc_mingw,
+                    "imports_msys2_dll": imports_msys2_dll,
+                    "toolchain_tag": toolchain_tag,
+                },
             }
 
         except Exception as exc:

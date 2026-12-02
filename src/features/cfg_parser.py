@@ -210,64 +210,22 @@ def _parse_edge(raw: dict) -> RawEdge:
 # Public API
 # ---------------------------------------------------------------------------
 
-def load_cfg(path: str) -> ParsedGraph:
-    """
-    Parse a CFG JSON artifact into a ParsedGraph.
-
-    Parameters
-    ----------
-    path : str
-        Path to the .json file.  Must exist and be a valid CFG JSON.
-
-    Returns
-    -------
-    ParsedGraph
-        Clean, immutable graph representation.
-
-    Raises
-    ------
-    FileNotFoundError
-        If path does not exist.
-    json.JSONDecodeError
-        If the file is not valid JSON.
-    KeyError
-        If required node keys (address) are absent.
-    ValueError
-        If any node address is not a valid hex string.
-    """
-    if not os.path.exists(path):
-        raise FileNotFoundError(f"CFG JSON not found: {path}")
-
-    with open(path, "r", encoding="utf-8") as fh:
-        data = json.load(fh)
-
-    # Top-level metadata
-    filename: str = data.get("file", os.path.basename(path))
+def parse_cfg_dict(data: dict, source_path: str = "<memory>") -> ParsedGraph:
+    """Parse an in-memory CFG JSON dictionary into a ParsedGraph."""
+    filename: str = data.get("file", os.path.basename(source_path))
     entry_hex: Optional[str] = data.get("entry_point")
     entry_int: Optional[int] = _safe_hex_to_int(entry_hex)
     quality: dict = dict(data.get("quality") or {})
 
-    # Nodes
     raw_nodes: list = data.get("nodes") or []
     nodes: List[RawNode] = [_parse_node(n) for n in raw_nodes]
-
-    # Build deterministic address -> index mapping.
-    # Ordering: preserve the JSON array order (already deterministic per
-    # extractor; same binary always produces the same order).
     addr_to_idx: Dict[int, int] = {n.address: i for i, n in enumerate(nodes)}
-
     is_empty = len(nodes) == 0
 
-    # Edges
     raw_edges: list = data.get("edges") or []
     edges: List[RawEdge] = [_parse_edge(e) for e in raw_edges]
-
-    # Convert to contiguous-index edge list.  Drop edges whose endpoints are
-    # not present in the node list (should not occur in verified CFGs, but
-    # guard defensively).
     edge_index: List[Tuple[int, int]] = []
     invalid_edge_count = 0
-
     for e in edges:
         src_idx = addr_to_idx.get(e.source)
         tgt_idx = addr_to_idx.get(e.target)
@@ -276,10 +234,8 @@ def load_cfg(path: str) -> ParsedGraph:
         else:
             edge_index.append((src_idx, tgt_idx))
 
-    has_invalid_edges = invalid_edge_count > 0
-
     return ParsedGraph(
-        source_path=os.path.abspath(path),
+        source_path=source_path,
         filename=filename,
         entry_point=entry_int,
         nodes=nodes,
@@ -287,7 +243,18 @@ def load_cfg(path: str) -> ParsedGraph:
         addr_to_idx=addr_to_idx,
         edge_index=edge_index,
         is_empty=is_empty,
-        has_invalid_edges=has_invalid_edges,
+        has_invalid_edges=invalid_edge_count > 0,
         invalid_edge_count=invalid_edge_count,
         quality=quality,
     )
+
+
+def load_cfg(path: str) -> ParsedGraph:
+    """Parse a CFG JSON artifact file into a ParsedGraph."""
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"CFG JSON not found: {path}")
+
+    with open(path, "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+
+    return parse_cfg_dict(data, source_path=os.path.abspath(path))

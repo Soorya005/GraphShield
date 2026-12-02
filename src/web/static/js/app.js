@@ -198,6 +198,9 @@ function renderResults(data) {
         if (data.verdict === "MALWARE") {
             verdictTag.textContent = "MALWARE DETECTED";
             verdictTag.classList.add("verdict-malware");
+        } else if (data.verdict === "REVIEW") {
+            verdictTag.textContent = "REVIEW REQUIRED";
+            verdictTag.classList.add("verdict-review");
         } else {
             verdictTag.textContent = "BENIGN SOFTWARE";
             verdictTag.classList.add("verdict-benign");
@@ -224,17 +227,26 @@ function renderResults(data) {
         warningBanner.style.display = "none";
     }
 
-    // PE info
+    // PE info & Toolchain INFO (routing only)
     document.getElementById("peArch").textContent = data.pe_info.architecture || "Unknown";
     document.getElementById("peSize").textContent = formatBytes(data.pe_info.file_size || 0);
     document.getElementById("peClr").textContent = data.pe_info.is_dotnet ? "Yes (Managed)" : "No (Native)";
     document.getElementById("peMixed").textContent = data.pe_info.is_mixed_mode ? "Yes (C++/CLI)" : "No";
+    const tcEl = document.getElementById("peToolchain");
+    if (tcEl) {
+        const tc = data.toolchain_info || data.pe_info.toolchain || {};
+        tcEl.textContent = tc.toolchain_tag
+            ? `${tc.toolchain_tag} (Rich=${tc.has_rich_header ? "Yes" : "No"}, link=${tc.linker_ver || "?"})`
+            : "N/A";
+    }
 
     // Graph metrics
     document.getElementById("cfgNodes").textContent = (data.graph_metrics.num_nodes || 0).toLocaleString();
     document.getElementById("cfgEdges").textContent = (data.graph_metrics.num_edges || 0).toLocaleString();
     document.getElementById("cfgRatio").textContent = data.graph_metrics.edge_node_ratio || "N/A";
-    document.getElementById("latencyVal").textContent = data.elapsed_time_s + "s";
+    const angrT = (data.angr_time_s || 0).toFixed(2);
+    const modMs = (data.model_time_ms || 0).toFixed(1);
+    document.getElementById("latencyVal").textContent = `${data.elapsed_time_s}s (angr ${angrT}s / GNN ${modMs}ms)`;
 
     resultContent.style.display = "block";
 }

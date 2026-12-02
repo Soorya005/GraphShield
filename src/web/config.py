@@ -16,9 +16,12 @@ from typing import Any, Dict, Optional
 class ModelConfig:
     name: str
     checkpoint_path: str
+    scaler_path: Optional[str] = None
+    svd_path: Optional[str] = "data_v3/models/fitted_svd_32_v2.joblib"
     in_channels: int = 44
     hidden_dim: int = 64
     num_classes: int = 2
+    bundle_version: str = "v2.0.0"
 
 
 @dataclass
@@ -35,15 +38,28 @@ class InferenceConfig:
     raw_logit_threshold: float = 0.00
     default_arm: str = "reduced"
     device: str = "cpu"
+    angr_timeout_x86_s: int = 60
+    angr_timeout_x64_s: int = 120
+    memory_cap_mb: int = 4096
+    thresholds_by_arch: Dict[str, Dict[str, float]] = field(
+        default_factory=lambda: {
+            "x86": {"low": -0.3122, "high": 1.4025},
+            "x64": {"low": -0.1746, "high": 1.3149},
+        }
+    )
 
 
 @dataclass
 class ScreeningConfig:
     abstain_on_managed_dotnet: bool = True
     abstain_on_mixed_mode_cli: bool = True
+    abstain_on_dll: bool = True
+    abstain_on_packed: bool = True
+    abstain_on_unsupported_arch: bool = True
     abstain_on_empty_cfg: bool = True
     abstain_on_degenerate_stub: bool = True
     warning_extreme_ood_node_count: int = 20000
+    max_nodes_abstain: int = 150000
     warning_extreme_ood_edge_ratio: float = 5.0
     show_unseen_family_notice: bool = True
 
