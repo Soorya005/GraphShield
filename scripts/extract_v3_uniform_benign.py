@@ -55,12 +55,72 @@ def _ok_shas(path: Path) -> set[str]:
     return set(df.loc[df["status"] == "SUCCESS", "sha256"].astype(str).str.lower())
 
 
+def _extract_single_pe(
+    sha: str,
+    raw_p: str,
+    timeout_s: int,
+    out_p: Path,
+    memory_cap_mb: int,
+    workers: int,
+    batch_id: str,
+    serial_retry: bool = False,
+) -> dict:
+    with Path(raw_p).open("rb") as fh:
+        raw_bytes = fh.read()
+    tmp_bin = Path("/tmp") / f"v3_ext_{sha}.exe"
+    tmp_bin.write_bytes(raw_bytes)
+    try:
+        raw_cfg, angr_s, err_code, _ = run_angr_subprocess(
+            str(tmp_bin), timeout_s=timeout_s, memory_cap_mb=memory_cap_mb
+        )
+    finally:
+        tmp_bin.unlink(missing_ok=True)
+        shutil.rmtree(Path(f"{tmp_bin}_angr_rtdb"), ignore_errors=True)
+
+    base = {
+        "sha256": sha,
+        "batch_id": batch_id,
+        **EXTRACTION_SETTINGS,
+        "timeout_s": timeout_s,
+        "workers": str(workers),
+        "serial_retry": serial_retry,
+    }
+    if err_code or raw_cfg is None:
+        return {**base, "status": err_code or "ANGR_CRASH", "num_nodes": 0, "num_edges": 0, "elapsed_s": angr_s}
+
+    red_cfg = compress_cfg(raw_cfg)
+    out_p.write_text(json.dumps(red_cfg), encoding="utf-8")
+    return {
+        **base,
+        "status": "SUCCESS",
+        "num_nodes": len(red_cfg.get("nodes", [])),
+        "num_edges": len(red_cfg.get("edges", [])),
+        "elapsed_s": angr_s,
+    }
+
+
+def _backfill_parallelism(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    if "workers" not in df.columns:
+        def _infer_w(row):
+            if row["status"] == "REUSED_NORM_T_DR_T":
+                return "reused"
+            if row["status"] == "SUCCESS" and float(row.get("elapsed_s") or 0.0) == 0.0:
+                return "1"
+            return "4"
+        df["workers"] = df.apply(_infer_w, axis=1)
+    if "serial_retry" not in df.columns:
+        df["serial_retry"] = False
+    return df
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--memory-cap-mb", type=int, default=2560)
+    parser.add_argument("--retry-timeouts-serial", action="store_true")
     args = parser.parse_args()
 
     t0 = time.perf_counter()
@@ -76,6 +136,46 @@ def main():
         raw_map = {k: str(raw_base / v) for k, v in json.loads(RAW_MAP_JSON.read_text()).items()}
     else:
         raw_map = {p.stem.lower(): str(p) for p in (data_root / "data_v3/raw/benign").rglob("*") if p.is_file() and len(p.stem) == 64}
+
+    if args.retry_timeouts_serial:
+        assert log_csv.exists(), f"Missing {log_csv}"
+        df_log = _backfill_parallelism(pd.read_csv(log_csv))
+        df_log["sha256"] = df_log["sha256"].astype(str).str.lower()
+        to_df = df_log[df_log["status"] == "TIMEOUT"].copy()
+        print(f"Serial retry queue: {len(to_df)} TIMEOUT rows (x86_60s={int((to_df['timeout_s']==60).sum())}, x64_120s={int((to_df['timeout_s']==120).sum())})", flush=True)
+        if args.dry_run:
+            return
+        if args.limit > 0:
+            to_df = to_df.iloc[: args.limit]
+        row_map = {rec["sha256"]: rec for rec in df_log.to_dict(orient="records")}
+        recovered = 0
+        still_to = 0
+        t_sr = time.perf_counter()
+        for idx, rec in enumerate(to_df.itertuples(index=False), 1):
+            sha = rec.sha256
+            raw_p = raw_map.get(sha)
+            assert raw_p and Path(raw_p).exists(), f"Missing raw PE for {sha}"
+            res = _extract_single_pe(
+                sha=sha,
+                raw_p=raw_p,
+                timeout_s=int(rec.timeout_s),
+                out_p=out_cfg_dir / f"{sha}_cfg.json",
+                memory_cap_mb=max(4096, args.memory_cap_mb),
+                workers=1,
+                batch_id="v3_uniform_benign_2026-12-03_serial_retry",
+                serial_retry=True,
+            )
+            row_map[sha] = res
+            if res["status"] == "SUCCESS":
+                recovered += 1
+            else:
+                still_to += 1
+            if idx % 10 == 0 or idx == len(to_df):
+                pd.DataFrame(list(row_map.values())).to_csv(log_csv, index=False)
+                dt = time.perf_counter() - t_sr
+                print(f"  [Serial Retry] {idx}/{len(to_df)} done ({dt:.1f}s) | recovered={recovered}, non_success={still_to}", flush=True)
+        print(f"Serial retry complete: recovered={recovered}/{len(to_df)}, remaining={still_to}", flush=True)
+        return
 
     sp = pd.read_csv(data_root / "data_v3/manifests/protocol_splits_v2.csv")
     sp["sha_l"] = sp["sha256"].str.lower()
@@ -142,6 +242,8 @@ def main():
                 done_map[sha] = {
                     "sha256": sha, "batch_id": batch_id, **EXTRACTION_SETTINGS,
                     "timeout_s": timeout_s,
+                    "workers": "reused" if sha in already_drT else "1",
+                    "serial_retry": False,
                     "status": "REUSED_NORM_T_DR_T" if sha in already_drT else "SUCCESS",
                     "num_nodes": len(d.get("nodes", [])), "num_edges": len(d.get("edges", [])),
                     "elapsed_s": 0.0,
@@ -178,7 +280,8 @@ def main():
                 d = json.loads(src_cfg.read_text(encoding="utf-8"))
                 new_rows.append({
                     "sha256": sha, "batch_id": "2026-11-28_reused_normT_drT", **EXTRACTION_SETTINGS,
-                    "timeout_s": timeout_s, "status": "REUSED_NORM_T_DR_T",
+                    "timeout_s": timeout_s, "workers": "reused", "serial_retry": False,
+                    "status": "REUSED_NORM_T_DR_T",
                     "num_nodes": len(d.get("nodes", [])), "num_edges": len(d.get("edges", [])),
                     "elapsed_s": 0.0,
                 })
@@ -196,34 +299,17 @@ def main():
     t_live = time.perf_counter()
 
     def _extract_one(item):
-        sha, raw_p, arch, timeout_s = item
-        out_p = out_cfg_dir / f"{sha}_cfg.json"
-        with Path(raw_p).open("rb") as fh:
-            raw_bytes = fh.read()
-        tmp_bin = Path("/tmp") / f"v3_ext_{sha}.exe"
-        tmp_bin.write_bytes(raw_bytes)
-        try:
-            raw_cfg, angr_s, err_code, _ = run_angr_subprocess(
-                str(tmp_bin), timeout_s=timeout_s, memory_cap_mb=args.memory_cap_mb
-            )
-        finally:
-            tmp_bin.unlink(missing_ok=True)
-            shutil.rmtree(Path(f"{tmp_bin}_angr_rtdb"), ignore_errors=True)
-
-        if err_code or raw_cfg is None:
-            return {
-                "sha256": sha, "batch_id": "v3_uniform_benign_2026-12-03", **EXTRACTION_SETTINGS,
-                "timeout_s": timeout_s, "status": err_code or "ANGR_CRASH",
-                "num_nodes": 0, "num_edges": 0, "elapsed_s": angr_s,
-            }
-        red_cfg = compress_cfg(raw_cfg)
-        out_p.write_text(json.dumps(red_cfg), encoding="utf-8")
-        return {
-            "sha256": sha, "batch_id": "v3_uniform_benign_2026-12-03", **EXTRACTION_SETTINGS,
-            "timeout_s": timeout_s, "status": "SUCCESS",
-            "num_nodes": len(red_cfg.get("nodes", [])), "num_edges": len(red_cfg.get("edges", [])),
-            "elapsed_s": angr_s,
-        }
+        sha, raw_p, _, timeout_s = item
+        return _extract_single_pe(
+            sha=sha,
+            raw_p=raw_p,
+            timeout_s=timeout_s,
+            out_p=out_cfg_dir / f"{sha}_cfg.json",
+            memory_cap_mb=args.memory_cap_mb,
+            workers=args.workers,
+            batch_id="v3_uniform_benign_2026-12-03",
+            serial_retry=False,
+        )
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
         futs = [pool.submit(_extract_one, item) for item in live_todo]
