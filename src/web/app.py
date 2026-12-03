@@ -90,11 +90,11 @@ def list_demo_samples():
             "category": "Managed .NET (2-node CLR Thunk)",
         },
         {
-            "id": "putty",
-            "name": "PuTTY 0.76 (AMD64)",
-            "expected_type": "BENIGN",
-            "path": str(root / "data" / "raw" / "benign" / "putty.exe"),
-            "category": "Extrapolated / Extreme OOD Benign (52k nodes)",
+            "id": "upx_packed_demo",
+            "name": "UPX-Packed Holdout Benign (upx -9)",
+            "expected_type": "ABSTAIN",
+            "path": str(root / "outputs_v2" / "demo_upx_samples" / "upx_packed_demo_1.exe"),
+            "category": "UPX Packed PE (packer_section:upx1)",
         },
         {
             "id": "procmon",

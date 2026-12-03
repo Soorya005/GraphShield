@@ -1,0 +1,25 @@
+{
+  "n_candidates": 100,
+  "n_upx_packed_ok": 96,
+  "packed_outcomes": {
+    "PACKED": 96
+  },
+  "packed_static_abstain_rate": 1.0,
+  "n_unpacked_cleanly": 96,
+  "n_byte_exact_after_upx_d": 0,
+  "unpacked_outcomes": {
+    "BENIGN": 91,
+    "REVIEW": 2,
+    "MALWARE": 2,
+    "TIMEOUT": 1
+  },
+  "n_parity_compared": 95,
+  "mean_abs_prob_diff_vs_orig": 0.0205,
+  "mean_abs_logit_diff_vs_orig": 0.4597,
+  "max_abs_logit_diff_vs_orig": 1.7329,
+  "saved_demo_upx_files": [
+    "upx_packed_demo_1.exe",
+    "upx_packed_demo_2.exe"
+  ],
+  "elapsed_s": 1614.5
+}

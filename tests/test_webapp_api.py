@@ -60,9 +60,10 @@ def test_samples_and_analysis():
                 assert dec == "ABSTAINED"
                 assert abst in ("DOTNET", "MANAGED_DOTNET")
                 print("     [OK] Verified: Managed .NET cleanly abstained via PE header check.")
-            elif s_id == "putty":
-                assert warns > 0
-                print("     [OK] Verified: PuTTY 52k node OOD warning correctly triggered.")
+            elif s_id == "upx_packed_demo":
+                assert dec == "ABSTAINED"
+                assert abst == "PACKED"
+                print("     [OK] Verified: Truly UPX-packed sample cleanly abstained as PACKED.")
 
 
 def test_non_pe_source_upload():

@@ -203,7 +203,7 @@ class StaticPEInspector:
             for sec in getattr(pe, "sections", []):
                 sec_name = sec.Name.decode(errors="ignore").rstrip("\x00").lower()
                 ent = float(sec.get_entropy())
-                if ent > max_sec_entropy:
+                if sec_name != ".rsrc" and ent > max_sec_entropy:
                     max_sec_entropy = ent
                 if any(m in sec_name for m in packer_markers):
                     packed_reason = f"packer_section:{sec_name}"
