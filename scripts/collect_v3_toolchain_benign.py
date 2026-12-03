@@ -69,6 +69,7 @@ GITHUB_VENDORS = [
     {"vendor": "vendor:yq", "repo": "mikefarah/yq", "patterns": [r"^yq_windows_amd64\.zip$", r"^yq_windows_386\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:fzf", "repo": "junegunn/fzf", "patterns": [r"windows_amd64\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:age", "repo": "FiloSottile/age", "patterns": [r"windows-amd64\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:chezmoi", "repo": "twpayne/chezmoi", "patterns": [r"^chezmoi-windows-amd64\.exe$"], "exclude_exe": []},
     {"vendor": "vendor:lazygit", "repo": "jesseduffield/lazygit", "patterns": [r"windows_x86_64\.zip$", r"windows_32-bit\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:hexyl", "repo": "sharkdp/hexyl", "patterns": [r"hexyl-.*-x86_64-pc-windows-msvc\.zip$", r"hexyl-.*-i686-pc-windows-msvc\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:sd", "repo": "chmln/sd", "patterns": [r"sd-.*-x86_64-pc-windows-msvc\.zip$", r"sd-.*-x86_64-pc-windows-gnu\.zip$"], "exclude_exe": []},
@@ -413,6 +414,7 @@ def _assign_new_vendor_splits(df: pd.DataFrame, frozen_rows: pd.DataFrame) -> pd
 def collect_and_freeze() -> int:
     DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
     OUT_CFG_DIR.mkdir(parents=True, exist_ok=True)
+    attempt_manifest = DOWNLOAD_DIR / "v3_toolchain_collection_attempt_manifest.csv"
     m_dir = (WIN_ROOT / "data_v3/manifests") if (WIN_ROOT / "data_v3/manifests").exists() else (PROJECT_ROOT / "data_v3/manifests")
     tc_manifest = m_dir / "v3_toolchain_collection_manifest.csv"
     if tc_manifest.exists():
@@ -541,6 +543,12 @@ def collect_and_freeze() -> int:
     if not rows:
         raise RuntimeError("No new valid official-release PEs found; frozen manifests were not updated.")
     df = pd.DataFrame(rows)
+    potential_vendor_count = len(existing_vendors | set(df["vendor_group"].astype(str)))
+    if potential_vendor_count < MIN_VENDOR_TARGET_COUNT:
+        raise RuntimeError(
+            f"Only {potential_vendor_count}/{MIN_VENDOR_TARGET_COUNT} verified PE vendors available; "
+            "refusing to start extraction or update frozen manifests."
+        )
     df = _assign_new_vendor_splits(df, existing_df) if not existing_df.empty else _assign_vendor_splits(df)
 
     # Reuse already-recorded extraction outcomes (SUCCESS / TIMEOUT) so re-tagging stays fast
@@ -548,6 +556,12 @@ def collect_and_freeze() -> int:
     if tc_manifest.exists():
         for prec in pd.read_csv(tc_manifest).to_dict(orient="records"):
             prior_ext[str(prec["sha256"]).lower()] = prec
+    attempt_ext = {}
+    if attempt_manifest.exists():
+        for prec in pd.read_csv(attempt_manifest).to_dict(orient="records"):
+            sha = str(prec["sha256"]).lower()
+            attempt_ext[sha] = prec
+            prior_ext[sha] = prec
 
     # Extract CFGs uniformly for every collected EXE via shared bundle.run_angr_subprocess
     ext_records = []
@@ -580,6 +594,15 @@ def collect_and_freeze() -> int:
             "elapsed_s": es,
         })
         ext_records.append(rec)
+        attempt_ext[sha] = {
+            "sha256": sha,
+            "extraction_status": st,
+            "num_nodes": nn,
+            "num_edges": ne,
+            "elapsed_s": es,
+            "timeout_s": timeout_s,
+        }
+        pd.DataFrame(attempt_ext.values()).to_csv(attempt_manifest, index=False)
         if idx % 10 == 0 or idx == len(df):
             print(f"  [v3 Toolchain CFG] {idx}/{len(df)} extracted ({st})", flush=True)
 

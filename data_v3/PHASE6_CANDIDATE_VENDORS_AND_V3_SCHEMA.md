@@ -1,6 +1,6 @@
 # Phase 6 (`MV-v3`): Candidate Vendor List & `protocol_splits_v3.csv` Draft Schema
 
-**Prepared:** 2026-12-03 · **Mode:** Candidate registry + schema draft; initial 33-file benign expansion has since been collected.
+**Prepared:** 2026-12-03 · **Mode:** Candidate registry + schema draft; initial 33-file benign expansion is frozen, while a later add-on attempt found 37 PEs but stopped at the 40-vendor guard without writing new rows.
 **Plan Scope:** Benign-only toolchain expansion (**`MV-v3`**). The old `n=9` usable non-overlap from the initial 54-file Go/MinGW gate is historical, not the current Criterion 2 denominator. The later theZoo cohort has only 2 successful GCC/MinGW CFGs and no Go-tagged successes; recompute eligible current n by SHA, toolchain, and split before drawing conclusions.
 **Rules:** Official releases only, SHA-256 verified, installers extracted inside WSL2 and never executed, zero packed files or raw installer stubs, max `<= 4` PEs per vendor/bundle. Split 50/50 by `vendor_group` (using fixed `SEED=42`): half to `v3` training/CV, half to fresh single-use `holdout_v3_toolchain`.
 
