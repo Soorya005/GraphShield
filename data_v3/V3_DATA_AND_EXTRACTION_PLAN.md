@@ -1,6 +1,6 @@
 # GraphShield `v3` Data & Uniform Extraction Plan
 
-**Status:** Draft (document only — **no downloads executed**) · **Date:** 2026-12-03
+**Status:** Evidence/design document; authorized retrieval was attempted, but no training was run · **Date:** 2026-12-03
 
 > [!IMPORTANT]
 > **`MV-v3` (benign-only expansion on top of the frozen `v2` cache) is withdrawn.**
@@ -43,41 +43,62 @@ Log for **every** `v3` graph in `protocol_splits_v3.csv` / `extraction_v3_unifor
 
 ---
 
-## 3. Retrieval Plan for the `878` Missing Malware Raw PEs (`879` Current Incl. `FancyBear`)
+## 3. Malware Retrieval Status and Safety
 
-- **Current inventory (`900` cached malware in `stage2_cache_v2` splits):**
-  - `21` raw malware currently readable on disk (`22` prior to Windows Defender quarantine of `FancyBear` `5130f600cd9a`).
-  - **`878` baseline missing (`879` current):** **`726`** from **MalwareBazaar** (`185` direct + `533` Daily zips + `8` Datalake zips) and **`152`** from **theZoo Academic Archive** (e.g., `PotaoExpress=39`, `EarthKrahang=10`), across `train=541`, `val=150`, `test=146`, `sealed_malware=41`.
-- **Safe Isolation Protocol (Strictly WSL2 `ext4` or Isolated VM — NEVER `/mnt/c`):**
-  1. Never stage raw malware on `/mnt/c/...` (Windows Defender actively deletes/locks raw malware on DrvFS, causing mid-run `Not a valid binary file` failures).
-  2. Retrieve strictly inside an **isolated Linux VM** (preferred: no host filesystem sharing, snapshot before/after, non-executable `chmod -R a-x`) or a dedicated WSL2 `ext4` staging directory (`/home/sungod/v3_quarantine_raw/`, `chmod 0700`, `a-x`). If using WSL2 rather than a separate VM, only add a narrow Defender exclusion if strictly scoped to the staging archive folder while encrypted, or keep all raw PEs strictly inside an offline/NAT-isolated analysis VM and copy only extracted `.json` CFGs back to the project workspace.
-  3. Query MalwareBazaar by SHA-256 (`POST https://mb-api.abuse.ch/api/v1/` `query=get_file` with `Auth-Key`, or daily archive zips matching `download_log.csv` filenames) and clone/extract `ytisf/theZoo` encrypted zips (`infected`) inside the isolated VM/WSL2 `ext4` folder. Verify SHA-256 of every retrieved file before extraction.
-  4. Immediately extract under the unified `norm=T, dr=T` setting (`bundle.py`), log per-SHA manifest rows, verify non-DLL/unpacked status, and discard/purge raw malware PEs cleanly after `.json`/Stage-1 `.npz` verification if disk hygiene requires.
-- **Post-Retrieval Targets & Quality Checks:**
-  - **Retrieval success target:** **`>= 70%`** of the `878` missing SHAs (**`>= 615`** retrieved cleanly; track missing/unavailable SHAs by family and source).
-  - **Family-balance check:** after retrieval, audit per-family counts against the `v2` cache (`99` families) to verify no major family (`Emotet`, `GuLoader`, `TrickBot`, `IcedID`, `Ursnif`, `PotaoExpress`, `LockBit`, `Conti`, `BuerLoader`, `CobaltStrike`) collapses disproportionately due to retrieval failures or `PACKED`/`INSTALLER`/`TIMEOUT` exclusions.
-  - **Toolchain tagging:** compute `StaticPEInspector._inspect_toolchain()` (`toolchain_tag`: Rich MSVC vs Go vs GCC/MinGW vs NSIS/Inno vs `non_rich_other`, `linker_ver`) for **all** retrieved malware PEs before extraction/cleanup (strictly INFO & routing/stratification only, never model features per Ground Rule 4).
-- **What Is Needed From the User Before Starting Retrieval:**
-  1. **MalwareBazaar `Auth-Key`** (abuse.ch API key; set as env var inside the isolated VM/WSL2 session, never committed).
-  2. **Choice of isolation environment:** dedicated **isolated Linux VM** (recommended) vs WSL2 `ext4`-only staging (`~/v3_quarantine_raw/`, noting host AV policy).
-  3. **Optional supplemental malware sourcing** (only if retrieved `norm=T, dr=T` malware count drops noticeably after excluding `PACKED` / `INSTALLER` / `TIMEOUT` samples that previously slipped into `norm=F, rij=F` cache).
+- The authorized retrieval run targeted 900 cached v2 malware entries. It SHA-verified 160 (17.8%), all from theZoo; 153 produced CFGs, 7 timed out, 4 theZoo files were unavailable, and 736 MalwareBazaar requests returned HTTP 403. The user-mandated 70% / zero-family stop gate fired: 38 families had no successful CFG. The run halted; no payloads were executed, no raw files remain in staging, and no split rows were added.
+- The subsequent key diagnosis made exactly one `get_info` and one `get_file` request; both returned HTTP 403 with `unknown_auth_key`. Official docs confirm POST `https://mb-api.abuse.ch/api/v1/`, the `Auth-Key` header, and the request fields. Do not retry bulk API requests, switch credentials, use proxies, or use alternate retrieval methods unless separately authorized.
+- Before any future retrieval, the user must obtain/activate a recognized key through the official abuse.ch account portal, replace the local key file while keeping mode `600`, and explicitly authorize another run. Keep all raw samples in WSL2 ext4, SHA-256 verify before extraction, never execute payloads, and retain only the permitted hashes/CFG artifacts after extraction.
+- Toolchain tags are metadata for stratification/routing only, never model features. Use the corrected Rich Header parser; record tags and extraction outcomes per SHA before raw-file cleanup.
 
 ---
 
 ## 4. `v3` Pre-Registered Pass/Fail Criteria (Preserved)
 
-All `v3` pre-registered criteria in `graphshield_execution_roadmap.md` remain active:
+The criteria remain design targets, but the small, source-concentrated sample makes them descriptive until the acceptance requirements in Section 5 are met:
 1. **Benign FPR Reduction:** record `v2`'s baseline FPR on `holdout_v3_toolchain` first; `v3` must achieve a vendor-clustered bootstrap **95% CI upper bound `< 25%`** (and `>= 25 pp` paired reduction; `ΔFPR` CI excluding `0` if baseline `< 50%`).
 2. **Malware Recall Preservation (Criterion 2):** report raw-logit/probability distributions of all evaluated non-MSVC malware; if retrieved + evaluated Go/MinGW malware reaches **`n >= 30`**, TPR drop vs baseline must be `<= 5 pp` (note: **Criterion 2 becomes testable if retrieval/supplemental sourcing yields `n >= 30` unpacked Go/MinGW malware**; otherwise mark `Inconclusive (underpowered)`).
 3. **Anti-Gaming / Regression Guard:** on matched uniform-extraction 5-fold OOF CV, overall OOF AUC drop and `MSVC` benign FPR increase must stay within `max(Phase 2 seed SD, 0.005)`.
 
 ---
 
-## 5. Fallback Option (Without Malware Retrieval): `norm=T`-Consistent Subset
+## 5. Fallback `v3` Design: 153 theZoo CFGs + 305 Cached Malware Graphs
 
-If the `878` missing malware PEs are **not** retrieved, the only extraction-consistent fallback without mixing `normalize=False` malware is training exclusively on `norm=T` graphs (`2026-10-30_31 norm=T,dr=F` + `2026-11-28 norm=T,dr=T`, ideally re-extracting the `2,765` benign to `norm=T,dr=T` while noting `305` `norm=T,dr=F` malware have `2/14` minor parity diffs vs `dr=T`).
+**Status: design and evidence review only. No `v3` training, new split rows, or MalwareBazaar retries are authorized by this document.** The fallback combines the 153 successful CFGs from the authorized theZoo retrieval with the 305 cached malware graphs previously identified as `normalize=True, data_references=False`. Before any future freeze, deduplicate by SHA-256; `458` is the nominal sum, not a guaranteed unique count.
 
-**Known Limits of This Fallback:**
-- **Severe malware sample & family collapse:** drops from `900` malware (`99` families) to **`305` malware across only `13` families** (`290` in CV: `131 x64` across `7` families, `159 x86` across `11` families; `15` `sealed_malware`; `0` holdout malware).
-- **Loses major malware families:** `Emotet`, `GuLoader`, `TrickBot`, `IcedID`, `Ursnif`, `LockBit`, `PotaoExpress`, `RedLine`, `Remcos`, `SmokeLoader`, `Lokibot`, `Raccoon`, `Vidar`, `Njrat`, etc. are all absent (`100%` were in `2026-10-31_night`).
-- **`x64 non-CS` sample poverty:** drops to **`n = 24` malware** in CV (`v2` matched-batch evaluation on those `24` scored **`12.50%` TPR (`3/24`)** and **`0.8511` AUC**), leaving `v3` severely underpowered on non-CobaltStrike `x64` malware.
+### Composition and Per-SHA Extraction Disclosure
+
+| Cohort | Available count | Extraction regime | Scope and caveat |
+|---|---:|---|---|
+| Newly retrieved theZoo | `153` CFG successes from `160` SHA-verified PEs; `7` timed out | `angr 9.2.213`, `capstone 5.0.6`, `normalize=True`, `data_references=True`, `resolve_indirect_jumps=True`, `auto_load_libs=False` | 65 families among 160 verified inputs; 63 among successful CFGs. All are theZoo-source samples. The seven timeouts have no graph. |
+| Cached malware subset | `305` graphs | `normalize=True`, `data_references=False` | 13 families; 290 CV graphs (131 x64 across 7 families; 159 x86 across 11 families), 15 sealed, zero malware in the existing holdout. Settings beyond the known columns must remain unknown until verified per SHA. |
+
+These are **not extraction-identical cohorts**: the `data_references` setting differs, and the prior parity check found minor differences for `2 / 14` sampled cached graphs. Keep both regimes explicit; do not describe the combined fallback as uniformly extracted or attribute observed effects to toolchain alone.
+
+Before any split addition, create a per-SHA audit table containing at least: `sha256`, label, family, source, sample-era/source date, architecture, toolchain tag and tagger version, origin cohort, graph-file SHA-256, `angr_version`, `capstone_version`, `normalize`, `data_references`, `resolve_indirect_jumps`, `auto_load_libs`, timeout, extraction status, node/edge counts, and split. Record unknown values as unknown rather than copying settings from a neighboring batch. Verify the 153 theZoo SHA values against the cached 305 set, preserve all original cached SHAs and extraction provenance, and log any duplicate or excluded SHA with its reason. Report the 7 theZoo timeouts separately; do not encode them as zero-node graphs.
+
+### Limits: Families, Architecture, and Source/Era Confounding
+
+- The 305 cached graphs represent only **13 families** and **24 x64 non-CobaltStrike CV samples**. The previously matched v2 result on those 24 was **12.50% TPR (`3/24`)** and **0.8511 AUC**; this is descriptive and is not a powered generalization result.
+- The new theZoo retrieval contains **16 x64 SHA-verified inputs** (the exact successful x64 non-CS count must be recomputed from the per-SHA manifest before any evaluation). It adds breadth but is still one source/collection regime and does not repair the missing modern-family or source coverage.
+- If all 153 new CFGs are SHA-distinct from the 305 cached graphs, the nominal fallback is 458 malware graphs versus 1,721 successful benign graphs: **21.0% malware** among those 2,179 graphs, versus **33.5%** if all 900 planned malware graphs were available alongside the 1,787 benign EXEs. Deduplication, the 7 malware timeouts, the 66 benign base timeouts, the 16 unrecovered vendor-expansion timeouts, and retrieval failures therefore alter both class balance and source/family composition; this ratio is a planning estimate, not a frozen training count.
+- The newly retrieved cohort has only **2 successful `gcc_mingw` samples and no Go-tagged samples**. The cached 305 subset must be retagged with the corrected parser and SHA-deduplicated before deciding whether Criterion 2 reaches its minimum. The old `n=9` was a historical usable non-overlapping count from the 54-file gate, not a verified current total.
+- The old raw-tag artifact has 191 rows all marked `has_rich_header=False`; only 92 were readable and the corrected inspection found 32/92 Rich Headers. The other 99 are missing/unreadable and unknown. Never reuse the artifact's old `2/5/12`, `0/191`, `0/92`, or `89.5%-vs-0` claims as current evidence.
+- Source and sample era are strongly associated with label in the frozen manifest. This is a plausible shortcut/confound, not evidence that a specific source feature is learned:
+
+| Frozen-manifest source / era | Label | n | Interpretation |
+|---|---:|---:|---|
+| MalwareBazaar, 2020–2023 | malware | 266 | Malware only |
+| MalwareBazaar, 2024–2026 | malware | 434 | Malware only |
+| theZoo, broad 2013–2024 archive range | malware | 307 | Malware only |
+| Legacy corpus, broad 2013–2024 range | malware | 1,002 | Malware only; source details are coarse |
+| Microsoft Sysinternals, 2020–2024 | benign | 60 | Benign only |
+| Windows Native, 2024 | benign | 2,495 | Benign only |
+| Other / unspecified, 2024 | benign | 177 | Benign only; source detail is incomplete |
+
+The table is aggregated from `dataset_manifest_frozen.csv` and describes **that manifest**, not unique model folds or the proposed fallback itself. The 153 new theZoo CFGs are an additional, source-concentrated retrieval cohort and must be listed separately rather than silently added to these counts. A source/era-aware holdout or matched analysis is needed to separate source/era effects from label and toolchain effects; absent that, conclusions are descriptive.
+
+### Acceptance Design for Small n
+
+1. **Criterion 1 — benign FPR:** It can estimate observed v2 FPR on unseen vendors and, after a future authorized training run, paired v3 change. The existing holdout is only 19 files from 10 vendors, with 9 baseline timeouts; the initial run had 10 predictions, 4 strict malware verdicts (`40%` FPR among predictions) and 6 non-BENIGN outcomes (`60%`). Those are small-sample descriptive results, not a `60–95%` expectation or a stable vendor-clustered estimate. The planned serial retry of all 16 expansion timeouts recovered `0`; all remain `TIMEOUT`. Continue benign vendor expansion, freeze new vendor assignments by the existing SEED rule in a committed change, then re-score v2 before any future training. Report coverage, per-vendor n, strict FPR, non-BENIGN rate, and vendor-clustered uncertainty separately.
+2. **Criterion 2 — malware recall preservation:** It is testable only after the corrected per-SHA toolchain tags, SHA overlap check, and split eligibility are complete and there are at least 30 eligible Go/MinGW malware examples in the evaluation cohort. Current evidence does not establish that threshold (the new theZoo cohort has only 2 GCC/MinGW successes and no Go). Below 30, report recall/logit distributions as descriptive and mark Criterion 2 **inconclusive**; do not claim the compiler-shortcut inversion was ruled out.
+3. **Anti-gaming/regression guard:** The source/era imbalance, small family count, mixed extraction settings, and x64 non-CS n=24 restrict interpretation. Any later result must disclose these limits and preserve the frozen legacy holdouts. No Criterion 1/2 threshold should be presented as confirmatory until the planned split, sample, and extraction audits pass.

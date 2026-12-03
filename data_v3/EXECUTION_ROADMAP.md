@@ -9,7 +9,7 @@
 1. **One heavy CPU job at a time.** Always estimate runtime and wait for `"go"` before launching training/extraction.
 2. **Protocol freeze first.** Log and commit any split/manifest change *before* the training run that uses it.
 3. **Single-use holdouts.** Never tune on `holdout_x64_benign_fpr`, `holdout_v2_third_party`, or `sealed_*`.
-4. **Zero raw-PE model features.** Rich Header, imports, and section entropy stay **INFO & routing/abstain only** (never model inputs — raw malware is largely absent, so raw features leak the label).
+4. **Zero raw-PE model features.** Rich Header, imports, and section entropy stay **INFO & routing/abstain only**, never model inputs. This is a parity and confounding safeguard: raw-feature availability is incomplete and source/compiler-correlated with label; observed Rich Header prevalence is not a license to use it as a predictor.
 5. **No CFG-changing `angr` knobs without retraining.** Speed/coverage improvements come from pre-rejects, SHA-256 caching, and crash guards — not changing `CFGFast(normalize=True)`.
 
 ---
@@ -19,7 +19,7 @@
 | Milestone | Status | Verified Result |
 |---|---|---|
 | Protocol v2 5-Fold CV (`2,516` graphs) | ✅ Done | x86 AUC **0.9879**, x64 non-CS AUC **0.9535**, CS Fold 2 zero-shot AUC **0.9365** |
-| Phase 0 Light Checks | ✅ Done | Q1 lowest `hooked_frac` has elevated FPR even excl. Go/GNU/NSIS (**3.70%** vs **0.99%** Q3); `0/191` surviving raw malware have Rich Header |
+| Phase 0 Light Checks | ✅ Corrected | Q1 lowest `hooked_frac` has elevated FPR even excl. Go/GNU/NSIS (**3.70%** vs **0.99%** Q3). The old `0/191` Rich Header result was a parser bug: only `92/191` malware files were readable; corrected inspection found `32/92` (`34.8%`) Rich-positive. The other `99` are missing/unreadable and unknown, not negatives. |
 | Phase 1 Feature Ablation (`struct12`, `svd32`, `shuffled_edges`, `topo9`) | ✅ Done | Paired cluster CIs confirm tokens + real CFG edges are both required for CS zero-shot (`-0.1499` w/o tokens, `-0.0994` w/ shuffled edges); `struct12` keeps MSYS2 centered at logit `~0` (`+0.01`) vs `svd32` (`+4.71`) |
 | Phase 2 Seed Variance (`seeds 43,44,45` on `full` F2/F3 + `struct12` F3) | ✅ Done | `full_v2` Fold 2: x86 `0.9974±0.0019`, x64 non-CS `0.9372±0.0307`, CS `0.9149±0.0234`; `full_v2` Fold 3 MSYS2 `35/36` all 3 seeds; `struct12` Fold 3 MSYS2 `[35, 19, 35]` |
 | Phase 3 UI Bundle & `extract_and_featurize()` | ✅ Unit-tested | `v2.0.0` bundle wired in `pipeline.py` & `bundle.py` (`3/3` tests passing); pre-rejects (`INSTALLER`, `FROZEN_SCRIPT`, `TOO_LARGE`), SHA-256 cache, `ANGR_CRASH` byte_string guard verified |
@@ -27,7 +27,7 @@
 | Weeks 2–3 PCC Ablation (`2,516` corpus + `337` pairs) | ✅ Done | Pooled node reduction **`8.19%`**; median latency `21.98→17.46 ms` (`p90 169.6→127.8 ms`). **Not lossless:** `8.01%` (`27/337`) disagreement, non-train Acc `-4.51 pp` (`74.8%→70.3%`, clean subset `n=120` AUC `0.904→0.899`) |
 | Weeks 2–3 Explainer Faithfulness (`n=45`) | ✅ Done | Per-graph paired `k=10` ΔProb **`+0.0289 [+0.0070, +0.0559]`** (`ΔLogit +0.443 [-0.013, +0.929]`); MinGW CRT blocks `8/10` (`80%`) vs `19.2%` baseline in `14608aeec352` |
 | Weeks 2–3 Top-4 Non-Legacy x86 LOFO | ✅ Done | `GuLoader` AUC `1.000`, `Emotet` `1.000`, `BuerLoader` `0.998`, `Conti` `0.960` (`TPR@0.5 = 29.5%`) |
-| Phase 6 Zero-Download Gate (`54` Go/MinGW raw malware) | ✅ Done | **`33/54` (`61.1%`) `TIMEOUT`** (coverage finding; keep timeout fixed at `60s/120s`), `11` `SUCCESS`, **`9` usable non-overlapping (`< 30`)** → **Plan: `MV-v3` benign-only; Criterion 2 = Inconclusive (`n=9`)** |
+| Phase 6 Zero-Download Gate (`54` Go/MinGW raw malware) | ✅ Historical gate; reassess | **`33/54` (`61.1%`) `TIMEOUT`**, `11` `SUCCESS`, and `9` usable non-overlapping in that original gate. This is not the current Criterion 2 denominator: the later theZoo retrieval yielded 153 CFGs, including only 2 successful GCC/MinGW and no Go samples. Recompute unique eligible malware by SHA, toolchain, family, and split; Criterion 2 remains inconclusive unless eligible Go/MinGW n reaches 30. |
 | VT Triage (`38` FPs in `v2_fp_vt_export.csv`) | ⏳ Pending | Needs VirusTotal lookup (separate caveat only; do not relabel metrics) |
 
 ---
@@ -75,16 +75,17 @@ Because Ground Rule 1 allows only **one heavy CPU job at a time**, spread these 
 
 ### Minimum Viable `v3` (`MV-v3`) & Statistical Power Honesty
 - **MV-v3 = Benign-only toolchain expansion** (`150–250` non-MSVC benign across `40–60` vendors). New x64 malware (`+150–250` files) is stretch/optional so schedule or safety slips never block the thesis.
-- **Logical wrinkle with `MV-v3` (stated up front):** In `OOF v2`, only **19** of `855` malware samples have surviving raw PEs (`gcc_mingw=2`, `nsis_inno=5`, `other_no_rich=12`, `go=0`), though `54` raw `go`/`gcc_mingw` files (`41` + `13`) exist in `data_v3/raw/malware`.
+- **Rich Header fallout:** the stale `malware_toolchain_tags.csv` has 191 rows all marked Rich-negative because `pefile.PE(..., fast_load=True)` did not parse the Rich Header. The corrected historical comparison is **32/92 readable files (34.8%) Rich-positive**; **99/191 were missing/unreadable**. Treat `0/191`, `0/92`, `89.5%-vs-0`, and the old `2/5/12` malware tag counts as invalid outputs of the buggy tagger, not as evidence. The 19/855 raw-survivor count is a different historical coverage denominator.
+- **Logical wrinkle with `MV-v3` (stated up front):** the old `19` of `855` surviving-raw count and its `gcc_mingw=2`, `nsis_inno=5`, `other_no_rich=12`, `go=0` breakdown came from the buggy tag artifact and must not be used as corrected toolchain prevalence. The later authorized theZoo retrieval produced `153` CFGs from `160` SHA-verified PEs (`65` source families; `63` among CFG successes), with `2` successful `gcc_mingw` and no Go-tagged successes. The cohorts are source-selected and require SHA-level deduplication and corrected tags before acceptance decisions.
   - **First (zero-download check):** Attempt `angr` extraction on those `54` raw `go`/`gcc_mingw` malware files, verify **both-direction non-overlap** (absent from both `stage1_cache` AND `v2` train/val splits in `protocol_splits_v2.csv`), and assign usable non-overlapping ones strictly as **eval-only** in `protocol_splits_v3.csv` *before* training.
   - If evaluated non-MSVC (`MinGW`/`Go`) malware still has **`n < 30`**, **`MV-v3` cannot rule out compiler-shortcut inversion** — mark Criterion 2 **Inconclusive (underpowered)** and explicitly restrict the thesis claim to *"FPR on unseen non-MSVC benign vendors dropped (inversion untested)"*, unless the stretch malware collection supplies `≥ 30–50` unpacked Go/MinGW samples.
 
 ### Gate Check First *(Done — Recorded 2026-12-03)*
-- [x] Inspected `malware_toolchain_tags.csv` (`191` raw malware, `20` in `stage1_cache`) + tested all `54` raw `go`/`gcc_mingw` malware with `angr CFGFast(normalize=True)` (`60s/120s`): **`33/54` (`61.1%`) timed out (Go timeout coverage finding; do NOT raise timeout)**, `11` succeeded, `6` pre-abstained, `4` AV/missing.
-- [x] **Decision (`MV-v3` Benign-Only):** Usable non-overlapping Go/MinGW malware is **`n = 9 < 30`**. Proceed with **benign-only `MV-v3`** (`150–250` non-MSVC benign across `40–60` vendors) and mark **Criterion 2 = Inconclusive (underpowered, `n=9`)** unless stretch malware is added later.
+- [x] Original gate extraction of the 54 local Go/MinGW candidates (`60s/120s`): **`33/54` timed out**, `11` succeeded, `6` pre-abstained, `4` AV/missing. The threshold remains fixed; do not raise timeouts. Its `n=9` non-overlap is historical, not the current acceptance denominator.
+- [x] **Decision:** Criterion 2 is **inconclusive** on current evidence. The theZoo cohort has only 2 GCC/MinGW successes and no Go; corrected per-SHA tags, cached-graph overlap checks, and evaluation split eligibility must be recomputed before stating the current n.
 
 ### Collection Targets (Realistic for Part-Time CPU)
-- [ ] **Non-MSVC Benign (`150–250` usable files across `40–60` independent vendors/bundles, `≤ 4` per bundle):**
+- [ ] **Non-MSVC Benign (`150–250` usable files across `40–60` independent vendors/bundles, `≤ 4` per bundle):** current collection is 33 files from 19 vendors. All 16 initial timeouts were retried serially in WSL2 ext4 at the original `60s`/`120s` caps; **0 recovered**, so all 16 remain `TIMEOUT` (11 x64 / 5 x86). Continue with checksum-verified official releases, never execute binaries, prefer files under 5 MB, and preserve the existing vendor/split/fold assignments.
   - Cover **Go**, **Rust** (`gnu` + `msvc`), **MinGW/GCC**, **Delphi**, **Qt**, and **extracted** NSIS/Inno application payloads (never raw installer stubs or packed files).
   - Official releases only, SHA-256 verified, installers extracted inside WSL2 and never executed.
   - Split **by vendor** (`SEED`-controlled): **50% training / 50% fresh single-use holdout** (`holdout_v3_toolchain`, `~75–125` benign from `~20–30` vendors — wide CIs, avoid overclaiming). Add unused MSYS2 files to training (capped).
@@ -98,7 +99,7 @@ Because Ground Rule 1 allows only **one heavy CPU job at a time**, spread these 
 - [ ] Retrain exact unchanged GraphSAGE recipe on `v3`; produce a **per-toolchain × per-label matrix** (`MSVC`, `MinGW`, `Go`, `Rust`, `Delphi`) on matched OOF + `holdout_v3_toolchain`.
 - [ ] Check whether **`hooked_frac` Q1 FPR elevation (`3.70%` vs `0.99%` in `v2`)** persists on `holdout_v3_toolchain` (tests whether Q1 was a toolchain artifact or structural).
 - [ ] **Pre-Registered Pass/Fail Criteria for `v3` (Vendor-Clustered Bootstrap):**
-  1. **Benign FPR Reduction:** Measure and record `v2`'s baseline FPR on `holdout_v3_toolchain` *before* evaluating `v3` (expected `~60–95%` from `71.4%` non-Rich / `35/35` GNU-Go, unmeasured on fresh vendors). Using a **vendor-level paired cluster bootstrap** (`10,000` reps), `v3` must achieve a cluster-bootstrap **95% CI upper bound `< 25%`** (the binding threshold, alongside `≥ 25 pp` paired reduction and ΔFPR CI excluding 0 if `v2` baseline `< 50%`).
+  1. **Benign FPR Reduction:** The initial 19-file `holdout_v3_toolchain` run predicted 10 files: **4/10 strict malware verdicts (40% FPR among predictions)** and **6/10 non-BENIGN outcomes (60%, including REVIEW)**; 9/19 abstained/time-out. This is not an expected `60–95%` FPR and cannot support a stable vendor-clustered estimate. The 16 serial timeout retries recovered none. Add new vendors without changing existing frozen assignments, commit the split update before scoring, then re-score v2 and report per-vendor n, coverage, strict FPR, and vendor-clustered intervals. Treat the current tiny-sample figure as descriptive; retain the pre-registered `<25%` CI-upper-bound goal only for an adequately covered holdout.
   2. **Anti-Gaming / Regression Guard:** On matched 5-fold OOF CV, overall OOF AUC drop and `MSVC` benign FPR increase must stay within **`max(Phase 2 seed SD, 0.005)`** (0.5 pp floor so tight x86 AUC SD does not trigger false fails).
   3. **Malware Recall Preservation:** Report the raw-logit/probability distribution of all evaluated non-MSVC malware; if non-MSVC (`MinGW`/`Go`) malware test count **`n ≥ 30`**, TPR drop vs `v2` must be **`≤ 5` percentage points**; if **`n < 30`**, mark **Inconclusive (underpowered)** and withhold any shortcut-inversion claim.
 

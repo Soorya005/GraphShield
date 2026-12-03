@@ -1,20 +1,20 @@
 # GraphShield handoff — 2026-12-03
-- Current user authorizes safe diagnosis and non-malware work; v3 training remains forbidden.
-- Created `.github/copilot-instructions.md` as a byte-identical copy of root `copilot-instructions..md`.
-- Requested root `graphshield_execution_roadmap.md` is absent; the related roadmap is `data_v3/EXECUTION_ROADMAP.md`.
-- User said they are adding the missing roadmap; do not substitute or rename the related roadmap.
-- `~/.abusech_key` has mode 600, 241 bytes; leading whitespace=false, trailing whitespace/newline=true.
-- The prior retrieval launcher exported the key using `$(cat ...)`; Bash command substitution removed trailing LF.
-- The retrieval script also applies `.strip()` before using the key; no key contents were shown.
-- In the diagnostic process the normalized environment key length was 240, with no surrounding whitespace/newline.
-- Official API docs confirm POST `https://mb-api.abuse.ch/api/v1/`, `Auth-Key`, `get_info` field `hash`, and `get_file` field `sha256_hash`.
-- Retrieval code sends a custom `User-Agent: GraphShield-Research/1.0`.
-- Exactly one get_info and one get_file used the same documented hash; both returned HTTP 403 `{"query_status":"unknown_auth_key"}`.
-- Likely cause: key is not recognized/issued/active; no retries, alternate keys, proxies, or workarounds used.
-- Ask user to sign in at `https://auth.abuse.ch/`, obtain the active Auth-Key, replace the local file, and keep mode 600.
-- Item 1 claim audit is pending corrections in `data_v3/EXECUTION_ROADMAP.md` and acceptance docs.
-- Item 2 benign CFG size comparison and toolchain/timeouts table are pending recomputation.
-- Item 3 retry/expansion/re-score remains pending; one heavy CPU job at a time.
-- Item 5 small-n acceptance design and the source-era shortcut table are pending.
-- Malware retrieval halted at 17.8%; 153 Zoo CFGs retained on WSL ext4, no raw staged files remain.
-- Do not add split rows, train v3, delete data, run EMBER, or change `bundle.py` CFGFast settings.
+- `.github/copilot-instructions.md` mirrors root `copilot-instructions..md`; the requested root `graphshield_execution_roadmap.md` is absent (related roadmap: `data_v3/EXECUTION_ROADMAP.md`).
+- WSL2 Ubuntu-22.04 works; `/home/sungod/graphshield_v3/venv` has `angr==9.2.213` and `capstone==5.0.6`.
+- MalwareBazaar diagnosis used exactly one `get_info` and one `get_file` POST to `https://mb-api.abuse.ch/api/v1/`; both returned HTTP 403 `{"query_status":"unknown_auth_key"}`.
+- The abuse.ch key was never displayed or logged; the file was mode 600, and command substitution plus `.strip()` normalized its environment value.
+- User action: sign in/create an account at `https://auth.abuse.ch/`, obtain an active MalwareBazaar Auth-Key, replace `~/.abusech_key` with mode 600, then separately authorize any retrieval.
+- Historical Rich result: `32/92` readable malware (`34.8%`) positive; `99/191` unavailable/unreadable are unknown. Do not use the stale all-false `malware_toolchain_tags.csv` or old `2/5/12` counts.
+- Separate theZoo cohort: 160 SHA-verified PEs, 148 Rich-positive, 153 CFG successes, 7 timeouts; 65 input families, 63 success families, 2 successful GCC/MinGW, no Go.
+- Benign uniform CFGs: 1,721 successes; median `3,597` nodes, p90 `20,630`. The 66 base timeouts have no node counts.
+- Base benign timeout tags: MSVC 49, non-rich/other 15, GCC/MinGW 1, Go 1; architectures are 39 x64 / 27 x86.
+- Initial non-MSVC benign expansion remains 33 files / 19 vendors / 17 CFG successes; serially retrying its 16 timeouts recovered `0` (11 x64 / 5 x86).
+- All 16 retry outcomes remain `TIMEOUT`: `rust_msvc=6`, `rust_gnu=4`, `delphi_fpc=3`, `go_buildinfo=2`, `gcc_mingw=1`; original 33 SHA/vendor/split/fold assignments were verified unchanged.
+- Collector now adds only new vendors, globally deduplicates SHAs, rejects conflicting frozen assignments, and fails explicitly on empty/unverified collections; no new candidate releases have been downloaded.
+- GitHub API preflight returned HTTP 200 but `core_remaining=0`, reset at `2026-12-03 18:24:53 UTC`; wait for reset and recheck before collection.
+- Expansion target is still 40+ vendors; commit new vendor split assignments before v2 scoring, then report coverage, vendor n, FPR, and vendor-clustered CI.
+- Prior v2 holdout result is descriptive only: 10/19 predicted, 4/10 strict malware verdicts, 6/10 non-BENIGN, 9 timeouts; post-expansion re-score is pending.
+- Fallback design combines 153 theZoo CFGs and 305 cached `normalize=True, data_references=False` malware graphs only with SHA deduplication and per-SHA extraction-regime disclosure.
+- Fallback remains limited by 13 cached-graph families, x64 non-CS `n=24`, source/era confounding, and only 2 theZoo GCC/MinGW successes; Criterion 2 needs at least 30 eligible Go/MinGW examples.
+- `docs/RESULTS_DRAFT.md`, `data_v3/EXECUTION_ROADMAP.md`, and `data_v3/V3_DATA_AND_EXTRACTION_PLAN.md` record corrected claims, retry outcomes, source/era caveats, and descriptive acceptance limits.
+- No v3 training, malware split additions, further MalwareBazaar calls, data deletion, EMBER run, angr upgrade, or `bundle.py` CFGFast changes; preserve unrelated dirty files and keep heavy extraction serial in WSL2 ext4.

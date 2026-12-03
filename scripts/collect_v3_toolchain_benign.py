@@ -20,6 +20,7 @@ import time
 import urllib.request
 import zipfile
 from typing import Dict, List, Optional, Tuple
+from urllib.error import HTTPError, URLError
 
 import pandas as pd
 
@@ -68,6 +69,27 @@ GITHUB_VENDORS = [
     {"vendor": "vendor:fzf", "repo": "junegunn/fzf", "patterns": [r"windows_amd64\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:age", "repo": "FiloSottile/age", "patterns": [r"windows-amd64\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:lazygit", "repo": "jesseduffield/lazygit", "patterns": [r"windows_x86_64\.zip$", r"windows_32-bit\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:hexyl", "repo": "sharkdp/hexyl", "patterns": [r"hexyl-.*-x86_64-pc-windows-msvc\.zip$", r"hexyl-.*-i686-pc-windows-msvc\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:sd", "repo": "chmln/sd", "patterns": [r"sd-.*-x86_64-pc-windows-msvc\.zip$", r"sd-.*-x86_64-pc-windows-gnu\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:delta", "repo": "dandavison/delta", "patterns": [r"delta-.*-x86_64-pc-windows-msvc\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:lsd", "repo": "peltoche/lsd", "patterns": [r"lsd-.*-x86_64-pc-windows-msvc\.zip$", r"lsd-.*-x86_64-pc-windows-gnu\.zip$", r"lsd-.*-i686-pc-windows-msvc\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:vivid", "repo": "sharkdp/vivid", "patterns": [r"vivid-.*-x86_64-pc-windows-msvc\.zip$", r"vivid-.*-x86_64-pc-windows-gnu\.zip$", r"vivid-.*-i686-pc-windows-msvc\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:jq", "repo": "jqlang/jq", "patterns": [r"^jq-windows-amd64\.exe$", r"^jq-windows-i386\.exe$"], "exclude_exe": []},
+    {"vendor": "vendor:duf", "repo": "muesli/duf", "patterns": [r"duf_.*_windows_x86_64\.zip$", r"duf_.*_windows_i386\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:lf", "repo": "gokcehan/lf", "patterns": [r"lf-windows-amd64\.zip$", r"lf-windows-386\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:lazydocker", "repo": "jesseduffield/lazydocker", "patterns": [r"lazydocker_.*_Windows_x86_64\.zip$", r"lazydocker_.*_Windows_x86\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:typos", "repo": "crate-ci/typos", "patterns": [r"typos-.*-x86_64-pc-windows-msvc\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:micro", "repo": "zyedidia/micro", "patterns": [r"micro-.*-win64\.zip$", r"micro-.*-win32\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:gum", "repo": "charmbracelet/gum", "patterns": [r"gum_.*_Windows_x86_64\.zip$", r"gum_.*_Windows_i386\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:grex", "repo": "pemistahl/grex", "patterns": [r"grex-.*-x86_64-pc-windows-msvc\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:pastel", "repo": "sharkdp/pastel", "patterns": [r"pastel-.*-x86_64-pc-windows-msvc\.zip$", r"pastel-.*-x86_64-pc-windows-gnu\.zip$", r"pastel-.*-i686-pc-windows-msvc\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:websocat", "repo": "vi/websocat", "patterns": [r"websocat\.x86_64-pc-windows-gnu\.exe$", r"websocat\.i686-pc-windows-gnu\.exe$"], "exclude_exe": []},
+    {"vendor": "vendor:svu", "repo": "caarlos0/svu", "patterns": [r"svu_.*_windows_amd64\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:miniserve", "repo": "svenstaro/miniserve", "patterns": [r"miniserve-.*-x86_64-pc-windows-msvc\.exe$", r"miniserve-.*-i686-pc-windows-msvc\.exe$"], "exclude_exe": []},
+    {"vendor": "vendor:efm_langserver", "repo": "mattn/efm-langserver", "patterns": [r"efm-langserver_.*_windows_amd64\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:choose", "repo": "theryangeary/choose", "patterns": [r"choose-x86_64-pc-windows-gnu\.exe$"], "exclude_exe": []},
+    {"vendor": "vendor:watchexec", "repo": "watchexec/watchexec", "patterns": [r"watchexec-.*-x86_64-pc-windows-msvc\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:glow", "repo": "charmbracelet/glow", "patterns": [r"glow_.*_Windows_(x86_64|i386)\.zip$"], "exclude_exe": []},
 ]
 
 
@@ -221,7 +243,8 @@ def _gather_official_assets() -> List[dict]:
                 try:
                     gh_cache[repo] = json.loads(_fetch_text(f"https://api.github.com/repos/{repo}/releases/latest"))
                     cache_path.write_text(json.dumps(gh_cache), encoding="utf-8")
-                except Exception:
+                except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
+                    print(f"  [release metadata skipped] {repo}: {exc}", file=sys.stderr)
                     continue
             rel = gh_cache[repo]
         tag = rel.get("tag_name", "latest")
@@ -234,8 +257,9 @@ def _gather_official_assets() -> List[dict]:
                 if z_m and d_m:
                     rel["assets"].append({"name": Path(z_m.group(1)).name, "digest": None, "browser_download_url": "https://github.com" + z_m.group(1)})
                     rel["assets"].append({"name": Path(d_m.group(1)).name, "digest": None, "browser_download_url": "https://github.com" + d_m.group(1)})
-            except Exception:
-                pass
+            except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
+                print(f"  [release asset fallback skipped] {repo}: {exc}", file=sys.stderr)
+        specs_before_repo = len(specs)
         for pat in v["patterns"]:
             matched = [a for a in rel.get("assets", []) if re.search(pat, a["name"], re.I)]
             if not matched:
@@ -252,10 +276,12 @@ def _gather_official_assets() -> List[dict]:
                     if a["name"].startswith(asset["name"]) and any(s in a["name"].lower() for s in ("sha256", "digest"))
                 ]
                 if not cand_sha:
+                    print(f"  [release asset skipped] {repo}/{asset['name']}: no SHA-256 digest or companion checksum")
                     continue
                 txt = _fetch_text(cand_sha[0]["browser_download_url"])
                 m = re.search(r"\b([0-9a-fA-F]{64})\b", txt)
                 if not m:
+                    print(f"  [release asset skipped] {repo}/{asset['name']}: companion checksum has no SHA-256 value")
                     continue
                 exp_sha = m.group(1).lower()
                 sha_src = cand_sha[0]["browser_download_url"]
@@ -269,6 +295,8 @@ def _gather_official_assets() -> List[dict]:
                 "exclude_exe": [x.lower() for x in v.get("exclude_exe", [])],
                 "prefer_exes": [x.lower() for x in v.get("prefer_exes", [])],
             })
+        if len(specs) == specs_before_repo:
+            print(f"  [release vendor skipped] {repo}: no matching checksum-verifiable Windows asset for tag {tag}")
     return specs
 
 
@@ -310,16 +338,116 @@ def _assign_vendor_splits(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def _assign_new_vendor_splits(df: pd.DataFrame, frozen_rows: pd.DataFrame) -> pd.DataFrame:
+    """Assign new vendors without changing existing split or fold assignments."""
+    rng = random.Random(SEED)
+    if not frozen_rows.empty:
+        assignment_counts = frozen_rows.groupby("vendor_group").agg(
+            split_count=("split", "nunique"),
+            fold_count=("cv_fold", "nunique"),
+        )
+        if (
+            (assignment_counts["split_count"] > 1).any()
+            or (assignment_counts["fold_count"] > 1).any()
+        ):
+            raise ValueError("Frozen vendor has conflicting split or fold assignments")
+    frozen_vendors = (
+        frozen_rows.groupby("vendor_group")
+        .agg(
+            split=("split", "first"),
+            cv_fold=("cv_fold", "first"),
+            primary_tc=("toolchain_tag", lambda values: values.value_counts().index[0]),
+        )
+        .reset_index()
+    )
+    assignments: Dict[str, Tuple[str, int]] = {}
+    old_primary: Dict[str, str] = {}
+    fold_counts = {fold: 0 for fold in range(5)}
+
+    if not frozen_vendors.empty:
+        for rec in frozen_vendors.itertuples(index=False):
+            vendor = str(rec.vendor_group)
+            split_name = str(rec.split)
+            fold = int(rec.cv_fold)
+            assignments[vendor] = (split_name, fold)
+            old_primary[vendor] = str(rec.primary_tc)
+            if split_name == "train" and fold in fold_counts:
+                fold_counts[fold] += 1
+
+    new_meta = (
+        df.groupby("vendor_group")
+        .agg(primary_tc=("toolchain_tag", lambda values: values.value_counts().index[0]))
+        .reset_index()
+    )
+    if set(new_meta["vendor_group"]) & set(assignments):
+        raise ValueError("New-vendor split input includes a vendor already in the frozen split")
+
+    new_train: List[str] = []
+    for tc, group in new_meta.groupby("primary_tc"):
+        vendors = sorted(str(vendor) for vendor in group["vendor_group"].tolist())
+        rng.shuffle(vendors)
+        old_same_tc = [vendor for vendor, old_tc in old_primary.items() if old_tc == str(tc)]
+        old_holdout = sum(assignments[vendor][0] == "holdout_v3_toolchain" for vendor in old_same_tc)
+        target_holdout = round((len(old_same_tc) + len(vendors)) / 2)
+        holdout_count = min(len(vendors), max(0, target_holdout - old_holdout))
+        for vendor in vendors[:holdout_count]:
+            assignments[vendor] = ("holdout_v3_toolchain", -1)
+        new_train.extend(vendors[holdout_count:])
+
+    rng.shuffle(new_train)
+    for vendor in new_train:
+        fold = min(fold_counts, key=fold_counts.get)
+        assignments[vendor] = ("train", fold)
+        fold_counts[fold] += 1
+
+    result = df.copy()
+    result["split"] = result["vendor_group"].map(lambda vendor: assignments[str(vendor)][0])
+    result["cv_fold"] = result["vendor_group"].map(lambda vendor: assignments[str(vendor)][1])
+    result["report_bucket"] = result["split"].map(
+        lambda split_name: "HOLDOUT_V3_TOOLCHAIN" if split_name == "holdout_v3_toolchain" else "V3_TOOLCHAIN_TRAIN"
+    )
+    return result
+
+
 def collect_and_freeze() -> int:
     DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
     OUT_CFG_DIR.mkdir(parents=True, exist_ok=True)
     m_dir = (WIN_ROOT / "data_v3/manifests") if (WIN_ROOT / "data_v3/manifests").exists() else (PROJECT_ROOT / "data_v3/manifests")
+    tc_manifest = m_dir / "v3_toolchain_collection_manifest.csv"
+    if tc_manifest.exists():
+        existing_df = pd.read_csv(tc_manifest)
+        existing_df = existing_df[existing_df["v3_cohort"] == "v3_expansion_2026"].copy()
+    else:
+        existing_df = pd.DataFrame()
+    split_path = m_dir / "protocol_splits_v3.csv"
+    split_df = pd.read_csv(split_path)
+    if not existing_df.empty:
+        frozen_split_rows = split_df[split_df["v3_cohort"] == "v3_expansion_2026"]
+        manifest_assignments = {
+            str(rec.sha256).lower(): (str(rec.vendor_group), str(rec.split), int(rec.cv_fold))
+            for rec in existing_df.itertuples(index=False)
+        }
+        split_assignments = {
+            str(rec.sha256).lower(): (str(rec.vendor_group), str(rec.split), int(rec.cv_fold))
+            for rec in frozen_split_rows.itertuples(index=False)
+        }
+        if (
+            len(manifest_assignments) != len(existing_df)
+            or len(split_assignments) != len(frozen_split_rows)
+            or manifest_assignments != split_assignments
+        ):
+            raise ValueError("Collection manifest and protocol split disagree; refusing to reassign frozen vendors")
+    existing_vendors = set(existing_df["vendor_group"].astype(str)) if not existing_df.empty else set()
+    known_shas = set(existing_df["sha256"].astype(str).str.lower()) if not existing_df.empty else set()
 
     sp2 = pd.read_csv(m_dir / "protocol_splits_v2.csv")
-    v2_shas = set(sp2["sha256"].astype(str).str.lower())
+    known_shas.update(sp2["sha256"].astype(str).str.lower())
 
     specs = _gather_official_assets()
-    print(f"Discovered {len(specs)} verified official download specs across {len(set(s['vendor'] for s in specs))} vendors.")
+    specs = [spec for spec in specs if spec["vendor"] not in existing_vendors]
+    print(f"Discovered {len(specs)} new verified official download specs across {len(set(s['vendor'] for s in specs))} new vendors.")
+    if not specs:
+        raise RuntimeError("No new verified official-release assets found; refusing to treat an empty collection as success.")
 
     candidates_by_vendor: Dict[str, List[dict]] = {}
     for sp in specs:
@@ -345,6 +473,14 @@ def collect_and_freeze() -> int:
         pref = sp.get("prefer_exes") or []
         if pref:
             exe_list = [p for p in exe_list if p.name.lower() in pref] or exe_list
+        exe_list = sorted(
+            exe_list,
+            key=lambda path: (
+                path.stat().st_size >= 5 * 1024 * 1024,
+                path.stat().st_size,
+                path.name.lower(),
+            ),
+        )
 
         excl = set(sp.get("exclude_exe") or [])
         bucket = candidates_by_vendor.setdefault(v, [])
@@ -356,7 +492,7 @@ def collect_and_freeze() -> int:
             if ep.name.lower() in excl:
                 continue
             sha = _sha256_file(ep)
-            if sha in v2_shas or sha in seen_vendor_shas:
+            if sha in known_shas or sha in seen_vendor_shas:
                 continue
             pe_info = StaticPEInspector.inspect_pe(str(ep))
             if not pe_info.get("is_pe"):
@@ -398,14 +534,15 @@ def collect_and_freeze() -> int:
                 "archive_sha256": sp["expected_sha256"],
                 "sha256_source": sp["sha_source"],
             })
+            known_shas.add(sha)
 
     rows = [item for v in sorted(candidates_by_vendor) for item in candidates_by_vendor[v]]
-    assert rows, "No valid non-MSVC PEs collected!"
+    if not rows:
+        raise RuntimeError("No new valid official-release PEs found; frozen manifests were not updated.")
     df = pd.DataFrame(rows)
-    df = _assign_vendor_splits(df)
+    df = _assign_new_vendor_splits(df, existing_df) if not existing_df.empty else _assign_vendor_splits(df)
 
     # Reuse already-recorded extraction outcomes (SUCCESS / TIMEOUT) so re-tagging stays fast
-    tc_manifest = m_dir / "v3_toolchain_collection_manifest.csv"
     prior_ext = {}
     if tc_manifest.exists():
         for prec in pd.read_csv(tc_manifest).to_dict(orient="records"):
@@ -445,8 +582,8 @@ def collect_and_freeze() -> int:
         if idx % 10 == 0 or idx == len(df):
             print(f"  [v3 Toolchain CFG] {idx}/{len(df)} extracted ({st})", flush=True)
 
-    full_df = pd.DataFrame(ext_records)
-    tc_manifest = m_dir / "v3_toolchain_collection_manifest.csv"
+    new_df = pd.DataFrame(ext_records)
+    full_df = pd.concat([existing_df, new_df], ignore_index=True) if not existing_df.empty else new_df
     full_df.to_csv(tc_manifest, index=False)
 
     # Merge into frozen protocol_splits_v3.csv BEFORE any v2 scoring!
@@ -526,8 +663,45 @@ def score_holdout_v2() -> int:
         by_vendor[vg] = {
             "total": len(grp),
             "predicted": len(pg),
+            "abstained": int(len(grp) - len(pg)),
             "fp_p05": int(pg["fp_p05"].sum()),
+            "fpr_p05": round(float(pg["fp_p05"].mean()), 4) if len(pg) else None,
+            "fp_malware_3way": int(pg["fp_malware_3way"].sum()),
+            "fp_nonbenign_3way": int(pg["fp_nonbenign_3way"].sum()),
             "verdicts": grp["verdict"].fillna(grp["abstention_code"]).value_counts().to_dict(),
+        }
+
+    vendor_ids = sorted(by_vendor)
+    rng = random.Random(SEED)
+    bootstrap_fprs = []
+    for _ in range(10_000):
+        sampled_vendors = rng.choices(vendor_ids, k=len(vendor_ids))
+        n_predicted = sum(by_vendor[vendor]["predicted"] for vendor in sampled_vendors)
+        if n_predicted:
+            n_fp = sum(by_vendor[vendor]["fp_p05"] for vendor in sampled_vendors)
+            bootstrap_fprs.append(n_fp / n_predicted)
+    bootstrap_fprs.sort()
+    if bootstrap_fprs:
+        ci_lo = bootstrap_fprs[int(0.025 * (len(bootstrap_fprs) - 1))]
+        ci_hi = bootstrap_fprs[int(0.975 * (len(bootstrap_fprs) - 1))]
+        vendor_clustered_ci = {
+            "method": "vendor-cluster bootstrap percentile interval",
+            "confidence_level": 0.95,
+            "requested_replicates": 10_000,
+            "valid_replicates": len(bootstrap_fprs),
+            "seed": SEED,
+            "lower": round(float(ci_lo), 4),
+            "upper": round(float(ci_hi), 4),
+        }
+    else:
+        vendor_clustered_ci = {
+            "method": "vendor-cluster bootstrap percentile interval",
+            "confidence_level": 0.95,
+            "requested_replicates": 10_000,
+            "valid_replicates": 0,
+            "seed": SEED,
+            "lower": None,
+            "upper": None,
         }
 
     summary = {
@@ -541,6 +715,7 @@ def score_holdout_v2() -> int:
         "fpr_p05": round(float(pred["fp_p05"].mean()), 4) if len(pred) else None,
         "fp_malware_3way": int(pred["fp_malware_3way"].sum()),
         "fp_nonbenign_3way": int(pred["fp_nonbenign_3way"].sum()),
+        "fpr_p05_vendor_clustered_95ci": vendor_clustered_ci,
         "verdicts_all": sdf["verdict"].fillna(sdf["abstention_code"]).value_counts().to_dict(),
         "by_toolchain_tag": by_tc,
         "by_vendor_group": by_vendor,
@@ -553,16 +728,74 @@ def score_holdout_v2() -> int:
     return 0
 
 
+def retry_timeouts_serial() -> int:
+    m_dir = (WIN_ROOT / "data_v3/manifests") if (WIN_ROOT / "data_v3/manifests").exists() else (PROJECT_ROOT / "data_v3/manifests")
+    manifest_path = m_dir / "v3_toolchain_collection_manifest.csv"
+    split_path = m_dir / "protocol_splits_v3.csv"
+    manifest = pd.read_csv(manifest_path)
+    split = pd.read_csv(split_path)
+    retry_rows = manifest.index[manifest["extraction_status"] == "TIMEOUT"].tolist()
+    if not retry_rows:
+        print("No TIMEOUT rows found; nothing to retry.")
+        return 0
+
+    OUT_CFG_DIR.mkdir(parents=True, exist_ok=True)
+    if "serial_retry" not in manifest:
+        manifest["serial_retry"] = False
+
+    print(f"Retrying {len(retry_rows)} TIMEOUT PEs serially (no concurrent workers).")
+    for attempt, idx in enumerate(retry_rows, start=1):
+        rec = manifest.loc[idx]
+        sha = str(rec["sha256"]).lower()
+        pe_path = Path(str(rec["staged_path"]))
+        if not pe_path.is_file():
+            raise FileNotFoundError(f"Retry input is missing for SHA-256 {sha}: {pe_path}")
+        if _sha256_file(pe_path) != sha:
+            raise ValueError(f"Retry input SHA-256 mismatch for {pe_path}")
+
+        timeout_s = int(rec["timeout_s"])
+        raw_cfg, elapsed_s, err_code, _ = run_angr_subprocess(
+            str(pe_path), timeout_s=timeout_s, memory_cap_mb=4096
+        )
+        shutil.rmtree(Path(f"{pe_path}_angr_rtdb"), ignore_errors=True)
+        if err_code or raw_cfg is None:
+            status, num_nodes, num_edges = err_code or "ANGR_CRASH", 0, 0
+        else:
+            reduced = compress_cfg(raw_cfg)
+            out_cfg = OUT_CFG_DIR / f"{sha}_cfg.json"
+            out_cfg.write_text(json.dumps(reduced), encoding="utf-8")
+            status = "SUCCESS"
+            num_nodes = len(reduced.get("nodes", []))
+            num_edges = len(reduced.get("edges", []))
+
+        manifest.loc[idx, ["extraction_status", "num_nodes", "num_edges", "elapsed_s", "serial_retry"]] = [
+            status, num_nodes, num_edges, elapsed_s, True
+        ]
+        split_mask = split["sha256"].astype(str).str.lower() == sha
+        if int(split_mask.sum()) != 1:
+            raise ValueError(f"Expected exactly one frozen split row for SHA-256 {sha}")
+        split.loc[split_mask, "extraction_status"] = status
+        manifest.to_csv(manifest_path, index=False)
+        split.to_csv(split_path, index=False)
+        print(f"  [{attempt}/{len(retry_rows)}] {sha[:12]} {status} ({elapsed_s:.1f}s)", flush=True)
+
+    print("Final retry outcomes:", manifest.loc[retry_rows, "extraction_status"].value_counts().to_dict())
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--collect-and-freeze", action="store_true")
     parser.add_argument("--score-holdout-v2", action="store_true")
+    parser.add_argument("--retry-timeouts-serial", action="store_true")
     args = parser.parse_args()
     if args.collect_and_freeze:
         return collect_and_freeze()
     if args.score_holdout_v2:
         return score_holdout_v2()
-    parser.error("Specify --collect-and-freeze or --score-holdout-v2")
+    if args.retry_timeouts_serial:
+        return retry_timeouts_serial()
+    parser.error("Specify --collect-and-freeze, --score-holdout-v2, or --retry-timeouts-serial")
     return 1
 
 
