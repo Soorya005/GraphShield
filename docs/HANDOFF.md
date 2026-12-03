@@ -8,13 +8,13 @@
 - Its venv has angr 9.2.213 and capstone 5.0.6.
 - The WSL project copy matched the script before discovering it preferred raw malware/manifests/logs under `/mnt/c`.
 - Patched paths to stay under WSL home, use run-scoped staging, report theZoo errors, and count only SHA-qualified retrievals toward 70%.
-- WSL ext4 raw-malware input folder and staging folder were absent at last check.
+- Retrieval cleanup left zero files under the WSL staging root; manifest and CFGs remain on ext4.
 - WSL copy passed `py_compile`; dry-run made zero network requests or downloads.
 - Dry-run plan: 900 targets (736 MalwareBazaar, 164 theZoo), 101 families, 0 existing ext4 CFG/raw samples.
 - Harmless ZipCrypto/AES256 tests passed and were removed; angr imports emit a nonfatal `unicornlib.so` warning.
-- Direct WSL run is active; latest progress 640/900 targets, serial retrieval/extraction may take hours.
-- Both launch probes stopped before retrieval, making no network requests and touching no malware.
-- CFG extraction is included in the active run; v3 split remains frozen with no malware rows added.
+- Direct WSL run completed all 900 targets.
+- Stop condition hit: 160/900 SHA-verified (17.8%); MB 0/736 (HTTP 403), theZoo 160/164; 153 CFG successes, 7 timeouts, 38 families with zero CFG successes.
+- Retrieval stopped; v3 split is unchanged, no malware rows were added, and v3 was not trained.
 - Pre-existing unrelated dirty worktree content remains untouched.
 - Malware retrieval must stop below 70% success or if any family has zero successful CFGs.
 - No payload is to be executed; keep SHA-256 records and CFGs, delete staged raw files.
