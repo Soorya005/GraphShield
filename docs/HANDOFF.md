@@ -1,20 +1,20 @@
 # GraphShield handoff — 2026-12-03
-- Initial orientation complete; `.github/copilot-instructions.md` and roadmap are absent, and the earlier pause is superseded by user go.
-- Matching root-level guidance is in `copilot-instructions..md` and `copilot-instructions.agent`.
-- `docs/RESULTS_DRAFT.md` and `data_v3/V3_DATA_AND_EXTRACTION_PLAN.md` were reviewed.
-- User explicitly authorized retrieval here; no v3 training is authorized.
-- `~/.abusech_key` exists with mode 600; its contents were not read or displayed.
-- WSL2 Ubuntu-22.04 is available; `/home/sungod/graphshield_v3` is on ext4.
-- Its venv has angr 9.2.213 and capstone 5.0.6.
-- The WSL project copy matched the script before discovering it preferred raw malware/manifests/logs under `/mnt/c`.
-- Patched paths to stay under WSL home, use run-scoped staging, report theZoo errors, and count only SHA-qualified retrievals toward 70%.
-- Retrieval cleanup left zero files under the WSL staging root; manifest and CFGs remain on ext4.
-- WSL copy passed `py_compile`; dry-run made zero network requests or downloads.
-- Dry-run plan: 900 targets (736 MalwareBazaar, 164 theZoo), 101 families, 0 existing ext4 CFG/raw samples.
-- Harmless ZipCrypto/AES256 tests passed and were removed; angr imports emit a nonfatal `unicornlib.so` warning.
-- Direct WSL run completed all 900 targets.
-- Stop condition hit: 160/900 SHA-verified (17.8%); MB 0/736 (HTTP 403), theZoo 160/164; 153 CFG successes, 7 timeouts, 38 families with zero CFG successes.
-- Retrieval stopped; v3 split is unchanged, no malware rows were added, and v3 was not trained.
-- Pre-existing unrelated dirty worktree content remains untouched.
-- Malware retrieval must stop below 70% success or if any family has zero successful CFGs.
-- No payload is to be executed; keep SHA-256 records and CFGs, delete staged raw files.
+- Current user authorizes safe diagnosis and non-malware work; v3 training remains forbidden.
+- Created `.github/copilot-instructions.md` as a byte-identical copy of root `copilot-instructions..md`.
+- Requested root `graphshield_execution_roadmap.md` is absent; the related roadmap is `data_v3/EXECUTION_ROADMAP.md`.
+- User said they are adding the missing roadmap; do not substitute or rename the related roadmap.
+- `~/.abusech_key` has mode 600, 241 bytes; leading whitespace=false, trailing whitespace/newline=true.
+- The prior retrieval launcher exported the key using `$(cat ...)`; Bash command substitution removed trailing LF.
+- The retrieval script also applies `.strip()` before using the key; no key contents were shown.
+- In the diagnostic process the normalized environment key length was 240, with no surrounding whitespace/newline.
+- Official API docs confirm POST `https://mb-api.abuse.ch/api/v1/`, `Auth-Key`, `get_info` field `hash`, and `get_file` field `sha256_hash`.
+- Retrieval code sends a custom `User-Agent: GraphShield-Research/1.0`.
+- Exactly one get_info and one get_file used the same documented hash; both returned HTTP 403 `{"query_status":"unknown_auth_key"}`.
+- Likely cause: key is not recognized/issued/active; no retries, alternate keys, proxies, or workarounds used.
+- Ask user to sign in at `https://auth.abuse.ch/`, obtain the active Auth-Key, replace the local file, and keep mode 600.
+- Item 1 claim audit is pending corrections in `data_v3/EXECUTION_ROADMAP.md` and acceptance docs.
+- Item 2 benign CFG size comparison and toolchain/timeouts table are pending recomputation.
+- Item 3 retry/expansion/re-score remains pending; one heavy CPU job at a time.
+- Item 5 small-n acceptance design and the source-era shortcut table are pending.
+- Malware retrieval halted at 17.8%; 153 Zoo CFGs retained on WSL ext4, no raw staged files remain.
+- Do not add split rows, train v3, delete data, run EMBER, or change `bundle.py` CFGFast settings.
