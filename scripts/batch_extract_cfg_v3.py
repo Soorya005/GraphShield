@@ -42,25 +42,11 @@ PROCESSED_CFGS = DATA_V3 / "processed" / "cfgs_pcc"
 MANIFESTS = DATA_V3 / "manifests"
 
 from src.cfg.reducer import compress_cfg
+from src.web.bundle import run_angr_subprocess
 
 
-def get_instruction_data(project, node):
-    instruction_mnemonics = []
-    instruction_count = 0
-    try:
-        block = project.factory.block(node.addr, size=node.size)
-        for instruction in block.capstone.insns:
-            instruction_count += 1
-            instruction_mnemonics.append(instruction.mnemonic)
-    except Exception:
-        pass
-    return {
-        "instruction_count": instruction_count,
-        "mnemonics": instruction_mnemonics,
-    }
-
-
-def extract_and_reduce_single(binary_path_str: str, output_path_str: str) -> dict:
+def extract_and_reduce_single(binary_path_str: str, output_path_str: str, timeout_s: int = 120) -> dict:
+    """Extract via bundle.run_angr_subprocess (single source of truth) and compress with PCC."""
     t0 = time.perf_counter()
     bin_path = Path(binary_path_str)
     out_path = Path(output_path_str)
@@ -68,70 +54,19 @@ def extract_and_reduce_single(binary_path_str: str, output_path_str: str) -> dic
     if out_path.exists():
         return {"status": "skipped", "sha256": bin_path.name}
 
-    import angr
-    import networkx as nx
+    angr_out = run_angr_subprocess(str(bin_path), timeout_sec=timeout_s)
+    if angr_out.get("error"):
+        err = str(angr_out["error"])
+        status = "timeout" if "timeout" in err.lower() else "error_load"
+        return {"status": status, "sha256": bin_path.name, "error": err, "elapsed_sec": time.perf_counter() - t0}
 
-    try:
-        project = angr.Project(str(bin_path), auto_load_libs=False)
-        cfg = project.analyses.CFGFast(normalize=True)
-    except Exception as e:
-        return {"status": "error_load", "sha256": bin_path.name, "error": str(e)}
-
-    nodes = []
-    for node in cfg.graph.nodes():
-        addr = node.addr
-        ins_data = get_instruction_data(project, node)
-
-        func_addr = None
-        func_name = None
-        try:
-            if node.function_address is not None:
-                func_addr = hex(node.function_address)
-                func_obj = project.kb.functions.get(node.function_address, None)
-                if func_obj is not None:
-                    func_name = func_obj.name
-        except Exception:
-            pass
-
-        try:
-            is_hooked = project.is_hooked(addr)
-        except Exception:
-            is_hooked = False
-
-        nodes.append({
-            "address": hex(addr),
-            "size": node.size,
-            "instruction_count": ins_data["instruction_count"],
-            "mnemonics": ins_data["mnemonics"],
-            "function_address": func_addr,
-            "function_name": func_name,
-            "is_hooked": is_hooked,
-        })
-
-    edges = []
-    for src, tgt, data in cfg.graph.edges(data=True):
-        jumpkind = data.get("jumpkind", "Ijk_Boring")
-        edges.append({
-            "source": hex(src.addr),
-            "target": hex(tgt.addr),
-            "jumpkind": jumpkind,
-        })
-
-    entry_point = hex(project.entry) if project.entry is not None else None
-
-    raw_cfg_dict = {
-        "entry_point": entry_point,
-        "nodes": nodes,
-        "edges": edges,
-        "num_nodes": len(nodes),
-        "num_edges": len(edges),
-    }
+    raw_cfg_dict = angr_out.get("cfg") or {}
+    nodes = raw_cfg_dict.get("nodes", [])
 
     # Apply Protected Chain Compression (PCC)
     try:
         reduced_cfg = compress_cfg(raw_cfg_dict)
     except Exception as e:
-        # Fallback to unreduced if compression fails
         reduced_cfg = raw_cfg_dict
         reduced_cfg["reduction_error"] = str(e)
 
