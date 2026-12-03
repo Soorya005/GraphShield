@@ -24,12 +24,12 @@
             </div>
         </header>
 
-        <!-- Mandatory LOFO Generalization Callout Banner -->
+        <!-- Mandatory Deployment & Confound Notice Banner -->
         <section class="banner-notice" id="lofoNotice">
             <div class="notice-icon">⚠️</div>
             <div class="notice-body">
-                <strong>Empirical Generalization Notice:</strong>
-                Leave-One-Family-Out (LOFO) evaluation indicates that while GraphShield achieves &gt;99.5% accuracy on known families, detection recall on unseen, structurally novel zero-day malware families drops significantly (56%–70% on Locker/Winwebsec; 0.6% on Mediyes for tabular shortcuts). Predictions on unclassified zero-day strains must be cross-verified with token and API behavioral signatures.
+                <strong>Experimental v2 Baseline Notice:</strong>
+                The <code>v2</code> model's <code>MALWARE</code> verdicts are <strong>experimental</strong> pending <code>v3</code> retraining on a single uniform CFG extraction setting (<code>v2</code> training mixed <code>CFGFast</code> parameter regimes across benign vs. malware batches). Predictions must be cross-verified independently, and non-MSVC/unseen-family binaries route to <code>REVIEW</code>.
             </div>
         </section>
 

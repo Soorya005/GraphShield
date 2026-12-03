@@ -1,0 +1,75 @@
+# GraphShield Empirical Results Draft (`v2` Confound Audit & `v3` Baseline)
+
+**Updated:** 2026-12-03 · **Scope:** Native, unpacked x86/x64 Windows PE executables (EXEs only in deployment; `.dll`, `.NET`, installers, frozen scripts, and packed binaries abstain before `angr`).
+
+> [!WARNING]
+> **`v2` Deployment & Interpretation Warning:**
+> The `v2` production model (`best_production_graphshield_v3.pt`) is a **diagnostic baseline that demonstrates an extraction-setting confound, not a deployable detector**. Its `MALWARE` verdicts are **experimental** pending `v3` retraining under a single uniform `CFGFast` extraction pipeline. **`v3` retraining must not start from the `v2` cache (`stage2_cache_v2/`).**
+
+---
+
+## 1. Root Confound Discovery: Mixed `CFGFast` Regimes in `v2` Cache
+
+Forensic auditing of all `4,124` graphs in `stage2_cache_v2` revealed three distinct `CFGFast` parameter regimes (`angr==9.2.213`, `capstone==5.0.6`) that correlate almost completely with class label:
+
+| Cache Batch (`CFGFast` parameters) | Total | Benign (`x64 / x86`) | Malware (`x64 / x86`) | Splits (`ho_v2 / ho_x64 / sealed_b / sealed_m / test / train / val`) |
+|---|---|---|---|---|
+| `2026-10-30_31` (`normalize=True, data_references=False`) | **`3,069`** | `2,764` (`2,323` / `441`) | `305` (`131` / `174`) | `37 / 1,436 / 82 / 15 / 261 / 928 / 310` |
+| `2026-10-31_night` (`normalize=False, resolve_indirect_jumps=False`) | **`595`** | **`0`** | **`595`** (`64` / `531`) | `0 / 0 / 0 / 30 / 128 / 351 / 86` |
+| `2026-11-28` (`normalize=True, data_references=True`) | **`459`** | **`459`** (`111` / `348`) | **`0`** | `7 / 0 / 0 / 0 / 92 / 277 / 83` |
+| `unknown` (`2026-11-27 17`, `d198bb10ac0c`) | **`1`** | `1` (`0` / `1`) | `0` | `0 / 0 / 1 / 0 / 0 / 0 / 0` |
+| **Total** | **`4,124`** | **`3,224`** | **`900`** | **`44 / 1,436 / 83 / 45 / 481 / 1,556 / 479`** |
+
+- **`100%` (`595 / 595`)** of `normalize=False, resolve_indirect_jumps=False` graphs are **malware** (`66.1%` of all `900` cached malware, including `30/45` `sealed_malware`), while **`100%` (`459 / 459`)** of `data_references=True` graphs are **benign**.
+- In the `30`-binary stratified parity check ([parity_sample_30_v2.csv](file:///c:/Users/SOORYA/projects/major%20project/malware/outputs_v2/parity_sample_30_v2.csv)), `10/10` `2026-11-28` graphs matched live `bundle.py` (`norm=T, dr=T`) within `|Δdz| <= 2.38e-06`, whereas `0/5` `2026-10-31_night` malware matched live `bundle.py` (`|Δdz| = 2.18` to `7.55`).
+
+---
+
+## 2. Mirror Counterfactual & Surviving-Malware Direct Test
+
+### 2.1 Benign Mirror Counterfactual (`n = 100` OOF `x86` Benign, `split='test'`, Fold 0)
+Each file was extracted twice under `angr 9.2.213` — **(a)** `CFGFast(normalize=True, data_references=True)` vs **(b)** `CFGFast(normalize=False, resolve_indirect_jumps=False)` — and scored with `best_production_graphshield_v3.pt` ([mirror_counterfactual_x86_100_v2.csv](file:///c:/Users/SOORYA/projects/major%20project/malware/outputs_v2/mirror_counterfactual_x86_100_v2.csv)):
+- **Completion:** `98 / 100` succeeded in both arms (`norm=T,dr=T`: `98 OK, 2 TIMEOUT`; `norm=F,rij=F`: `99 OK, 1 TIMEOUT`; `0` crashes).
+- **Paired logit shift (`norm=F,rij=F` minus `norm=T,dr=T`):** **`98 / 98` (`100%`) shifted upward**, mean **`+8.9023`**, median **`+9.1164`**, range `[+3.6904, +13.7651]`.
+- **Verdict flips (`92 / 98` 3-way flips; `86 / 98` `@p>=0.5`):** `norm=T,dr=T` yielded `96 BENIGN, 2 REVIEW, 0 MALWARE`; `norm=F,rij=F` yielded **`76 MALWARE, 16 REVIEW, 6 BENIGN`** (`74 BENIGN → MALWARE`, `16 BENIGN → REVIEW`, `2 REVIEW → MALWARE`).
+- **Consistency across original cache batches:** `norm=T,dr=F` (`n=47` OK) mean `+8.9370`, median `+9.0887` (`47/47` up); `norm=T,dr=T` (`n=51` OK) mean `+8.8703`, median `+9.1203` (`51/51` up).
+- **Size changes & correlation:** `delta_nodes` mean `+146.1`, median `-37.5` (`r = -0.3612, p = 0.0003`; `rel_delta_nodes`: `r = -0.4081`); `delta_edges` mean `-1,165.9`, median `-694.5` (raw `r = -0.0860, p = 0.40`; **`rel_delta_edges` `r = -0.6707, rho = -0.6213`**).
+
+### 2.2 Direct Live (`norm=T, dr=T`) vs Cached Test on All Surviving Raw Malware (`n = 22`)
+- On the **`n = 16`** completed `norm=F, rij=F` samples (mostly legacy families: `Sality`, `PlugX`, `Elkern.B`, `Klez.E`, `MyDoom.A`, `Nimda.A`, `Somoto`, `Fareit`, `FamousSparrow`, `2 x Emotet`, `1 x TrickBot`, `1 x Wiper.SAPP.IC`), **`16 / 16` shifted strictly downward (`-1.51` to `-11.39` logits)**, causing **`7 / 16` verdict flips** (`4 MALWARE → BENIGN`, `3 MALWARE → REVIEW`).
+- All `4 / 4` completed `norm=T, dr=F` samples (`AsyncRAT`, `3 x CobaltStrike`) showed `0.000` shift (`0` flips); `2` errored (`1 TIMEOUT` `AndroRat`, `1` Defender `/mnt/c` lock on `FancyBear`).
+
+### 2.3 Required Interpretation & Scope Consequence
+- **Output depends strongly on the extraction setting** (`98/98` benign up, median `+9.1` logits; `74 BENIGN → MALWARE`; malware `16/16` down). Together with the training-time confound (`100%` of `norm=F` graphs were malware), this is most consistent with a **learned extraction-setting signature**; the paired counterfactual cannot rule out plain out-of-distribution (OOD) CFG input.
+- **Edge-loss correlation:** Shift correlates with relative edge loss (`r ~ -0.67`): possible link to graph sparsity / the earlier size shortcut (**correlation only**).
+- **Consequence:** **`v2` `x86` CV AUC and all malware recall figures except `CobaltStrike` zero-shot are provisional/unusable; live malware recall on the deployed `normalize=True` path is likely much lower than CV suggests.** *(Note: the `16`-sample live shift is `n = 16`, mostly legacy families.)*
+
+---
+
+## 3. Protocol `v2` CV, Matched-Batch, & EXE-Only FPR Breakdown *(Provisional)*
+
+*(Legacy LOFO — `Zeroaccess`, `Locker`, `Zbot`, `Mediyes`, `Winwebsec` — is dropped from the thesis and never mixed with `v2` tables.)*
+
+- **Full OOF `v2` (`n = 2,516`, mixed batches — provisional):** `overall` AUC `0.9442` (`TPR@0.5 = 77.66%`, `FPR = 4.52%`); `x86` AUC `0.9732` (`TPR = 82.12%`, `FPR = 1.97%`); `x64 all` AUC `0.8691` (`TPR = 62.56%`, `FPR = 6.43%`); **`x64 non-CS` AUC `0.9422`** (`TPR = 75.00%`, `FPR = 6.43%`); **`CobaltStrike` Fold 2 zero-shot AUC `0.9365`** *(least batch-affected result: `123/123` `CobaltStrike` and `841/949` CV `x64` benign share `norm=T, dr=F`)*.
+- **Matched single-batch OOF (`norm=T, dr=F` only, `n = 1,499`):** `overall` AUC `0.8648` (`TPR = 40.69%`), `x86` AUC `0.9019` (`TPR = 37.11%`), `x64 non-CS` AUC `0.8511` (`TPR = 12.50%`, `3/24`). **Caveat:** matched-batch AUC is a harder, family-confounded subset (`BuerLoader`, `Conti`, `AsyncRAT`, `Babuk`, `CobaltStrike`), **not** the true model performance.
+- **`x64` EXE-only vs all files & Microsoft-OS vs third-party FPR:**
+  - `holdout_x64_benign_fpr`: all `1.18%` (`17/1,436`, incl. `1,086` `.dll`s and `159` `<=5`-node DLL stubs); **EXE-only `1.14%` (`4/350`)** — **Microsoft-OS-only (`0` third-party `x64` files)**.
+  - `CV x64` EXE-only (`n = 793`, `598` benign EXEs): AUC `0.8482` (`non-CS 0.9281`), benign FPR **`9.53%` (`57/598`)** — driven by `Program Files` (`48/160 = 30.00%`, **`35/57` from `suite:msys2_git_cygwin`**, treated as one cluster) and `third_party_program_files_x64` (`4/50 = 8.00%`), whereas Windows OS EXEs in CV are `5/381 = 1.31%`.
+  - Report third-party benign FPR from `holdout_v2_third_party` (`34.62%` [9/26] `x64`, `16.67%` [3/18] `x86`, disclosing small `n=44`) and CV by source with vendor-clustered CIs.
+
+---
+
+## 4. Component, Explainability, & Robustness Audits *(v2 Baseline)*
+
+- **Phase 1 Feature Ablation *(Provisional, batch-confounded)*:** On `CobaltStrike` Fold 2 zero-shot, removing tokens (`struct12`, `-0.1499`, CI `[-0.239, -0.082]`) and shuffling CFG edges (`shuffled_edges`, `-0.0994`, CI `[-0.166, -0.048]`) both degrade AUC significantly. On `MSYS2` (`n=36`), `struct12` centers raw logit diffs near `0` (`mean +0.009`, `18/36` FP) vs `svd32` (`+4.707`, `35/36` FP).
+- **Phase 2 Seed Variance *(Provisional, `seeds 43,44,45`)*:** Fold 2 `full_v2` `x86` `0.9974±0.0019`, `x64 non-CS` `0.9372±0.0307`, `CS` `0.9149±0.0234`; `MSYS2` FPs `35/36` across all 3 seeds (`struct12` Fold 3 `[35, 19, 35]`).
+- **Top-4 Non-Legacy `x86` LOFO *(Provisional, batch-confounded)*:** Ranking metrics against MSVC-only negatives with oracle thresholds: `GuLoader` AUC `1.000`, `Emotet` `1.000` (both `100%` `norm=F, rij=F`), `BuerLoader` `0.998`, `Conti` `0.960` (`TPR@0.5 = 29.5%`, both `norm=T, dr=F`).
+- **PCC Ablation (`2,516` corpus + `337` paired graphs):** Pooled node reduction `8.19%`; median latency `21.98 → 17.46 ms` (`p90 169.6 → 127.8 ms`). **Not lossless:** `8.01%` (`27/337`) prediction disagreement; non-train (`n=266`) accuracy `74.81% → 70.30%`, AUC `0.8601 → 0.8589`.
+- **GNNExplainer Faithfulness (`n = 45`) & MinGW Audit (`n = 45`):** Faithfulness is **modest/inconclusive** (`k=10` `ΔProb +0.0289`, only `k=10` prob CI excludes `0` across multiple comparisons; `1`-graph `14608aeec352` MinGW CRT `8/10` finding is an anecdote). Across `36` `MSYS2` benign graphs, top-10 CRT fraction was `0.28%` vs `54.44%` across `9` other-MinGW graphs.
+- **UPX Benign Packing Test (`100` held-out benign PEs: `87` `holdout_x64_benign_fpr`, `13` `holdout_v2_third_party`; zero tuning on them):**
+  - Stock UPX, section-name based: `96 / 100` packed (`4` `CantPackException`), **`96 / 96` (`100%`) static `PACKED` abstain** (`94` `upx1`, `2` `upx2`). Renaming `UPX0/1/2` to `.text/.rdata/.data` (`n=10`) still triggered **`10 / 10` (`100%`) `PACKED`** via `high_entropy_exec` (`7.24–7.90`).
+  - `96 / 96` unpacked cleanly (`0 / 96` SHA-256 byte-exact); earlier `upx -d` vs pre-UPX original control showed `92 / 95` exact `0.0000` logit parity (`median Δlogit = 0.0000`, `95/95` binary verdict match), while an observed `+0.45` pipeline shift traced to a missing `proj.is_hooked(n.addr)` flag in `bundle.py` (fixed in `ddc248c`, pending Item 1 re-run verification).
+  - Disclosed heuristic updates: `PACKED` (`.rsrc` exclusion after `putty.exe` `.rsrc=7.833`) and `INSTALLER` (`NSIS` signature adjustment) were adjusted after observing failures.
+- **Coverage Audits & Phase 6 Gate:**
+  - `54` raw Go/MinGW malware under `angr`: **`33/54` (`61.1%`) `TIMEOUT`** (coverage finding; timeouts kept fixed at `60s/120s`).
+  - Non-cache `82` malware rows in the earlier `100`-malware audit (`15` predicted: `10` `MALWARE`, `1` `REVIEW`, `4` `BENIGN`) stay **provisional**; benign/malware coverage audits and UPX-unpacked re-runs are deferred until `v3` exists.

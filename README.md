@@ -8,6 +8,8 @@
 
 GraphShield is an end-to-end static binary malware classification and selective abstention system. It extracts Control-Flow Graphs (CFGs) from Windows Portable Executables (PE), reduces graph complexity via Pseudo-Complete Component (PCC) graph reduction, and classifies binaries using a GraphSAGE neural network with formal out-of-distribution (OOD) abstention mechanisms.
 
+> **Deployment Notice (`v2` Experimental Status):** The current `v2` model's `MALWARE` verdicts are **experimental** pending `v3` retraining under a single uniform `CFGFast` extraction setting (`v2` cached training graphs mixed `CFGFast` parameter regimes across benign and malware batches). Treat `v2` as a diagnostic baseline demonstrating the confound, not a deployable detector.
+
 ---
 
 ## Key Highlights & Scientific Audits
