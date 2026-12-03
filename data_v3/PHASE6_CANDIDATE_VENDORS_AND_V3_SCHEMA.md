@@ -1,7 +1,7 @@
 # Phase 6 (`MV-v3`): Candidate Vendor List & `protocol_splits_v3.csv` Draft Schema
 
-**Prepared:** 2026-12-03 · **Mode:** Zero downloads yet (candidate registry + schema only)  
-**Plan Scope:** Benign-only toolchain expansion (**`MV-v3`**); `Criterion 2 = Inconclusive (n=9 < 30)` due to `33/54` Go/MinGW timeouts and small raw malware overlap.  
+**Prepared:** 2026-12-03 · **Mode:** Candidate registry + schema draft; initial 33-file benign expansion has since been collected.
+**Plan Scope:** Benign-only toolchain expansion (**`MV-v3`**). The old `n=9` usable non-overlap from the initial 54-file Go/MinGW gate is historical, not the current Criterion 2 denominator. The later theZoo cohort has only 2 successful GCC/MinGW CFGs and no Go-tagged successes; recompute eligible current n by SHA, toolchain, and split before drawing conclusions.
 **Rules:** Official releases only, SHA-256 verified, installers extracted inside WSL2 and never executed, zero packed files or raw installer stubs, max `<= 4` PEs per vendor/bundle. Split 50/50 by `vendor_group` (using fixed `SEED=42`): half to `v3` training/CV, half to fresh single-use `holdout_v3_toolchain`.
 
 ---
@@ -99,7 +99,7 @@ sha256,label,family,source,architecture,file_size,is_packed_guess,label_confiden
 | `vendor_group` | Normalized vendor/suite cluster key (`vendor:<slug>`, `suite:<slug>`, `mal:<family>`); **vendor-disjoint** across `train/val/test` and `holdout_v3_toolchain` |
 | `report_bucket` | `OS`, `MS_3P`, `MSYS2`, `NON_MS_3P`, `V3_TOOLCHAIN_TRAIN`, `HOLDOUT_V3_TOOLCHAIN`, `MALWARE`, `GO_MINGW_EVAL` |
 | `toolchain_tag` | `msvc_rich`, `gcc_mingw`, `msys2_dll`, `rust_gnu`, `rust_msvc`, `delphi_fpc`, `qt_cpp`, `go_buildinfo`, `non_rich_other` |
-| `split` | `train`, `val`, `test`, `holdout_v3_toolchain`, `eval_go_mingw_n9`, `holdout_x64_benign_fpr` *(locked)*, `holdout_v2_third_party` *(locked)*, `sealed_benign` *(locked)*, `sealed_malware` *(locked)* |
+| `split` | `train`, `val`, `test`, `holdout_v3_toolchain`, `eval_go_mingw` *(proposed eval-only cohort; eligibility and n must be recomputed)*, `holdout_x64_benign_fpr` *(locked)*, `holdout_v2_third_party` *(locked)*, `sealed_benign` *(locked)*, `sealed_malware` *(locked)* |
 | `cv_fold` | `0..4` for `train/val/test`; `-1` for all holdouts/sealed/eval-only |
 | `v3_cohort` | `v2_base` or `v3_expansion_2026` |
 

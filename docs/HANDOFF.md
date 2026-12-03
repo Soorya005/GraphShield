@@ -10,11 +10,11 @@
 - Base benign timeout tags: MSVC 49, non-rich/other 15, GCC/MinGW 1, Go 1; architectures are 39 x64 / 27 x86.
 - Initial non-MSVC benign expansion remains 33 files / 19 vendors / 17 CFG successes; serially retrying its 16 timeouts recovered `0` (11 x64 / 5 x86).
 - All 16 retry outcomes remain `TIMEOUT`: `rust_msvc=6`, `rust_gnu=4`, `delphi_fpc=3`, `go_buildinfo=2`, `gcc_mingw=1`; original 33 SHA/vendor/split/fold assignments were verified unchanged.
-- Collector now adds only new vendors, globally deduplicates SHAs, rejects conflicting frozen assignments, and fails explicitly on empty/unverified collections; no new candidate releases have been downloaded.
+- Collector adds only new vendors, prioritizes sub-5 MB PEs, globally deduplicates SHAs, rejects conflicting frozen assignments, and fails on empty/unverified collections; no new releases downloaded yet.
 - GitHub API preflight returned HTTP 200 but `core_remaining=0`, reset at `2026-12-03 18:24:53 UTC`; wait for reset and recheck before collection.
 - Expansion target is still 40+ vendors; commit new vendor split assignments before v2 scoring, then report coverage, vendor n, FPR, and vendor-clustered CI.
 - Prior v2 holdout result is descriptive only: 10/19 predicted, 4/10 strict malware verdicts, 6/10 non-BENIGN, 9 timeouts; post-expansion re-score is pending.
 - Fallback design combines 153 theZoo CFGs and 305 cached `normalize=True, data_references=False` malware graphs only with SHA deduplication and per-SHA extraction-regime disclosure.
 - Fallback remains limited by 13 cached-graph families, x64 non-CS `n=24`, source/era confounding, and only 2 theZoo GCC/MinGW successes; Criterion 2 needs at least 30 eligible Go/MinGW examples.
-- `docs/RESULTS_DRAFT.md`, `data_v3/EXECUTION_ROADMAP.md`, and `data_v3/V3_DATA_AND_EXTRACTION_PLAN.md` record corrected claims, retry outcomes, source/era caveats, and descriptive acceptance limits.
+- `docs/RESULTS_DRAFT.md` and the three `data_v3` plans record corrected claims, retry outcomes, historical `n=9` labeling, source/era caveats, and descriptive acceptance limits.
 - No v3 training, malware split additions, further MalwareBazaar calls, data deletion, EMBER run, angr upgrade, or `bundle.py` CFGFast changes; preserve unrelated dirty files and keep heavy extraction serial in WSL2 ext4.
