@@ -54,13 +54,11 @@ def extract_and_reduce_single(binary_path_str: str, output_path_str: str, timeou
     if out_path.exists():
         return {"status": "skipped", "sha256": bin_path.name}
 
-    angr_out = run_angr_subprocess(str(bin_path), timeout_sec=timeout_s)
-    if angr_out.get("error"):
-        err = str(angr_out["error"])
-        status = "timeout" if "timeout" in err.lower() else "error_load"
-        return {"status": status, "sha256": bin_path.name, "error": err, "elapsed_sec": time.perf_counter() - t0}
+    raw_cfg_dict, angr_s, err_code, err_reason = run_angr_subprocess(str(bin_path), timeout_s=timeout_s)
+    if err_code or raw_cfg_dict is None:
+        status = "timeout" if err_code == "TIMEOUT" else "error_load"
+        return {"status": status, "sha256": bin_path.name, "error": err_reason or err_code, "elapsed_sec": angr_s}
 
-    raw_cfg_dict = angr_out.get("cfg") or {}
     nodes = raw_cfg_dict.get("nodes", [])
 
     # Apply Protected Chain Compression (PCC)

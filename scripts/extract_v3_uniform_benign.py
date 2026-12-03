@@ -17,11 +17,12 @@ Logs per-SHA extraction parameters and StaticPEInspector toolchain tags.
 from __future__ import annotations
 
 import argparse
-import hashlib
+import concurrent.futures
 import json
 from pathlib import Path
 import shutil
 import sys
+import threading
 import time
 from typing import Dict
 
@@ -58,6 +59,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--memory-cap-mb", type=int, default=2560)
     args = parser.parse_args()
 
     t0 = time.perf_counter()
@@ -84,11 +87,17 @@ def main():
         | _ok_shas(m_dir / "benign_v2_extraction_outcomes.csv")
     )
 
-    # Resume existing uniform log
     done_map: Dict[str, dict] = {}
     if log_csv.exists():
         for rec in pd.read_csv(log_csv).to_dict(orient="records"):
             done_map[str(rec["sha256"]).lower()] = rec
+
+    tc_by_sha: Dict[str, dict] = {}
+    if tc_csv.exists():
+        tc_df = pd.read_csv(tc_csv)
+        if len(tc_df) >= len(ben):
+            for rec in tc_df.to_dict(orient="records"):
+                tc_by_sha[str(rec["sha256"]).lower()] = rec
 
     tc_rows = []
     todo = []
@@ -97,32 +106,59 @@ def main():
         raw_p = raw_map.get(sha)
         if not raw_p or not Path(raw_p).exists():
             continue
-        pe = StaticPEInspector.inspect_pe(raw_p)
-        tc = pe.get("toolchain") or {}
-        tc_rows.append({
-            "sha256": sha,
-            "split_v2": r.split,
-            "architecture": pe.get("arch_key") or r.architecture,
-            "is_dll": bool(pe.get("is_dll", False)),
-            "is_dotnet": bool(pe.get("is_dotnet", False)),
-            "is_packed": bool(pe.get("is_packed", False)),
-            "is_installer": bool(pe.get("is_installer", False)),
-            "is_frozen_script": bool(pe.get("is_frozen_script", False)),
-            "raw_size_mb": pe.get("raw_size_mb"),
-            "has_rich_header": tc.get("has_rich_header"),
-            "linker_ver": tc.get("linker_ver"),
-            "toolchain_tag": tc.get("toolchain_tag"),
-        })
-        if pe.get("is_dll"):
+        if sha in tc_by_sha:
+            tc_rec = tc_by_sha[sha]
+            is_dll = bool(tc_rec.get("is_dll", False))
+            arch = str(tc_rec.get("architecture") or r.architecture)
+        else:
+            pe = StaticPEInspector.inspect_pe(raw_p)
+            tc = pe.get("toolchain") or {}
+            is_dll = bool(pe.get("is_dll", False))
+            arch = pe.get("arch_key") or r.architecture
+            tc_rows.append({
+                "sha256": sha,
+                "split_v2": r.split,
+                "architecture": arch,
+                "is_dll": is_dll,
+                "is_dotnet": bool(pe.get("is_dotnet", False)),
+                "is_packed": bool(pe.get("is_packed", False)),
+                "is_installer": bool(pe.get("is_installer", False)),
+                "is_frozen_script": bool(pe.get("is_frozen_script", False)),
+                "raw_size_mb": pe.get("raw_size_mb"),
+                "has_rich_header": tc.get("has_rich_header"),
+                "linker_ver": tc.get("linker_ver"),
+                "toolchain_tag": tc.get("toolchain_tag"),
+            })
+        if is_dll:
             continue
-        if sha in done_map and (out_cfg_dir / f"{sha}_cfg.json").exists():
+        out_p = out_cfg_dir / f"{sha}_cfg.json"
+        if sha in done_map and out_p.exists():
             continue
-        todo.append((sha, raw_p, pe.get("arch_key") or r.architecture, sha in already_drT))
+        if out_p.exists() and sha not in done_map:
+            try:
+                d = json.loads(out_p.read_text(encoding="utf-8"))
+                timeout_s = 60 if arch == "x86" else 120
+                batch_id = "2026-11-28_reused_normT_drT" if sha in already_drT else "v3_uniform_benign_2026-12-03"
+                done_map[sha] = {
+                    "sha256": sha, "batch_id": batch_id, **EXTRACTION_SETTINGS,
+                    "timeout_s": timeout_s,
+                    "status": "REUSED_NORM_T_DR_T" if sha in already_drT else "SUCCESS",
+                    "num_nodes": len(d.get("nodes", [])), "num_edges": len(d.get("edges", [])),
+                    "elapsed_s": 0.0,
+                }
+                continue
+            except Exception:
+                out_p.unlink(missing_ok=True)
+        todo.append((sha, raw_p, arch, sha in already_drT))
 
-    pd.DataFrame(tc_rows).to_csv(tc_csv, index=False)
-    print(f"Saved toolchain tags for {len(tc_rows)} benign PEs -> {tc_csv.name}", flush=True)
+    if tc_rows:
+        pd.DataFrame(tc_rows).to_csv(tc_csv, index=False)
+        print(f"Saved toolchain tags for {len(tc_rows)} benign PEs -> {tc_csv.name}", flush=True)
+    else:
+        print(f"Reused cached toolchain tags ({len(tc_by_sha)} rows) from {tc_csv.name}", flush=True)
+
     n_reuse = sum(1 for x in todo if x[3])
-    print(f"Pending benign EXEs: total={len(todo)} (reuse_2026-11-28={n_reuse}, extract_live={len(todo)-n_reuse})", flush=True)
+    print(f"Pending benign EXEs: total={len(todo)} (already_done={len(done_map)}, reuse_2026-11-28={n_reuse}, extract_live={len(todo)-n_reuse})", flush=True)
 
     if args.dry_run:
         return
@@ -131,53 +167,76 @@ def main():
         todo = todo[: args.limit]
 
     new_rows = list(done_map.values())
-    for i, (sha, raw_p, arch, is_reuse) in enumerate(todo, 1):
+    live_todo = []
+    for sha, raw_p, arch, is_reuse in todo:
         out_p = out_cfg_dir / f"{sha}_cfg.json"
         timeout_s = 60 if arch == "x86" else 120
-        batch_id = "2026-11-28_reused_normT_drT" if is_reuse else "v3_uniform_benign_2026-12-03"
-
         if is_reuse:
             src_cfg = data_root / f"data_v3/processed/cfgs_pcc/{sha}_cfg.json"
             if src_cfg.exists():
                 shutil.copy2(src_cfg, out_p)
                 d = json.loads(src_cfg.read_text(encoding="utf-8"))
                 new_rows.append({
-                    "sha256": sha, "batch_id": batch_id, **EXTRACTION_SETTINGS,
+                    "sha256": sha, "batch_id": "2026-11-28_reused_normT_drT", **EXTRACTION_SETTINGS,
                     "timeout_s": timeout_s, "status": "REUSED_NORM_T_DR_T",
                     "num_nodes": len(d.get("nodes", [])), "num_edges": len(d.get("edges", [])),
                     "elapsed_s": 0.0,
                 })
                 continue
+        live_todo.append((sha, raw_p, arch, timeout_s))
 
-        # Copy to WSL /tmp so 9p I/O never slows angr
+    if new_rows:
+        pd.DataFrame(new_rows).drop_duplicates(subset=["sha256"], keep="last").to_csv(log_csv, index=False)
+        print(f"Checkpointed {len(new_rows)} rows (including reused CFGs); {len(live_todo)} live extractions remaining (workers={args.workers})", flush=True)
+
+    if not live_todo:
+        return
+
+    rows_lock = threading.Lock()
+    t_live = time.perf_counter()
+
+    def _extract_one(item):
+        sha, raw_p, arch, timeout_s = item
+        out_p = out_cfg_dir / f"{sha}_cfg.json"
         with Path(raw_p).open("rb") as fh:
             raw_bytes = fh.read()
         tmp_bin = Path("/tmp") / f"v3_ext_{sha}.exe"
         tmp_bin.write_bytes(raw_bytes)
         try:
-            raw_cfg, angr_s, err_code, err_reason = run_angr_subprocess(str(tmp_bin), timeout_s=timeout_s, memory_cap_mb=4096)
+            raw_cfg, angr_s, err_code, _ = run_angr_subprocess(
+                str(tmp_bin), timeout_s=timeout_s, memory_cap_mb=args.memory_cap_mb
+            )
         finally:
             tmp_bin.unlink(missing_ok=True)
+            shutil.rmtree(Path(f"{tmp_bin}_angr_rtdb"), ignore_errors=True)
 
         if err_code or raw_cfg is None:
-            new_rows.append({
-                "sha256": sha, "batch_id": batch_id, **EXTRACTION_SETTINGS,
+            return {
+                "sha256": sha, "batch_id": "v3_uniform_benign_2026-12-03", **EXTRACTION_SETTINGS,
                 "timeout_s": timeout_s, "status": err_code or "ANGR_CRASH",
                 "num_nodes": 0, "num_edges": 0, "elapsed_s": angr_s,
-            })
-        else:
-            red_cfg = compress_cfg(raw_cfg)
-            out_p.write_text(json.dumps(red_cfg), encoding="utf-8")
-            new_rows.append({
-                "sha256": sha, "batch_id": batch_id, **EXTRACTION_SETTINGS,
-                "timeout_s": timeout_s, "status": "SUCCESS",
-                "num_nodes": len(red_cfg.get("nodes", [])), "num_edges": len(red_cfg.get("edges", [])),
-                "elapsed_s": angr_s,
-            })
+            }
+        red_cfg = compress_cfg(raw_cfg)
+        out_p.write_text(json.dumps(red_cfg), encoding="utf-8")
+        return {
+            "sha256": sha, "batch_id": "v3_uniform_benign_2026-12-03", **EXTRACTION_SETTINGS,
+            "timeout_s": timeout_s, "status": "SUCCESS",
+            "num_nodes": len(red_cfg.get("nodes", [])), "num_edges": len(red_cfg.get("edges", [])),
+            "elapsed_s": angr_s,
+        }
 
-        if i % 50 == 0 or i == len(todo):
-            pd.DataFrame(new_rows).drop_duplicates(subset=["sha256"], keep="last").to_csv(log_csv, index=False)
-            print(f"  [v3 Benign Ext] {i}/{len(todo)} done ({time.perf_counter()-t0:.1f}s)", flush=True)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+        futs = [pool.submit(_extract_one, item) for item in live_todo]
+        for done_i, fut in enumerate(concurrent.futures.as_completed(futs), 1):
+            row = fut.result()
+            with rows_lock:
+                new_rows.append(row)
+                if done_i % 25 == 0 or done_i == len(live_todo):
+                    pd.DataFrame(new_rows).drop_duplicates(subset=["sha256"], keep="last").to_csv(log_csv, index=False)
+                    dt = time.perf_counter() - t_live
+                    rate = done_i / max(1e-3, dt)
+                    eta_m = (len(live_todo) - done_i) / max(1e-6, rate) / 60.0
+                    print(f"  [v3 Benign Ext] {done_i}/{len(live_todo)} live done ({dt:.1f}s, {rate:.2f} files/s, ETA ~{eta_m:.1f}m)", flush=True)
 
     pd.DataFrame(new_rows).drop_duplicates(subset=["sha256"], keep="last").to_csv(log_csv, index=False)
     print(f"Completed v3 benign uniform extraction log -> {log_csv}", flush=True)
