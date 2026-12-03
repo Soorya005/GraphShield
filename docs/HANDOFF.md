@@ -12,7 +12,7 @@
 - WSL copy passed `py_compile`; dry-run made zero network requests or downloads.
 - Dry-run plan: 900 targets (736 MalwareBazaar, 164 theZoo), 101 families, 0 existing ext4 CFG/raw samples.
 - Harmless ZipCrypto/AES256 tests passed and were removed; angr imports emit a nonfatal `unicornlib.so` warning.
-- Direct WSL run is active; latest progress 400/900 targets, serial retrieval/extraction may take hours.
+- Direct WSL run is active; latest progress 640/900 targets, serial retrieval/extraction may take hours.
 - Both launch probes stopped before retrieval, making no network requests and touching no malware.
 - CFG extraction is included in the active run; v3 split remains frozen with no malware rows added.
 - Pre-existing unrelated dirty worktree content remains untouched.
