@@ -1,0 +1,37 @@
+{
+  "n_total": 30,
+  "n_exact_match_live_drT": 16,
+  "per_batch": {
+    "2026-10-30_31 (norm=T,dr=F)": {
+      "n": 15,
+      "exact_match_live_drT": 7,
+      "mismatches": 8,
+      "reproduced_by_alt": {
+        "null": 13,
+        "norm=T,rij=T,dr=F": 2
+      },
+      "max_abs_dz_diff_live_drT": 0.07119
+    },
+    "2026-10-31_night (norm=F,rij=F)": {
+      "n": 5,
+      "exact_match_live_drT": 0,
+      "mismatches": 5,
+      "reproduced_by_alt": {
+        "norm=F,rij=F,dr=F": 3,
+        "norm=F,rij=F,dr=T": 1,
+        "null": 1
+      },
+      "max_abs_dz_diff_live_drT": 7.55418
+    },
+    "2026-11-28 (norm=T,dr=T)": {
+      "n": 10,
+      "exact_match_live_drT": 9,
+      "mismatches": 1,
+      "reproduced_by_alt": {
+        "null": 10
+      },
+      "max_abs_dz_diff_live_drT": 0.0
+    }
+  },
+  "elapsed_s": 509.9
+}
