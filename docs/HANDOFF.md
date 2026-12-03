@@ -13,7 +13,7 @@
 - Dry-run plan: 900 targets (736 MalwareBazaar, 164 theZoo), 101 families, 0 existing ext4 CFG/raw samples.
 - Harmless ZipCrypto and AES256 archives decrypted and content-verified via the helper; test files were removed.
 - Imports emit a nonfatal `unicornlib.so` warning; CFG extraction has not yet been runtime-tested.
-- Live retrieval has not started; the existing v3 split remains frozen and unchanged.
+- Live retrieval not started; serial 900-sample extraction may take hours; v3 split remains frozen.
 - No malware rows have been added to the existing v3 split.
 - Pre-existing unrelated dirty worktree content remains untouched.
 - Malware retrieval must stop below 70% success or if any family has zero successful CFGs.
