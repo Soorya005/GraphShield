@@ -7,14 +7,14 @@
 - WSL2 Ubuntu-22.04 is available; `/home/sungod/graphshield_v3` is on ext4.
 - Its venv has angr 9.2.213 and capstone 5.0.6.
 - The WSL project copy matched the script before discovering it preferred raw malware/manifests/logs under `/mnt/c`.
-- Patched the script to keep inputs/outputs under the WSL project home only.
-- Added a run-scoped staging directory under `~/v3_malware_staging`.
-- Added explicit reporting for theZoo archive errors previously swallowed silently.
+- Patched paths to stay under WSL home, use run-scoped staging, report theZoo errors, and count only SHA-qualified retrievals toward 70%.
 - WSL ext4 raw-malware input folder and staging folder were absent at last check.
 - WSL copy passed `py_compile`; dry-run made zero network requests or downloads.
 - Dry-run plan: 900 targets (736 MalwareBazaar, 164 theZoo), 101 families, 0 existing ext4 CFG/raw samples.
-- Harmless encrypted-archive verification and live retrieval have not started.
-- Existing v3 split remains frozen and unchanged; no malware rows have been added.
+- Harmless ZipCrypto and AES256 archives decrypted and content-verified via the helper; test files were removed.
+- Imports emit a nonfatal `unicornlib.so` warning; CFG extraction has not yet been runtime-tested.
+- Live retrieval has not started; the existing v3 split remains frozen and unchanged.
+- No malware rows have been added to the existing v3 split.
 - Pre-existing unrelated dirty worktree content remains untouched.
 - Malware retrieval must stop below 70% success or if any family has zero successful CFGs.
 - No payload is to be executed; keep SHA-256 records and CFGs, delete staged raw files.
