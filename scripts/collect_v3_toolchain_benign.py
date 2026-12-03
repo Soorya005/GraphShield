@@ -69,7 +69,6 @@ GITHUB_VENDORS = [
     {"vendor": "vendor:yq", "repo": "mikefarah/yq", "patterns": [r"^yq_windows_amd64\.zip$", r"^yq_windows_386\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:fzf", "repo": "junegunn/fzf", "patterns": [r"windows_amd64\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:age", "repo": "FiloSottile/age", "patterns": [r"windows-amd64\.zip$"], "exclude_exe": []},
-    {"vendor": "vendor:chezmoi", "repo": "twpayne/chezmoi", "patterns": [r"^chezmoi-windows-amd64\.exe$"], "exclude_exe": []},
     {"vendor": "vendor:lazygit", "repo": "jesseduffield/lazygit", "patterns": [r"windows_x86_64\.zip$", r"windows_32-bit\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:hexyl", "repo": "sharkdp/hexyl", "patterns": [r"hexyl-.*-x86_64-pc-windows-msvc\.zip$", r"hexyl-.*-i686-pc-windows-msvc\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:sd", "repo": "chmln/sd", "patterns": [r"sd-.*-x86_64-pc-windows-msvc\.zip$", r"sd-.*-x86_64-pc-windows-gnu\.zip$"], "exclude_exe": []},
@@ -235,19 +234,20 @@ def _gather_official_assets() -> List[dict]:
 
     for v in GITHUB_VENDORS:
         repo = v["repo"]
-        if repo in probe_cache and "assets" in probe_cache[repo]:
+        if repo in gh_cache:
+            rel = gh_cache[repo]
+        elif repo in probe_cache and "assets" in probe_cache[repo]:
             rel = {"tag_name": probe_cache[repo]["tag"], "assets": [
                 {"name": a["name"], "digest": a.get("digest"), "browser_download_url": a["url"]}
                 for a in probe_cache[repo]["assets"]
             ]}
         else:
-            if repo not in gh_cache:
-                try:
-                    gh_cache[repo] = json.loads(_fetch_text(f"https://api.github.com/repos/{repo}/releases/latest"))
-                    cache_path.write_text(json.dumps(gh_cache), encoding="utf-8")
-                except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
-                    print(f"  [release metadata skipped] {repo}: {exc}", file=sys.stderr)
-                    continue
+            try:
+                gh_cache[repo] = json.loads(_fetch_text(f"https://api.github.com/repos/{repo}/releases/latest"))
+                cache_path.write_text(json.dumps(gh_cache), encoding="utf-8")
+            except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
+                print(f"  [release metadata skipped] {repo}: {exc}", file=sys.stderr)
+                continue
             rel = gh_cache[repo]
         tag = rel.get("tag_name", "latest")
         if repo == "keepassxreboot/keepassxc" and not any(a["name"].endswith(".zip") and ("Win64" in a["name"] or "x64" in a["name"]) for a in rel.get("assets", [])):
