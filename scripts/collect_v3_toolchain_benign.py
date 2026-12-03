@@ -73,6 +73,7 @@ GITHUB_VENDORS = [
     {"vendor": "vendor:hexyl", "repo": "sharkdp/hexyl", "patterns": [r"hexyl-.*-x86_64-pc-windows-msvc\.zip$", r"hexyl-.*-i686-pc-windows-msvc\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:sd", "repo": "chmln/sd", "patterns": [r"sd-.*-x86_64-pc-windows-msvc\.zip$", r"sd-.*-x86_64-pc-windows-gnu\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:delta", "repo": "dandavison/delta", "patterns": [r"delta-.*-x86_64-pc-windows-msvc\.zip$"], "exclude_exe": []},
+    {"vendor": "vendor:bottom", "repo": "ClementTsang/bottom", "patterns": [r"bottom_x86_64-pc-windows-msvc\.zip$", r"bottom_x86_64-pc-windows-gnu\.zip$", r"bottom_i686-pc-windows-msvc\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:lsd", "repo": "peltoche/lsd", "patterns": [r"lsd-.*-x86_64-pc-windows-msvc\.zip$", r"lsd-.*-x86_64-pc-windows-gnu\.zip$", r"lsd-.*-i686-pc-windows-msvc\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:vivid", "repo": "sharkdp/vivid", "patterns": [r"vivid-.*-x86_64-pc-windows-msvc\.zip$", r"vivid-.*-x86_64-pc-windows-gnu\.zip$", r"vivid-.*-i686-pc-windows-msvc\.zip$"], "exclude_exe": []},
     {"vendor": "vendor:jq", "repo": "jqlang/jq", "patterns": [r"^jq-windows-amd64\.exe$", r"^jq-windows-i386\.exe$"], "exclude_exe": []},

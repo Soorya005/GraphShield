@@ -12,7 +12,7 @@
 - All 16 retry outcomes remain `TIMEOUT`: `rust_msvc=6`, `rust_gnu=4`, `delphi_fpc=3`, `go_buildinfo=2`, `gcc_mingw=1`; original 33 SHA/vendor/split/fold assignments were verified unchanged.
 - Expansion attempt verified 43 official release assets across 26 candidate vendors and found 37 valid PEs from 20 new vendors (39 total); the 40-vendor guard prevented manifest writes and scoring.
 - That attempt left 15 new CFG JSONs cached and 22 candidates without CFG outputs; the next run is instrumented to store per-SHA progress. ChezMoi's digest matched, but its 41.8 MB PE was rejected by the 15 MB cap; cached official release metadata now takes precedence over stale probe data.
-- After preferring fresh GitHub metadata over stale probe data, candidate discovery returns 71 checksum-backed assets across 45 vendors, including yq/fzf; API preflight was HTTP 200 with 60 requests available.
+- Fresh GitHub metadata yields 71 checksum-backed assets across 45 vendors; yq/fzf are already in the frozen 19. An official, digest-backed bottom Windows CLI is the added new-vendor candidate; prior API preflight was HTTP 200.
 - Expansion target is still 40+ vendors; commit new vendor split assignments before v2 scoring, then report coverage, vendor n, FPR, and vendor-clustered CI.
 - Prior v2 holdout result is descriptive only: 10/19 predicted, 4/10 strict malware verdicts, 6/10 non-BENIGN, 9 timeouts; post-expansion re-score is pending.
 - Fallback combines 153 theZoo CFGs with 305 cached `normalize=True, data_references=False` graphs only with SHA deduplication and per-SHA extraction disclosure; limits include 13 cached families, x64 non-CS `n=24`, source/era confounding, 2 theZoo GCC/MinGW successes, and Criterion 2's `n≥30` requirement.
