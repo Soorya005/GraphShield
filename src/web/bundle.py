@@ -187,6 +187,10 @@ for n in nodes:
             f_name = fn.name
     except Exception:
         pass
+    try:
+        is_hooked = bool(proj.is_hooked(n.addr))
+    except Exception:
+        is_hooked = False
     raw_nodes.append({
         "address": hex(n.addr),
         "size": int(getattr(n, "size", 0) or 0),
@@ -194,7 +198,7 @@ for n in nodes:
         "mnemonics": mnems,
         "function_address": f_addr,
         "function_name": f_name,
-        "is_hooked": bool(getattr(n, "is_hooked", False)),
+        "is_hooked": is_hooked,
     })
 raw_edges = []
 for u, v in cfg.graph.edges:
