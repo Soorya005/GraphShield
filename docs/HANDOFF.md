@@ -1,4 +1,4 @@
-# GraphShield handoff — 2026-12-03
+# GraphShield handoff — 2026-12-04
 - `.github/copilot-instructions.md` mirrors root `copilot-instructions..md`; the requested root `graphshield_execution_roadmap.md` is absent (related roadmap: `data_v3/EXECUTION_ROADMAP.md`).
 - WSL2 Ubuntu-22.04 works; `/home/sungod/graphshield_v3/venv` has `angr==9.2.213` and `capstone==5.0.6`.
 - MalwareBazaar diagnosis used exactly one `get_info` and one `get_file` POST to `https://mb-api.abuse.ch/api/v1/`; both returned HTTP 403 `{"query_status":"unknown_auth_key"}`.
@@ -10,11 +10,11 @@
 - Base benign timeout tags: MSVC 49, non-rich/other 15, GCC/MinGW 1, Go 1; architectures are 39 x64 / 27 x86.
 - Initial non-MSVC benign expansion remains 33 files / 19 vendors / 17 CFG successes; serially retrying its 16 timeouts recovered `0` (11 x64 / 5 x86).
 - All 16 retry outcomes remain `TIMEOUT`: `rust_msvc=6`, `rust_gnu=4`, `delphi_fpc=3`, `go_buildinfo=2`, `gcc_mingw=1`; original 33 SHA/vendor/split/fold assignments were verified unchanged.
-- Expansion attempt verified 43 official release assets across 26 candidate vendors and found 37 valid PEs from 20 new vendors (39 total); the 40-vendor guard prevented manifest writes and scoring.
-- That attempt left 15 new CFG JSONs cached and 22 candidates without CFG outputs; the next run is instrumented to store per-SHA progress. ChezMoi's digest matched, but its 41.8 MB PE was rejected by the 15 MB cap; cached official release metadata now takes precedence over stale probe data.
-- Fresh GitHub metadata yields 71 checksum-backed assets across 45 vendors; yq/fzf are already in the frozen 19. An official, digest-backed bottom Windows CLI is the added new-vendor candidate; prior API preflight was HTTP 200.
-- Expansion target is still 40+ vendors; commit new vendor split assignments before v2 scoring, then report coverage, vendor n, FPR, and vendor-clustered CI.
-- Prior v2 holdout result is descriptive only: 10/19 predicted, 4/10 strict malware verdicts, 6/10 non-BENIGN, 9 timeouts; post-expansion re-score is pending.
+- Final official-release pass added 40 SHA-verified PEs from 21 new vendors; combined expansion is 73 files across 40 vendors, with 33 CFG successes and 40 timeouts.
+- New 40-row split is frozen in the working tree; old 33 vendor/split/fold assignments are unchanged. Holdout has 37 files (16 successes, 21 timeouts); train has 36 (17 successes, 19 timeouts).
+- Across all 73 rows, successes are x64=28/x86=5; timeouts are x64=26/x86=14. All samples are benign; no malware rows were added.
+- Commit the updated protocol split and collection manifest before re-scoring v2. Report holdout coverage, per-vendor n, FPR, and vendor-clustered intervals; scoring is pending.
+- The prior v2 baseline was 10/19 predicted, 4/10 strict malware verdicts, 6/10 non-BENIGN and 9 timeouts; it is superseded by the pending enlarged-holdout score.
 - Fallback combines 153 theZoo CFGs with 305 cached `normalize=True, data_references=False` graphs only with SHA deduplication and per-SHA extraction disclosure; limits include 13 cached families, x64 non-CS `n=24`, source/era confounding, 2 theZoo GCC/MinGW successes, and Criterion 2's `n≥30` requirement.
 - `docs/RESULTS_DRAFT.md` and the three `data_v3` plans record corrected claims, retry outcomes, historical `n=9` labeling, source/era caveats, and descriptive acceptance limits.
 - No v3 training, malware split additions, further MalwareBazaar calls, data deletion, EMBER run, angr upgrade, or `bundle.py` CFGFast changes; preserve unrelated dirty files and keep heavy extraction serial in WSL2 ext4.
