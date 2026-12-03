@@ -1,20 +1,20 @@
 # GraphShield handoff — 2026-12-03
-- Status: Step 0 orientation completed; later requested work has not started.
-- `.github/copilot-instructions.md` is absent, as is the `.github` directory.
-- Two root-level instruction files exist: `copilot-instructions..md` and `copilot-instructions.agent`.
-- Both contain matching GraphShield rules; followed their safety and stop/report requirements.
-- The requested root `graphshield_execution_roadmap.md` is absent and not tracked.
-- `docs/RESULTS_DRAFT.md` was reviewed; it flags v2 as a diagnostic baseline.
-- `data_v3/V3_DATA_AND_EXTRACTION_PLAN.md` is the plan's actual repository location.
-- Recent history includes Rich Header correction `932e1f0` and frozen vendor split `fdbda5c`.
-- WSL reports Ubuntu-22.04 as the default distribution and WSL version 2.
-- WSL command execution works; `python3 -m pip show angr` reports angr is not installed.
-- This contradicts the local rules/plan assertion that WSL has angr 9.2.213.
-- The plan reports 33 official benign EXEs from 19 vendors; 9/19 baseline extractions timed out.
-- The plan reports 1,721/1,787 benign EXE CFG successes and 66 final timeouts.
-- The plan reports corrected Rich headers: malware 32/92 readable survivors; benign 97.6%.
-- Malware retrieval remains blocked; no malware was downloaded, opened, or touched.
-- v3 training was not run.
-- Worktree was already heavily dirty; no pre-existing changes were altered or reverted.
-- Per local stop/report rule, further work paused on missing roadmap and missing required angr.
-- Resume only after roadmap/guidance and pinned WSL angr environment are restored or clarified.
+- Initial orientation complete; user's later retrieval authorization supersedes the earlier pause.
+- `.github/copilot-instructions.md` and the requested roadmap are absent; `.github` is missing.
+- Matching root-level guidance is in `copilot-instructions..md` and `copilot-instructions.agent`.
+- `docs/RESULTS_DRAFT.md` and `data_v3/V3_DATA_AND_EXTRACTION_PLAN.md` were reviewed.
+- User explicitly authorized retrieval in this chat; no v3 training is authorized.
+- `~/.abusech_key` exists with mode 600; its contents were not read or displayed.
+- WSL2 Ubuntu-22.04 is available; `/home/sungod/graphshield_v3` is on ext4.
+- Its venv has angr 9.2.213 and capstone 5.0.6.
+- The WSL project copy matches the workspace retrieval script before this safety patch.
+- The script previously preferred raw malware, manifests, and logs under `/mnt/c`.
+- Patched the script to keep inputs/outputs under the WSL project home only.
+- Added a run-scoped staging directory under `~/v3_malware_staging`.
+- Added explicit reporting for theZoo archive errors previously swallowed silently.
+- WSL ext4 raw-malware input folder and staging folder were absent at last check.
+- Retrieval has not started; harmless archive verification remains pending.
+- Existing v3 split remains frozen and unchanged; no malware rows have been added.
+- Pre-existing unrelated dirty worktree content remains untouched.
+- Malware retrieval must stop below 70% success or if any family has zero successful CFGs.
+- No payload is to be executed; keep SHA-256 records and CFGs, delete staged raw files.
