@@ -192,6 +192,12 @@ class StaticPEInspector:
                     arch = f"Machine 0x{machine:04x}"
 
             has_rich_header = getattr(pe, "RICH_HEADER", None) is not None
+            if not has_rich_header:
+                try:
+                    # pefile fast_load=True skips parse_rich_header(); parse explicitly without changing fast_load.
+                    has_rich_header = bool(pe.parse_rich_header())
+                except Exception:
+                    has_rich_header = False
             linker_ver = ""
             if hasattr(pe, "OPTIONAL_HEADER"):
                 linker_ver = f"{pe.OPTIONAL_HEADER.MajorLinkerVersion}.{pe.OPTIONAL_HEADER.MinorLinkerVersion}"

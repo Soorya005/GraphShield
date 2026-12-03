@@ -164,6 +164,16 @@ class TestAbstentionModule(unittest.TestCase):
         self.assertTrue(verdict.should_abstain)
         self.assertEqual(verdict.reason, AbstentionReason.TRIVIAL_THUNK_STUB)
 
+    def test_07_rich_header_detected_under_fast_load(self):
+        """Regression: fast_load=True in StaticPEInspector must still detect PE Rich headers."""
+        notepad = Path("C:/Windows/System32/notepad.exe")
+        if not notepad.exists():
+            self.skipTest("System32 notepad.exe unavailable")
+        pe_info = StaticPEInspector.inspect_pe(str(notepad))
+        self.assertTrue(pe_info["is_pe"])
+        self.assertTrue(pe_info["toolchain"]["has_rich_header"])
+        self.assertEqual(pe_info["toolchain"]["toolchain_tag"], "msvc_rich")
+
 
 if __name__ == "__main__":
     unittest.main()

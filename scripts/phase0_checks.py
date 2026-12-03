@@ -97,6 +97,11 @@ def _tag_pe_file(path: Path) -> dict:
         else:
             arch = f"0x{m:x}"
         has_rich = getattr(pe, "RICH_HEADER", None) is not None
+        if not has_rich:
+            try:
+                has_rich = bool(pe.parse_rich_header())
+            except Exception:
+                has_rich = False
         oh = pe.OPTIONAL_HEADER
         linker_ver = f"{oh.MajorLinkerVersion}.{oh.MinorLinkerVersion}"
         pe.parse_data_directories(
