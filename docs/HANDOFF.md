@@ -11,10 +11,10 @@
 - WSL ext4 raw-malware input folder and staging folder were absent at last check.
 - WSL copy passed `py_compile`; dry-run made zero network requests or downloads.
 - Dry-run plan: 900 targets (736 MalwareBazaar, 164 theZoo), 101 families, 0 existing ext4 CFG/raw samples.
-- Harmless ZipCrypto and AES256 archives decrypted and content-verified via the helper; test files were removed.
-- Imports emit a nonfatal `unicornlib.so` warning; CFG extraction has not yet been runtime-tested.
-- Live retrieval not started; serial 900-sample extraction may take hours; v3 split remains frozen.
-- No malware rows have been added to the existing v3 split.
+- Harmless ZipCrypto/AES256 tests passed and were removed; angr imports emit a nonfatal `unicornlib.so` warning.
+- Retrieval has not started: first piped launch rejected `--execute`, but direct `--execute --help` recognized it; serial job may take hours.
+- The failed launch stopped in argument parsing before retrieval, so it made no network requests and touched no malware.
+- CFG extraction not runtime-tested; v3 split remains frozen with no malware rows added.
 - Pre-existing unrelated dirty worktree content remains untouched.
 - Malware retrieval must stop below 70% success or if any family has zero successful CFGs.
 - No payload is to be executed; keep SHA-256 records and CFGs, delete staged raw files.
