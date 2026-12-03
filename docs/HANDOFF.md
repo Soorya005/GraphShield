@@ -1,19 +1,19 @@
 # GraphShield handoff — 2026-12-03
-- Initial orientation complete; user's later retrieval authorization supersedes the earlier pause.
-- `.github/copilot-instructions.md` and the requested roadmap are absent; `.github` is missing.
+- Initial orientation complete; `.github/copilot-instructions.md` and roadmap are absent, and the earlier pause is superseded by user go.
 - Matching root-level guidance is in `copilot-instructions..md` and `copilot-instructions.agent`.
 - `docs/RESULTS_DRAFT.md` and `data_v3/V3_DATA_AND_EXTRACTION_PLAN.md` were reviewed.
-- User explicitly authorized retrieval in this chat; no v3 training is authorized.
+- User explicitly authorized retrieval here; no v3 training is authorized.
 - `~/.abusech_key` exists with mode 600; its contents were not read or displayed.
 - WSL2 Ubuntu-22.04 is available; `/home/sungod/graphshield_v3` is on ext4.
 - Its venv has angr 9.2.213 and capstone 5.0.6.
-- The WSL project copy matches the workspace retrieval script before this safety patch.
-- The script previously preferred raw malware, manifests, and logs under `/mnt/c`.
+- The WSL project copy matched the script before discovering it preferred raw malware/manifests/logs under `/mnt/c`.
 - Patched the script to keep inputs/outputs under the WSL project home only.
 - Added a run-scoped staging directory under `~/v3_malware_staging`.
 - Added explicit reporting for theZoo archive errors previously swallowed silently.
 - WSL ext4 raw-malware input folder and staging folder were absent at last check.
-- Retrieval has not started; harmless archive verification remains pending.
+- WSL copy passed `py_compile`; dry-run made zero network requests or downloads.
+- Dry-run plan: 900 targets (736 MalwareBazaar, 164 theZoo), 101 families, 0 existing ext4 CFG/raw samples.
+- Harmless encrypted-archive verification and live retrieval have not started.
 - Existing v3 split remains frozen and unchanged; no malware rows have been added.
 - Pre-existing unrelated dirty worktree content remains untouched.
 - Malware retrieval must stop below 70% success or if any family has zero successful CFGs.
