@@ -53,6 +53,10 @@ Log for **every** `v3` graph in `protocol_splits_v3.csv` / `extraction_v3_unifor
   2. Retrieve strictly inside an **isolated Linux VM** (preferred: no host filesystem sharing, snapshot before/after, non-executable `chmod -R a-x`) or a dedicated WSL2 `ext4` staging directory (`/home/sungod/v3_quarantine_raw/`, `chmod 0700`, `a-x`). If using WSL2 rather than a separate VM, only add a narrow Defender exclusion if strictly scoped to the staging archive folder while encrypted, or keep all raw PEs strictly inside an offline/NAT-isolated analysis VM and copy only extracted `.json` CFGs back to the project workspace.
   3. Query MalwareBazaar by SHA-256 (`POST https://mb-api.abuse.ch/api/v1/` `query=get_file` with `Auth-Key`, or daily archive zips matching `download_log.csv` filenames) and clone/extract `ytisf/theZoo` encrypted zips (`infected`) inside the isolated VM/WSL2 `ext4` folder. Verify SHA-256 of every retrieved file before extraction.
   4. Immediately extract under the unified `norm=T, dr=T` setting (`bundle.py`), log per-SHA manifest rows, verify non-DLL/unpacked status, and discard/purge raw malware PEs cleanly after `.json`/Stage-1 `.npz` verification if disk hygiene requires.
+- **Post-Retrieval Targets & Quality Checks:**
+  - **Retrieval success target:** **`>= 70%`** of the `878` missing SHAs (**`>= 615`** retrieved cleanly; track missing/unavailable SHAs by family and source).
+  - **Family-balance check:** after retrieval, audit per-family counts against the `v2` cache (`99` families) to verify no major family (`Emotet`, `GuLoader`, `TrickBot`, `IcedID`, `Ursnif`, `PotaoExpress`, `LockBit`, `Conti`, `BuerLoader`, `CobaltStrike`) collapses disproportionately due to retrieval failures or `PACKED`/`INSTALLER`/`TIMEOUT` exclusions.
+  - **Toolchain tagging:** compute `StaticPEInspector._inspect_toolchain()` (`toolchain_tag`: Rich MSVC vs Go vs GCC/MinGW vs NSIS/Inno vs `non_rich_other`, `linker_ver`) for **all** retrieved malware PEs before extraction/cleanup (strictly INFO & routing/stratification only, never model features per Ground Rule 4).
 - **What Is Needed From the User Before Starting Retrieval:**
   1. **MalwareBazaar `Auth-Key`** (abuse.ch API key; set as env var inside the isolated VM/WSL2 session, never committed).
   2. **Choice of isolation environment:** dedicated **isolated Linux VM** (recommended) vs WSL2 `ext4`-only staging (`~/v3_quarantine_raw/`, noting host AV policy).
@@ -60,7 +64,16 @@ Log for **every** `v3` graph in `protocol_splits_v3.csv` / `extraction_v3_unifor
 
 ---
 
-## 4. Fallback Option (Without Malware Retrieval): `norm=T`-Consistent Subset
+## 4. `v3` Pre-Registered Pass/Fail Criteria (Preserved)
+
+All `v3` pre-registered criteria in `graphshield_execution_roadmap.md` remain active:
+1. **Benign FPR Reduction:** record `v2`'s baseline FPR on `holdout_v3_toolchain` first; `v3` must achieve a vendor-clustered bootstrap **95% CI upper bound `< 25%`** (and `>= 25 pp` paired reduction; `ΔFPR` CI excluding `0` if baseline `< 50%`).
+2. **Malware Recall Preservation (Criterion 2):** report raw-logit/probability distributions of all evaluated non-MSVC malware; if retrieved + evaluated Go/MinGW malware reaches **`n >= 30`**, TPR drop vs baseline must be `<= 5 pp` (note: **Criterion 2 becomes testable if retrieval/supplemental sourcing yields `n >= 30` unpacked Go/MinGW malware**; otherwise mark `Inconclusive (underpowered)`).
+3. **Anti-Gaming / Regression Guard:** on matched uniform-extraction 5-fold OOF CV, overall OOF AUC drop and `MSVC` benign FPR increase must stay within `max(Phase 2 seed SD, 0.005)`.
+
+---
+
+## 5. Fallback Option (Without Malware Retrieval): `norm=T`-Consistent Subset
 
 If the `878` missing malware PEs are **not** retrieved, the only extraction-consistent fallback without mixing `normalize=False` malware is training exclusively on `norm=T` graphs (`2026-10-30_31 norm=T,dr=F` + `2026-11-28 norm=T,dr=T`, ideally re-extracting the `2,765` benign to `norm=T,dr=T` while noting `305` `norm=T,dr=F` malware have `2/14` minor parity diffs vs `dr=T`).
 

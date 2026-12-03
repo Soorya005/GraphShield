@@ -151,8 +151,9 @@ def list_demo_samples():
             "name": "Wiper.SAPP.IC (OOF Held-Out, Fold 0 Test)",
             "expected_type": "MALWARE",
             "cfg_source": "live",
+            "selection_note": "selected because it stays MALWARE under live scoring; not representative",
             "path": str(root / "data_v3" / "raw" / "malware" / "Wiper.SAPP.IC" / "92cbccda50de3beb1626b0bf16ed0efd9c0c74c09fc4a39ed40726dce8311189"),
-            "category": "Live angr · OOF Fold 0 Test Malware (x64, verified MALWARE live)",
+            "category": "Live angr · OOF Fold 0 Test Malware (selected because it stays MALWARE under live scoring; not representative)",
         },
     ]
     # Filter to existing files
