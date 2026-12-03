@@ -12,8 +12,8 @@
 - WSL copy passed `py_compile`; dry-run made zero network requests or downloads.
 - Dry-run plan: 900 targets (736 MalwareBazaar, 164 theZoo), 101 families, 0 existing ext4 CFG/raw samples.
 - Harmless ZipCrypto/AES256 tests passed and were removed; angr imports emit a nonfatal `unicornlib.so` warning.
-- Retrieval has not started: first piped launch rejected `--execute`, but direct `--execute --help` recognized it; serial job may take hours.
-- The failed launch stopped in argument parsing before retrieval, so it made no network requests and touched no malware.
+- Retrieval has not started: piped `bash -s` misparsed trailing options; direct CLI `--execute --help` works; serial job may take hours.
+- Both launch probes stopped before retrieval, making no network requests and touching no malware.
 - CFG extraction not runtime-tested; v3 split remains frozen with no malware rows added.
 - Pre-existing unrelated dirty worktree content remains untouched.
 - Malware retrieval must stop below 70% success or if any family has zero successful CFGs.
