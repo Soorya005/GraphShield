@@ -59,6 +59,7 @@
   "notices": {
     "unseen_family_notice": "Protocol v2 Note: Evaluated across 5-fold family/vendor-disjoint CV (x86 AUC 0.988, x64 non-CS AUC 0.954, CobaltStrike zero-shot AUC 0.937). Non-MSVC linkers (Go/GNU/MSYS2/NSIS) route to REVIEW due to training toolchain skew.",
     "dotnet_abstention_notice": "Binary relies on the MSCOREE CLR execution runtime. angr control-flow graphs contain only 2-node stub thunks that do not represent execution semantics.",
-    "ood_graph_notice": "Graph scale (N nodes) exceeds standard training distribution. Logits may extrapolate."
+    "ood_graph_notice": "Graph scale (N nodes) exceeds standard training distribution. Logits may extrapolate.",
+    "checkpoint_lineage_note": "Production bundle v2.0.0 uses best_production_graphshield_v3.pt (v2-protocol Fold 0 model trained on protocol_splits_v2.csv train=1,556, val=479 — NOT the planned Phase 6 v3 model). Holdouts (holdout_x64_benign_fpr, holdout_v2_third_party) and the 100 UPX benign files were excluded from training and validation."
   }
 }

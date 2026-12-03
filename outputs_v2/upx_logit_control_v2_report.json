@@ -1,0 +1,46 @@
+{
+  "n_targets": 96,
+  "orig_pipe_outcomes": {
+    "BENIGN": 91,
+    "REVIEW": 2,
+    "MALWARE": 2,
+    "TIMEOUT": 1
+  },
+  "pipeline_path_delta_orig_pipe_vs_orig_csv": {
+    "n": 95,
+    "corr_logit": 0.9887,
+    "corr_prob": 0.9849,
+    "mean_abs_logit_diff": 0.4579,
+    "median_abs_logit_diff": 0.382,
+    "max_abs_logit_diff": 1.7329,
+    "signed_mean_logit_diff": 0.453,
+    "mean_abs_prob_diff": 0.0204,
+    "median_abs_prob_diff": 0.0032,
+    "binary_match_p05": 94
+  },
+  "upx_rebuild_delta_unp_pipe_vs_orig_pipe": {
+    "n": 95,
+    "corr_logit": 0.9992,
+    "corr_prob": 0.997,
+    "mean_abs_logit_diff": 0.0085,
+    "median_abs_logit_diff": 0.0,
+    "max_abs_logit_diff": 0.8023,
+    "signed_mean_logit_diff": -0.0085,
+    "mean_abs_prob_diff": 0.0015,
+    "median_abs_prob_diff": 0.0,
+    "binary_match_p05": 95
+  },
+  "total_delta_unp_pipe_vs_orig_csv": {
+    "n": 95,
+    "corr_logit": 0.9867,
+    "corr_prob": 0.9816,
+    "mean_abs_logit_diff": 0.4597,
+    "median_abs_logit_diff": 0.3823,
+    "max_abs_logit_diff": 1.7329,
+    "signed_mean_logit_diff": 0.4445,
+    "mean_abs_prob_diff": 0.0205,
+    "median_abs_prob_diff": 0.0032,
+    "binary_match_p05": 94
+  },
+  "elapsed_s": 1435.3
+}

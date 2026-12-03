@@ -140,10 +140,10 @@ def list_demo_samples():
         },
         {
             "id": "fancybear",
-            "name": "FancyBear.GermanParliament (Cached CFG)",
+            "name": "FancyBear.GermanParliament (OOF Held-Out, Fold 0 Test)",
             "expected_type": "MALWARE",
             "path": str(root / "data_v3" / "raw" / "malware" / "FancyBear.GermanParliament" / "5130f600cd9a9cdc82d4bad938b20cbd2f699aadb76e7f3f1a93602330d9997d"),
-            "category": "APT Malware (Cached x64 CFG, 1.1k nodes)",
+            "category": "APT Malware (OOF Held-Out: Fold 0 Test, Cached x64 CFG, 1.1k nodes)",
         },
     ]
     # Filter to existing files

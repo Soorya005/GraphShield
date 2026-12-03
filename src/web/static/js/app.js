@@ -333,7 +333,7 @@ function renderExplanation(data) {
 
     const fidelityBadge = document.getElementById("fidelityBadge");
     if (fidelityBadge && data.fidelity_score !== undefined) {
-        fidelityBadge.textContent = `Fidelity+: ${(data.fidelity_score * 100).toFixed(1)}% Drop (Validated)`;
+        fidelityBadge.textContent = `Fidelity+: ${(data.fidelity_score * 100).toFixed(1)}% Drop (highlights influential blocks; not proof of malicious behavior)`;
     }
 
     if (structuralSplit) structuralSplit.style.width = `${structPct}%`;

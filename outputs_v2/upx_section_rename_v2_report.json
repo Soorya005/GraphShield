@@ -1,0 +1,16 @@
+{
+  "n_tested": 10,
+  "before_packed_count": 10,
+  "after_packed_count": 10,
+  "after_reasons": {
+    "high_entropy_exec:7.88": 2,
+    "high_entropy_exec:7.89": 2,
+    "high_entropy_exec:7.90": 1,
+    "high_entropy_exec:7.86": 1,
+    "high_entropy_exec:7.57": 1,
+    "high_entropy_exec:7.24": 1,
+    "high_entropy_exec:7.44": 1,
+    "high_entropy_exec:7.77": 1
+  },
+  "elapsed_s": 33.17
+}

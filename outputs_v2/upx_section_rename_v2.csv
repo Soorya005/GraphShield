@@ -1,0 +1,11 @@
+sha256,before_is_packed,before_reason,before_max_sec_ent,renamed_sections,after_is_packed,after_reason,after_max_sec_ent
+0b73d09bfc15dedf5d4f2b71d031af462773ef1e873a550263d36ceb1f1d8869,True,packer_section:upx2,7.879,UPX0->.text;UPX1->.rdata;UPX2->.data,True,high_entropy_exec:7.88,7.879
+fcdc933a3bed480dd1b905eb5d15dd19a60c2e141eb3d04f44c9f0480136512b,True,packer_section:upx2,7.898,UPX0->.text;UPX1->.rdata;UPX2->.data,True,high_entropy_exec:7.90,7.898
+e0de6f13eeaa0b6978b64f1aa37f77b6d69d0c772d37e8cbc7e6b3fd9c236383,True,packer_section:upx1,7.875,UPX0->.text;UPX1->.rdata,True,high_entropy_exec:7.88,7.875
+3a66b1c4f11915698a4bca6038c9c08dcf291d28eb615979ab80eb70a829eca5,True,packer_section:upx1,7.892,UPX0->.text;UPX1->.rdata,True,high_entropy_exec:7.89,7.892
+8e338d764a6fb39b71df5c773aba2115ee9b3eb5122189e7a7d4d621e98c1f04,True,packer_section:upx1,7.889,UPX0->.text;UPX1->.rdata,True,high_entropy_exec:7.89,7.889
+99d2bd3b0a8b77e6fd8912f45d5c43caa8f714104fd772d5de2d219fe735555a,True,packer_section:upx1,7.86,UPX0->.text;UPX1->.rdata,True,high_entropy_exec:7.86,7.86
+c505e8e9d5eb338aacec06a89a9c4005d1cb29a9a42850d073cea653ad7aded6,True,packer_section:upx1,7.566,UPX0->.text;UPX1->.rdata,True,high_entropy_exec:7.57,7.566
+4af42e7619f9d80717f2327017589bc8fdcab4acf6f429c377414ec1da91fbda,True,packer_section:upx1,7.24,UPX0->.text;UPX1->.rdata,True,high_entropy_exec:7.24,7.24
+1c895c5064386ac71d185a3c251ee8f864debbd315670a9c3927eb5631fa1991,True,packer_section:upx1,7.443,UPX0->.text;UPX1->.rdata,True,high_entropy_exec:7.44,7.443
+1784280b2f580422b964a98038bb91a0b30d3919e86622412aebdd89d4e3ae34,True,packer_section:upx1,7.773,UPX0->.text;UPX1->.rdata,True,high_entropy_exec:7.77,7.773
