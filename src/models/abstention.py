@@ -258,12 +258,12 @@ class StaticPEInspector:
             raw_bytes = binary_path.read_bytes()
             low_bytes = raw_bytes.lower()
             has_nsis_inno = bool(
-                b"nullsoft" in low_bytes or b"nsis" in low_bytes or b"inno setup" in low_bytes or b"jr.inno" in low_bytes
+                b"nullsoftinst" in low_bytes or b"nullsoft.nsis" in low_bytes or b"nsis error" in low_bytes or b"inno setup" in low_bytes or b"jr.inno" in low_bytes
             )
 
             # Installer wrapper detection (payload not analyzed)
             installer_type = None
-            if b"nullsoft" in low_bytes or b"nsis" in low_bytes:
+            if b"nullsoftinst" in low_bytes or b"nullsoft.nsis" in low_bytes or b"nsis error" in low_bytes:
                 installer_type = "NSIS"
             elif b"inno setup" in low_bytes or b"jr.inno" in low_bytes:
                 installer_type = "Inno Setup"

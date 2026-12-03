@@ -1,0 +1,17 @@
+{
+  "n_total": 45,
+  "msys2_benign": {
+    "n": 36,
+    "mean_top10_crt_frac": 0.0028,
+    "mean_baseline_crt_frac": 0.0045,
+    "mean_top10_hooked_frac": 0.0,
+    "mean_baseline_hooked_frac": 0.0422
+  },
+  "other_mingw": {
+    "n": 9,
+    "mean_top10_crt_frac": 0.5444,
+    "mean_baseline_crt_frac": 0.3067,
+    "mean_top10_hooked_frac": 0.0
+  },
+  "elapsed_s": 239.2
+}

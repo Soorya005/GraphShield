@@ -131,6 +131,20 @@ def list_demo_samples():
             "path": r"C:\Windows\System32\cmd.exe",
             "category": "Windows Native System Utility",
         },
+        {
+            "id": "notepad",
+            "name": "Windows Notepad (notepad.exe)",
+            "expected_type": "BENIGN",
+            "path": r"C:\Windows\System32\notepad.exe",
+            "category": "Windows Native System Utility",
+        },
+        {
+            "id": "fancybear",
+            "name": "FancyBear.GermanParliament (Cached CFG)",
+            "expected_type": "MALWARE",
+            "path": str(root / "data_v3" / "raw" / "malware" / "FancyBear.GermanParliament" / "5130f600cd9a9cdc82d4bad938b20cbd2f699aadb76e7f3f1a93602330d9997d"),
+            "category": "APT Malware (Cached x64 CFG, 1.1k nodes)",
+        },
     ]
     # Filter to existing files
     valid_samples = []

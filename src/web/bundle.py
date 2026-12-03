@@ -147,9 +147,10 @@ def sanitize_filename(name: str) -> str:
 
 
 _ANGR_WORKER_CODE = """
-import json, sys, resource
+import json, sys
 file_path, out_json, mem_mb = sys.argv[1], sys.argv[2], int(sys.argv[3])
 try:
+    import resource
     lim = mem_mb * 1024 * 1024
     resource.setrlimit(resource.RLIMIT_AS, (lim, lim))
 except Exception:
