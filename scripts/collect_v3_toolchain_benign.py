@@ -46,6 +46,7 @@ OUT_CFG_DIR = PROJECT_ROOT / "data_v3/processed/cfgs_v3_uniform/benign_toolchain
 SEED = 42
 MAX_PES_PER_VENDOR = 4
 MAX_SIZE_MB = 15.0
+MIN_VENDOR_TARGET_COUNT = 40
 
 GITHUB_VENDORS = [
     {"vendor": "vendor:ffmpeg", "repo": "BtbN/FFmpeg-Builds", "patterns": [r"win64-gpl-shared.*\.zip$"], "exclude_exe": []},
@@ -584,6 +585,12 @@ def collect_and_freeze() -> int:
 
     new_df = pd.DataFrame(ext_records)
     full_df = pd.concat([existing_df, new_df], ignore_index=True) if not existing_df.empty else new_df
+    vendor_count = full_df["vendor_group"].nunique()
+    if vendor_count < MIN_VENDOR_TARGET_COUNT:
+        raise RuntimeError(
+            f"Collection reached only {vendor_count}/{MIN_VENDOR_TARGET_COUNT} vendors; "
+            "frozen manifests were not updated and v2 scoring must not run."
+        )
     full_df.to_csv(tc_manifest, index=False)
 
     # Merge into frozen protocol_splits_v3.csv BEFORE any v2 scoring!
