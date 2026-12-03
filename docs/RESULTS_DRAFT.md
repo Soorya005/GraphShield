@@ -73,3 +73,32 @@ Each file was extracted twice under `angr 9.2.213` — **(a)** `CFGFast(normaliz
 - **Coverage Audits & Phase 6 Gate:**
   - `54` raw Go/MinGW malware under `angr`: **`33/54` (`61.1%`) `TIMEOUT`** (coverage finding; timeouts kept fixed at `60s/120s`).
   - Non-cache `82` malware rows in the earlier `100`-malware audit (`15` predicted: `10` `MALWARE`, `1` `REVIEW`, `4` `BENIGN`) stay **provisional**; benign/malware coverage audits and UPX-unpacked re-runs are deferred until `v3` exists.
+
+---
+
+## 5. Official Release App Live Pre-Test (`7-Zip`, `Notepad++`, `VLC`)
+
+Downloaded official upstream releases into WSL2 `ext4`, verified SHA-256 digests (`0` Windows binaries executed), unpacked with Linux `7zz` / Python `zipfile`, and scored live through `WebAnalysisPipeline(arm="reduced")` on `best_production_graphshield_v3.pt` ([demo_official_apps_v2.csv](file:///c:/Users/SOORYA/projects/major%20project/malware/outputs_v2/demo_official_apps_v2.csv), [demo_official_apps_v2.json](file:///c:/Users/SOORYA/projects/major%20project/malware/outputs_v2/demo_official_apps_v2.json)):
+
+| App (`Release`) | Binary (`Arch`, Size) | SHA-256 | Decision / Verdict | `p_mal` (`Δz`) | Nodes / Edges | Warnings / Notes |
+|---|---|---|---|---|---|---|
+| `7-Zip` (`26.06`) | `7zFM.exe` (`x64`, `0.955 MB`) | `a12710799d5cb9b3...` | **`PREDICTED` / `BENIGN`** | `0.0744` (`-2.5834`) | `45,640` / `74,238` | `EXTREME_OOD_GRAPH` (`>20k`), `angr=48.91s` |
+| `7-Zip` (`26.06`) | `7z.exe` (`x64`, `0.548 MB`) | `dc0493429fe28136...` | **`PREDICTED` / `BENIGN`** | `0.0563` (`-2.8897`) | `28,474` / `47,004` | `EXTREME_OOD_GRAPH` (`>20k`), `angr=28.69s` |
+| `Notepad++` (`v8.9.9.1`) | `notepad++.exe` (`x64`, `8.197 MB`) | `—` | **`ABSTAINED` / `TIMEOUT`** | `—` | `0` / `0` | Exceeded `120s` live `angr` cap (`120.48s`) |
+| `VLC` (`3.0.24`) | `vlc.exe` (`x64`, `1.001 MB`) | `63d0d02df6e466d6...` | **`PREDICTED` / `MALWARE`** *(FP)* | `0.8618` (`+1.8759`) | `47,370` / `70,599` | `Toolchain review flag: GNU/MinGW toolchain signature`; `EXTREME_OOD_GRAPH`; `angr=75.33s` |
+
+- `7-Zip` GUI (`7zFM.exe`) and CLI (`7z.exe`) pass live as `BENIGN`. `Notepad++` (`8.197 MB`) illustrates the `120s` live `angr` timeout gate, and `VLC` (`vlc.exe`, `1.001 MB`) illustrates the GNU/MinGW third-party false-positive failure mode (`p_mal=0.8618` triggers `MALWARE` despite raising the MinGW review warning).
+
+---
+
+## 6. `v3` Uniform Benign Prep (Pending Malware Retrieval & `v3` Training)
+
+- **Single shared extractor:** [batch_extract_cfg_v3.py](file:///c:/Users/SOORYA/projects/major%20project/malware/scripts/batch_extract_cfg_v3.py) (`extract_and_reduce_single`) and [extract_v3_uniform_benign.py](file:///c:/Users/SOORYA/projects/major%20project/malware/scripts/extract_v3_uniform_benign.py) now call `src.web.bundle:run_angr_subprocess` directly (`CFGFast(normalize=True, data_references=True, resolve_indirect_jumps=True)`, `_safe_cxx_frame_handler3`, `is_hooked = bool(proj.is_hooked(n.addr))`, `angr==9.2.213`, `capstone==5.0.6`).
+- **Pre-committed `v3` protocol schema & benign cohort (`SEED=42`):** [protocol_splits_v3_schema.json](file:///c:/Users/SOORYA/projects/major%20project/malware/data_v3/manifests/protocol_splits_v3_schema.json) and [protocol_splits_v3.csv](file:///c:/Users/SOORYA/projects/major%20project/malware/data_v3/manifests/protocol_splits_v3.csv) lock non-DLL benign splits before any malware download or model training (`train=796, val=260, test=254, sealed_benign=83, holdout_x64_benign_fpr=350, holdout_v2_third_party=44`; **`0` malware rows** so far).
+- **Benign uniform extraction ([extraction_v3_uniform_benign.csv](file:///c:/Users/SOORYA/projects/major%20project/malware/data_v3/manifests/extraction_v3_uniform_benign.csv), [benign_v3_toolchain_tags.csv](file:///c:/Users/SOORYA/projects/major%20project/malware/data_v3/manifests/benign_v3_toolchain_tags.csv)):**
+  - Out of `3,224` benign `v2` PEs, `1,437` `.dll`s are excluded upfront (`dll_excluded_upfront=True`), leaving **`1,787` benign EXEs**:
+  - **`1,715 / 1,787` (`96.0%`) uniform CFGs on disk** in WSL2 `~/graphshield_v3/data_v3/processed/cfgs_v3_uniform/benign/` — **`1,256`** freshly extracted (`844` `x64`, `412` `x86`) + **`459`** verified `2026-11-28` `norm=T, dr=T` reused (`111` `x64`, `348` `x86`).
+  - **`72` (`4.0%`) `TIMEOUT`** (`42` `x64` `@120s`, `30` `x86` `@60s`), **`0` `ANGR_CRASH`**.
+  - `1,787`-EXE `StaticPEInspector` toolchain tags: `non_rich_other=1,738`, `msys2_dll=26`, `gcc_mingw=15`, `nsis_inno=5`, `go_buildinfo=3`.
+- **Blocked / pending user action:** Raw malware retrieval (`>=70%` of `878` non-surviving malware SHAs + family-balanced check), malware uniform extraction into `cfgs_v3_uniform/malware/`, `v3` retraining from scratch (`NEVER` from `stage2_cache_v2`), and `v3` re-audits remain pending user approval (`MalwareBazaar Auth-Key`, isolated VM vs WSL2 `ext4` confirmation, and `"go"`).
+
