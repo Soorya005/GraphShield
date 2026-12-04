@@ -1,8 +1,7 @@
 # GraphShield handoff — 2026-12-04
 - `.github/copilot-instructions.md` mirrors root `copilot-instructions..md`; the requested root `graphshield_execution_roadmap.md` is absent (related roadmap: `data_v3/EXECUTION_ROADMAP.md`).
 - WSL2 Ubuntu-22.04 works; `/home/sungod/graphshield_v3/venv` has `angr==9.2.213` and `capstone==5.0.6`. Prior single `get_info` and `get_file` requests returned HTTP 403 `unknown_auth_key`.
-- The prior mode-600 key was normalized at launch, but its value appeared in a process-argument listing; revoke it before resuming. As of 09:07, its file is unchanged since 08:43 (48 bytes, mode 600).
-- User action: sign in at `https://auth.abuse.ch/`, revoke the prior key, obtain a new active MalwareBazaar Auth-Key, and save it to `~/.abusech_key` with mode 600. Do not send it in chat.
+- The key value appeared in a process-argument listing during the first bulk attempt. User explicitly accepted this exposure and authorized continuation; future runs use the private launcher.
 - Historical Rich result: `32/92` readable malware (`34.8%`) positive; `99/191` unavailable/unreadable are unknown. Do not use the stale all-false `malware_toolchain_tags.csv` or old `2/5/12` counts.
 - Separate theZoo cohort: 160 SHA-verified PEs, 148 Rich-positive, 153 CFG successes, 7 timeouts; 65 input families, 63 success families, 2 successful GCC/MinGW, no Go.
 - Benign uniform CFGs: 1,721 successes; median `3,597` nodes, p90 `20,630`. The 66 base timeouts have no node counts.
@@ -17,4 +16,4 @@
 - `docs/RESULTS_DRAFT.md` and the three `data_v3` plans record corrected claims, retry outcomes, historical `n=9` labeling, source/era caveats, and descriptive acceptance limits.
 - Canary (2026-12-04): 5/5 MalwareBazaar ZIPs decrypted and SHA-256 matched; 4 CFGs succeeded and 1 timed out; no raw staged files remain. The last durable log still held 731 earlier `MB_HTTP_403` rows when bulk was interrupted.
 - Updated runner targets only the 736 Bazaar rows, gates on at least 70% SHA-verified retrieval and nonzero-success families, checkpoints each row, and records timestamp year/linker for subsequent extracts.
-- Resume authorized by user despite prior process-list exposure; run via private WSL launcher under ext4. Resume plan: 716 Bazaar targets; first progress checkpoint 20/716. 173 CFGs already exist (153 prior + 20 new); no split update or v3 training yet.
+- Resume authorized by user despite prior process-list exposure; private WSL launcher runs under ext4. Resume plan: 716 Bazaar targets; first progress checkpoint 20/716. 173 CFGs already exist (153 prior + 20 new); no split update or v3 training yet.
