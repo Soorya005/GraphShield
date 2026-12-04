@@ -1,15 +1,14 @@
 # GraphShield handoff — 2026-12-04
 - `.github/copilot-instructions.md` mirrors root `copilot-instructions..md`; the requested root `graphshield_execution_roadmap.md` is absent (related roadmap: `data_v3/EXECUTION_ROADMAP.md`).
-- WSL2 Ubuntu-22.04 works; `/home/sungod/graphshield_v3/venv` has `angr==9.2.213` and `capstone==5.0.6`.
-- MalwareBazaar diagnosis used exactly one `get_info` and one `get_file` POST to `https://mb-api.abuse.ch/api/v1/`; both returned HTTP 403 `{"query_status":"unknown_auth_key"}`.
+- WSL2 Ubuntu-22.04 works; `/home/sungod/graphshield_v3/venv` has `angr==9.2.213` and `capstone==5.0.6`. Prior single `get_info` and `get_file` requests returned HTTP 403 `unknown_auth_key`.
+- Current WSL key file is mode `600`, 48 bytes, with no whitespace; the canary exported its normalized value without exposing contents.
 - The abuse.ch key was never displayed or logged; the file was mode 600, and command substitution plus `.strip()` normalized its environment value.
 - User action: sign in/create an account at `https://auth.abuse.ch/`, obtain an active MalwareBazaar Auth-Key, replace `~/.abusech_key` with mode 600, then separately authorize any retrieval.
 - Historical Rich result: `32/92` readable malware (`34.8%`) positive; `99/191` unavailable/unreadable are unknown. Do not use the stale all-false `malware_toolchain_tags.csv` or old `2/5/12` counts.
 - Separate theZoo cohort: 160 SHA-verified PEs, 148 Rich-positive, 153 CFG successes, 7 timeouts; 65 input families, 63 success families, 2 successful GCC/MinGW, no Go.
 - Benign uniform CFGs: 1,721 successes; median `3,597` nodes, p90 `20,630`. The 66 base timeouts have no node counts.
 - Base benign timeout tags: MSVC 49, non-rich/other 15, GCC/MinGW 1, Go 1; architectures are 39 x64 / 27 x86.
-- Initial non-MSVC benign expansion remains 33 files / 19 vendors / 17 CFG successes; serially retrying its 16 timeouts recovered `0` (11 x64 / 5 x86).
-- All 16 retry outcomes remain `TIMEOUT`: `rust_msvc=6`, `rust_gnu=4`, `delphi_fpc=3`, `go_buildinfo=2`, `gcc_mingw=1`; original 33 SHA/vendor/split/fold assignments were verified unchanged.
+- Initial non-MSVC expansion remains 33 files / 19 vendors / 17 CFG successes; serial retry recovered none of its 16 timeouts (11 x64 / 5 x86; rust_msvc=6, rust_gnu=4, Delphi/FPC=3, Go=2, GCC/MinGW=1). Original assignments unchanged.
 - Final official-release pass added 40 SHA-verified PEs from 21 new vendors; combined expansion is 73 files across 40 vendors, with 33 CFG successes and 40 timeouts.
 - New 40-row split is frozen in the working tree; old 33 vendor/split/fold assignments are unchanged. Holdout has 37 files (16 successes, 21 timeouts); train has 36 (17 successes, 19 timeouts).
 - Across all 73 rows, successes are x64=28/x86=5; timeouts are x64=26/x86=14. All samples are benign; no malware rows were added.
@@ -17,4 +16,5 @@
 - Enlarged v2 holdout: 37 files / 20 vendors, 14 predicted / 23 timeout, strict FPR 8/14 (57.14%), non-BENIGN 10/14 (71.43%), vendor-clustered 95% CI [28.57%, 100.0%].
 - Fallback combines 153 theZoo CFGs with 305 cached `normalize=True, data_references=False` graphs only with SHA deduplication and per-SHA extraction disclosure; limits include 13 cached families, x64 non-CS `n=24`, source/era confounding, 2 theZoo GCC/MinGW successes, and Criterion 2's `n≥30` requirement.
 - `docs/RESULTS_DRAFT.md` and the three `data_v3` plans record corrected claims, retry outcomes, historical `n=9` labeling, source/era caveats, and descriptive acceptance limits.
-- No v3 training, malware split additions, further MalwareBazaar calls, data deletion, EMBER run, angr upgrade, or `bundle.py` CFGFast changes; preserve unrelated dirty files and keep heavy extraction serial in WSL2 ext4.
+- Canary (2026-12-04): 5/5 MalwareBazaar ZIPs decrypted and SHA-256 matched; 4 CFGs succeeded and 1 timed out; no raw staged files remain. The extraction manifest still has 731 stale `MB_HTTP_403` rows, not retried yet.
+- Script now supports MalwareBazaar-only runs, halts after 10 consecutive request errors, and records PE timestamp year/linker for subsequent samples; the 5 canary samples predate that field. The plan is 736; bulk retrieval remains serial in WSL2 ext4, with no split update or v3 training yet.

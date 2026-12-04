@@ -39,6 +39,7 @@ Motivation & Architectural Rules
 """
 
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
@@ -175,8 +176,12 @@ class StaticPEInspector:
             arch = "Unknown"
             arch_key = "unsupported"
             is_dll = False
+            pe_timestamp_year = None
             if hasattr(pe, "FILE_HEADER"):
                 machine = pe.FILE_HEADER.Machine
+                timestamp = int(pe.FILE_HEADER.TimeDateStamp)
+                if timestamp:
+                    pe_timestamp_year = datetime.fromtimestamp(timestamp, tz=timezone.utc).year
                 is_dll = bool(pe.FILE_HEADER.Characteristics & 0x2000)
                 if machine == 0x014c:
                     arch = "x86 (32-bit)"
@@ -318,6 +323,7 @@ class StaticPEInspector:
                 "is_pe": True,
                 "architecture": arch,
                 "arch_key": arch_key,
+                "pe_timestamp_year": pe_timestamp_year,
                 "file_size": file_size,
                 "raw_size_mb": round(file_size / (1024.0 * 1024.0), 3),
                 "is_dll": is_dll,
