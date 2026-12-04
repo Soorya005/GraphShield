@@ -14,7 +14,9 @@
 - Enlarged v2 holdout: 37 files / 20 vendors, 14 predicted / 23 timeout, strict FPR 8/14 (57.14%), non-BENIGN 10/14 (71.43%), vendor-clustered 95% CI [28.57%, 100.0%].
 - Fallback combines 153 theZoo CFGs with 305 cached `normalize=True, data_references=False` graphs only with SHA deduplication and per-SHA extraction disclosure; limits include 13 cached families, x64 non-CS `n=24`, source/era confounding, 2 theZoo GCC/MinGW successes, and Criterion 2's `n≥30` requirement.
 - `docs/RESULTS_DRAFT.md` and the three `data_v3` plans record corrected claims, retry outcomes, historical `n=9` labeling, source/era caveats, and descriptive acceptance limits.
-- Canary (2026-12-04): 5/5 MalwareBazaar ZIPs decrypted and SHA-256 matched; 4 CFGs succeeded and 1 timed out; no raw staged files remain. The last durable log still held 731 earlier `MB_HTTP_403` rows when bulk was interrupted.
-- Updated runner targets only the 736 Bazaar rows, gates on at least 70% SHA-verified retrieval and nonzero-success families, checkpoints each row, and records timestamp year/linker for subsequent extracts.
-- Resume authorized by user despite prior process-list exposure; private WSL launcher runs under ext4. Resumed plan: 716 Bazaar targets. CFG count reached 200 (173 at start); retrieval continues serially. No split update or v3 training yet.
-- No payloads have been executed; keep frozen split untouched until retrieval and all requested QA tables are ready.
+- Canary: 5/5 MalwareBazaar ZIPs decrypted and SHA-256 matched; 4 CFGs succeeded, 1 timed out. The private WSL launcher resumed the remaining API targets serially.
+- Halted at the retrieval gate: 179/736 Bazaar samples SHA-verified (24.3%); 555 HTTP 403, 1 HTTP 429, 1 file-not-found; 160 CFG successes and 19 timeouts.
+- Gate also failed for families: 14/33 MalwareBazaar families had zero CFG successes. theZoo log has 153 successes, 7 timeouts, 4 not retrieved; raw staging is empty.
+- Partial QA: 314 CFG files exist (313 durable success rows plus 1 unlogged CFG); malware nodes n=314, median 4,310, p90 16,869; timeouts x86=25/x64=1.
+- Era coverage: benign baseline 1,787 PEs (year n=1,783; median 2026, range 1970-2106); benign expansion 73 (year n=56; median 2026, range 2008-2026); Bazaar retrieved n=179 (year n=167; median 2020, range 1992-2026); prior theZoo year field unavailable.
+- No malware rows were added to protocol_splits_v3.csv and no v3 training ran; no payload was executed. Do not retry until investigating 403s and receiving a fresh explicit go.
