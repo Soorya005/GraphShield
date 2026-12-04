@@ -13,8 +13,8 @@
 - Final official-release pass added 40 SHA-verified PEs from 21 new vendors; combined expansion is 73 files across 40 vendors, with 33 CFG successes and 40 timeouts.
 - New 40-row split is frozen in the working tree; old 33 vendor/split/fold assignments are unchanged. Holdout has 37 files (16 successes, 21 timeouts); train has 36 (17 successes, 19 timeouts).
 - Across all 73 rows, successes are x64=28/x86=5; timeouts are x64=26/x86=14. All samples are benign; no malware rows were added.
-- Commit the updated protocol split and collection manifest before re-scoring v2. Report holdout coverage, per-vendor n, FPR, and vendor-clustered intervals; scoring is pending.
-- The prior v2 baseline was 10/19 predicted, 4/10 strict malware verdicts, 6/10 non-BENIGN and 9 timeouts; it is superseded by the pending enlarged-holdout score.
+- Commit b179637 froze the updated protocol split and collection manifest before scoring; scoring outputs are now written to outputs_v3 and must be committed.
+- Enlarged v2 holdout: 37 files / 20 vendors, 14 predicted / 23 timeout, strict FPR 8/14 (57.14%), non-BENIGN 10/14 (71.43%), vendor-clustered 95% CI [28.57%, 100.0%].
 - Fallback combines 153 theZoo CFGs with 305 cached `normalize=True, data_references=False` graphs only with SHA deduplication and per-SHA extraction disclosure; limits include 13 cached families, x64 non-CS `n=24`, source/era confounding, 2 theZoo GCC/MinGW successes, and Criterion 2's `n≥30` requirement.
 - `docs/RESULTS_DRAFT.md` and the three `data_v3` plans record corrected claims, retry outcomes, historical `n=9` labeling, source/era caveats, and descriptive acceptance limits.
 - No v3 training, malware split additions, further MalwareBazaar calls, data deletion, EMBER run, angr upgrade, or `bundle.py` CFGFast changes; preserve unrelated dirty files and keep heavy extraction serial in WSL2 ext4.

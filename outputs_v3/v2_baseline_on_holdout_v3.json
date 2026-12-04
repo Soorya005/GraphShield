@@ -1,18 +1,27 @@
 {
   "model_checkpoint": "models_v2/best_production_graphshield_v3.pt",
   "split": "holdout_v3_toolchain",
-  "total_files": 19,
-  "vendors": 10,
-  "predicted": 10,
-  "abstained": 9,
-  "fp_p05": 4,
-  "fpr_p05": 0.4,
-  "fp_malware_3way": 4,
-  "fp_nonbenign_3way": 6,
+  "total_files": 37,
+  "vendors": 20,
+  "predicted": 14,
+  "abstained": 23,
+  "fp_p05": 8,
+  "fpr_p05": 0.5714,
+  "fp_malware_3way": 8,
+  "fp_nonbenign_3way": 10,
+  "fpr_p05_vendor_clustered_95ci": {
+    "method": "vendor-cluster bootstrap percentile interval",
+    "confidence_level": 0.95,
+    "requested_replicates": 10000,
+    "valid_replicates": 10000,
+    "seed": 42,
+    "lower": 0.2857,
+    "upper": 1.0
+  },
   "verdicts_all": {
-    "TIMEOUT": 9,
+    "TIMEOUT": 23,
+    "MALWARE": 8,
     "BENIGN": 4,
-    "MALWARE": 4,
     "REVIEW": 2
   },
   "by_toolchain_tag": {
@@ -40,13 +49,14 @@
       }
     },
     "go_buildinfo": {
-      "total": 1,
-      "predicted": 0,
-      "abstained": 1,
-      "fp_p05": 0,
-      "fpr_p05": null,
+      "total": 6,
+      "predicted": 1,
+      "abstained": 5,
+      "fp_p05": 1,
+      "fpr_p05": 1.0,
       "verdicts": {
-        "TIMEOUT": 1
+        "TIMEOUT": 5,
+        "MALWARE": 1
       }
     },
     "msvc_rich": {
@@ -70,32 +80,61 @@
       }
     },
     "rust_gnu": {
-      "total": 2,
-      "predicted": 0,
-      "abstained": 2,
-      "fp_p05": 0,
-      "fpr_p05": null,
-      "verdicts": {
-        "TIMEOUT": 2
-      }
-    },
-    "rust_msvc": {
-      "total": 4,
+      "total": 8,
       "predicted": 1,
-      "abstained": 3,
+      "abstained": 7,
       "fp_p05": 1,
       "fpr_p05": 1.0,
       "verdicts": {
-        "TIMEOUT": 3,
+        "TIMEOUT": 7,
         "MALWARE": 1
+      }
+    },
+    "rust_msvc": {
+      "total": 11,
+      "predicted": 3,
+      "abstained": 8,
+      "fp_p05": 3,
+      "fpr_p05": 1.0,
+      "verdicts": {
+        "TIMEOUT": 8,
+        "MALWARE": 3
       }
     }
   },
   "by_vendor_group": {
+    "vendor:bottom": {
+      "total": 3,
+      "predicted": 0,
+      "abstained": 3,
+      "fp_p05": 0,
+      "fpr_p05": null,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 0,
+      "verdicts": {
+        "TIMEOUT": 3
+      }
+    },
+    "vendor:efm_langserver": {
+      "total": 1,
+      "predicted": 1,
+      "abstained": 0,
+      "fp_p05": 1,
+      "fpr_p05": 1.0,
+      "fp_malware_3way": 1,
+      "fp_nonbenign_3way": 1,
+      "verdicts": {
+        "MALWARE": 1
+      }
+    },
     "vendor:fd": {
       "total": 1,
       "predicted": 0,
+      "abstained": 1,
       "fp_p05": 0,
+      "fpr_p05": null,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 0,
       "verdicts": {
         "TIMEOUT": 1
       }
@@ -103,7 +142,11 @@
     "vendor:ffmpeg": {
       "total": 2,
       "predicted": 2,
+      "abstained": 0,
       "fp_p05": 0,
+      "fpr_p05": 0.0,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 2,
       "verdicts": {
         "REVIEW": 2
       }
@@ -111,15 +154,35 @@
     "vendor:flameshot": {
       "total": 2,
       "predicted": 2,
+      "abstained": 0,
       "fp_p05": 0,
+      "fpr_p05": 0.0,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 0,
       "verdicts": {
         "BENIGN": 2
+      }
+    },
+    "vendor:grex": {
+      "total": 1,
+      "predicted": 1,
+      "abstained": 0,
+      "fp_p05": 1,
+      "fpr_p05": 1.0,
+      "fp_malware_3way": 1,
+      "fp_nonbenign_3way": 1,
+      "verdicts": {
+        "MALWARE": 1
       }
     },
     "vendor:hyperfine": {
       "total": 2,
       "predicted": 1,
+      "abstained": 1,
       "fp_p05": 1,
+      "fpr_p05": 1.0,
+      "fp_malware_3way": 1,
+      "fp_nonbenign_3way": 1,
       "verdicts": {
         "MALWARE": 1,
         "TIMEOUT": 1
@@ -128,15 +191,60 @@
     "vendor:just": {
       "total": 1,
       "predicted": 0,
+      "abstained": 1,
       "fp_p05": 0,
+      "fpr_p05": null,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 0,
       "verdicts": {
+        "TIMEOUT": 1
+      }
+    },
+    "vendor:lazydocker": {
+      "total": 2,
+      "predicted": 0,
+      "abstained": 2,
+      "fp_p05": 0,
+      "fpr_p05": null,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 0,
+      "verdicts": {
+        "TIMEOUT": 2
+      }
+    },
+    "vendor:lf": {
+      "total": 2,
+      "predicted": 0,
+      "abstained": 2,
+      "fp_p05": 0,
+      "fpr_p05": null,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 0,
+      "verdicts": {
+        "TIMEOUT": 2
+      }
+    },
+    "vendor:pastel": {
+      "total": 3,
+      "predicted": 2,
+      "abstained": 1,
+      "fp_p05": 2,
+      "fpr_p05": 1.0,
+      "fp_malware_3way": 2,
+      "fp_nonbenign_3way": 2,
+      "verdicts": {
+        "MALWARE": 2,
         "TIMEOUT": 1
       }
     },
     "vendor:peazip": {
       "total": 4,
       "predicted": 1,
+      "abstained": 3,
       "fp_p05": 1,
+      "fpr_p05": 1.0,
+      "fp_malware_3way": 1,
+      "fp_nonbenign_3way": 1,
       "verdicts": {
         "TIMEOUT": 3,
         "MALWARE": 1
@@ -145,7 +253,11 @@
     "vendor:procs": {
       "total": 1,
       "predicted": 0,
+      "abstained": 1,
       "fp_p05": 0,
+      "fpr_p05": null,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 0,
       "verdicts": {
         "TIMEOUT": 1
       }
@@ -153,7 +265,11 @@
     "vendor:putty": {
       "total": 4,
       "predicted": 4,
+      "abstained": 0,
       "fp_p05": 2,
+      "fpr_p05": 0.5,
+      "fp_malware_3way": 2,
+      "fp_nonbenign_3way": 2,
       "verdicts": {
         "MALWARE": 2,
         "BENIGN": 2
@@ -162,15 +278,71 @@
     "vendor:ripgrep": {
       "total": 1,
       "predicted": 0,
+      "abstained": 1,
       "fp_p05": 0,
+      "fpr_p05": null,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 0,
       "verdicts": {
         "TIMEOUT": 1
+      }
+    },
+    "vendor:sd": {
+      "total": 2,
+      "predicted": 0,
+      "abstained": 2,
+      "fp_p05": 0,
+      "fpr_p05": null,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 0,
+      "verdicts": {
+        "TIMEOUT": 2
+      }
+    },
+    "vendor:typos": {
+      "total": 1,
+      "predicted": 0,
+      "abstained": 1,
+      "fp_p05": 0,
+      "fpr_p05": null,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 0,
+      "verdicts": {
+        "TIMEOUT": 1
+      }
+    },
+    "vendor:watchexec": {
+      "total": 1,
+      "predicted": 0,
+      "abstained": 1,
+      "fp_p05": 0,
+      "fpr_p05": null,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 0,
+      "verdicts": {
+        "TIMEOUT": 1
+      }
+    },
+    "vendor:websocat": {
+      "total": 2,
+      "predicted": 0,
+      "abstained": 2,
+      "fp_p05": 0,
+      "fpr_p05": null,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 0,
+      "verdicts": {
+        "TIMEOUT": 2
       }
     },
     "vendor:yq": {
       "total": 1,
       "predicted": 0,
+      "abstained": 1,
       "fp_p05": 0,
+      "fpr_p05": null,
+      "fp_malware_3way": 0,
+      "fp_nonbenign_3way": 0,
       "verdicts": {
         "TIMEOUT": 1
       }
