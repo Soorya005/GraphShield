@@ -4,11 +4,9 @@
 - The key value appeared in a process-argument listing during the first bulk attempt. User explicitly accepted this exposure and authorized continuation; future runs use the private launcher.
 - Historical Rich result: `32/92` readable malware (`34.8%`) positive; `99/191` unavailable/unreadable are unknown. Do not use the stale all-false `malware_toolchain_tags.csv` or old `2/5/12` counts.
 - Separate theZoo cohort: 160 SHA-verified PEs, 148 Rich-positive, 153 CFG successes, 7 timeouts; 65 input families, 63 success families, 2 successful GCC/MinGW, no Go.
-- Benign uniform CFGs: 1,721 successes; median `3,597` nodes, p90 `20,630`. The 66 base timeouts have no node counts.
-- Base benign timeout tags: MSVC 49, non-rich/other 15, GCC/MinGW 1, Go 1; architectures are 39 x64 / 27 x86.
+- Benign base: 1,721 CFG successes (median `3,597`, p90 `20,630`); 66 timeouts (MSVC 49, other 15, GCC/MinGW 1, Go 1; x64=39/x86=27).
 - Initial non-MSVC expansion remains 33 files / 19 vendors / 17 CFG successes; serial retry recovered none of its 16 timeouts (11 x64 / 5 x86; rust_msvc=6, rust_gnu=4, Delphi/FPC=3, Go=2, GCC/MinGW=1). Original assignments unchanged.
-- Final official-release pass added 40 SHA-verified PEs from 21 new vendors; combined expansion is 73 files across 40 vendors, with 33 CFG successes and 40 timeouts.
-- New 40-row split is frozen in the working tree; old 33 vendor/split/fold assignments are unchanged. Holdout has 37 files (16 successes, 21 timeouts); train has 36 (17 successes, 19 timeouts).
+- Final official-release pass added 40 SHA-verified PEs from 21 vendors; combined 73/40-vendor expansion has 33 successes/40 timeouts. Its 40-row split is frozen, original 33 assignments unchanged; holdout 37 (16/21), train 36 (17/19) success/timeout.
 - Across all 73 rows, successes are x64=28/x86=5; timeouts are x64=26/x86=14. All samples are benign; no malware rows were added.
 - Commit b179637 froze the updated protocol split and collection manifest before scoring; scoring outputs are now written to outputs_v3 and must be committed.
 - Enlarged v2 holdout: 37 files / 20 vendors, 14 predicted / 23 timeout, strict FPR 8/14 (57.14%), non-BENIGN 10/14 (71.43%), vendor-clustered 95% CI [28.57%, 100.0%].
