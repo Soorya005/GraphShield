@@ -1,20 +1,20 @@
 # GraphShield handoff — 2026-12-04
-- `.github/copilot-instructions.md` mirrors root `copilot-instructions..md`; the requested root `graphshield_execution_roadmap.md` is absent (related roadmap: `data_v3/EXECUTION_ROADMAP.md`).
-- WSL2 Ubuntu-22.04 works; `/home/sungod/graphshield_v3/venv` has `angr==9.2.213` and `capstone==5.0.6`. Prior single `get_info` and `get_file` requests returned HTTP 403 `unknown_auth_key`.
-- The key value appeared in a process-argument listing during the first bulk attempt. User explicitly accepted this exposure and authorized continuation; future runs use the private launcher.
-- Historical Rich result: `32/92` readable malware (`34.8%`) positive; `99/191` unavailable/unreadable are unknown. Do not use the stale all-false `malware_toolchain_tags.csv` or old `2/5/12` counts.
-- Separate theZoo cohort: 160 SHA-verified PEs, 148 Rich-positive, 153 CFG successes, 7 timeouts; 65 input families, 63 success families, 2 successful GCC/MinGW, no Go.
-- Benign base: 1,721 CFG successes (median `3,597`, p90 `20,630`); 66 timeouts (MSVC 49, other 15, GCC/MinGW 1, Go 1; x64=39/x86=27).
-- Initial non-MSVC expansion remains 33 files / 19 vendors / 17 CFG successes; serial retry recovered none of its 16 timeouts (11 x64 / 5 x86; rust_msvc=6, rust_gnu=4, Delphi/FPC=3, Go=2, GCC/MinGW=1). Original assignments unchanged.
-- Final official-release pass added 40 SHA-verified PEs from 21 vendors; combined 73/40-vendor expansion has 33 successes/40 timeouts. Its 40-row split is frozen, original 33 assignments unchanged; holdout 37 (16/21), train 36 (17/19) success/timeout.
-- Across all 73 rows, successes are x64=28/x86=5; timeouts are x64=26/x86=14. All samples are benign; no malware rows were added.
-- Commit b179637 froze the updated protocol split and collection manifest before scoring; scoring outputs are now written to outputs_v3 and must be committed.
-- Enlarged v2 holdout: 37 files / 20 vendors, 14 predicted / 23 timeout, strict FPR 8/14 (57.14%), non-BENIGN 10/14 (71.43%), vendor-clustered 95% CI [28.57%, 100.0%].
-- Fallback combines 153 theZoo CFGs with 305 cached `normalize=True, data_references=False` graphs only with SHA deduplication and per-SHA extraction disclosure; limits include 13 cached families, x64 non-CS `n=24`, source/era confounding, 2 theZoo GCC/MinGW successes, and Criterion 2's `n≥30` requirement.
-- `docs/RESULTS_DRAFT.md` and the three `data_v3` plans record corrected claims, retry outcomes, historical `n=9` labeling, source/era caveats, and descriptive acceptance limits.
-- Canary: 5/5 MalwareBazaar ZIPs decrypted and SHA-256 matched; 4 CFGs succeeded, 1 timed out. The private WSL launcher resumed the remaining API targets serially.
-- Halted at the retrieval gate: 179/736 Bazaar samples SHA-verified (24.3%); 555 HTTP 403, 1 HTTP 429, 1 file-not-found; 160 CFG successes and 19 timeouts.
-- Gate also failed for families: 14/33 MalwareBazaar families had zero CFG successes. theZoo log has 153 successes, 7 timeouts, 4 not retrieved; raw staging is empty.
-- Partial QA: 314 CFG files exist (313 durable success rows plus 1 unlogged CFG); malware nodes n=314, median 4,310, p90 16,869; timeouts x86=25/x64=1.
-- Era coverage: benign baseline 1,787 PEs (year n=1,783; median 2026, range 1970-2106); benign expansion 73 (year n=56; median 2026, range 2008-2026); Bazaar retrieved n=179 (year n=167; median 2020, range 1992-2026); prior theZoo year field unavailable.
-- No malware rows were added to protocol_splits_v3.csv and no v3 training ran; no payload was executed. Do not retry until investigating 403s and receiving a fresh explicit go.
+- Read `.github/copilot-instructions.md`; the requested root `graphshield_execution_roadmap.md` is absent (the related roadmap is `data_v3/EXECUTION_ROADMAP.md`).
+- WSL2 Ubuntu-22.04 works; `/home/sungod/graphshield_v3/venv` has `angr==9.2.213` and `capstone==5.0.6`.
+- MalwareBazaar retrieval remains halted: 179/736 verified (24.3%), 555 HTTP 403, 1 HTTP 429, and 1 not-found; no new API calls or downloads were made in this task.
+- The historical manifest has no request chronology/body; first-403 index/time, prior successes, and failure consecutiveness cannot be recovered. Bulk 403 text is absent; the separate earlier response was `unknown_auth_key`, not attributable to bulk.
+- Official [abuse.ch FAQ](https://bazaar.abuse.ch/faq/) states 2,000 file downloads per IP per day; no separate hourly rule was found, and neither establishes a cause for these 403s.
+- Retrieval guard now treats 403/429 as immediate failures, persists request index/time/body with key redaction, restores streaks, and stops at 10; 4 focused tests pass.
+- The reviewed guard script was copied into WSL ext4 with a backup and hash verification; it was not run.
+- Backfilled the orphan SHA in the WSL extraction manifest: retrieval remains `MB_HTTP_403`, extraction is `SUCCESS`, 6,382 nodes / 10,200 edges; elapsed time unknown.
+- Correct Rich result is 32/92 readable malware positive (34.8%); the other 99/191 are missing/unreadable and unknown. Retire buggy `0/191`, `0/92`, `2/5/12`, and `89.5%-vs-0`.
+- Benign v3 CFGs: 1,721 successes (median 3,597 nodes; p90 20,630) and 66 timeouts; expansion remains 33/73 CFG successes.
+- Linker 14.x: benign 1,752/1,860; theZoo 13/160; MalwareBazaar 64/179. MalwareBazaar also has atypical linker majors 0 and 32.
+- PE years: benign 1,839/1,860 known (median 2026; 1970–2106), Bazaar 167/179 (median 2020; 1992–2026), theZoo unavailable; future benign dates weaken timestamp-era validity.
+- Source is perfectly aligned with label in these selected cohorts; linker major is strongly associated but not perfect. Treat both as descriptive confounds, not learned-feature evidence.
+- The 313 new success SHAs match the full 4,124-file stage2 cache, but exact SHA/family overlap against the 305-graph cache subset is unavailable.
+- Fallback ceiling is 458 graphs / 63–76 families before dedup; at most 443 CV candidates plus 15 sealed cached graphs. Keep the 15 sealed graphs out of CV.
+- Fallback known linker strata are partial: theZoo 14.x 13 vs benign 1,752; older 147 vs benign 108. Cached linker tags remain unresolved.
+- Criterion 1 holdout is descriptive (8/14 strict FPR; cluster CI 28.57%–100%); at n=14, only 0 false positives would meet the <25% exact upper-bound goal, with 22.9% IID power at true 10% FPR.
+- Criterion 2 remains inconclusive: theZoo has 2 successful GCC/MinGW and no Go; cached tags, overlap, and eligible family-grouped n remain unresolved.
+- No malware split rows were added, no training ran, and no payload was executed; exact 305-subset membership is the missing input for overlap resolution.
