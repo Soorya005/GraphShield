@@ -17,3 +17,4 @@
 - Canary (2026-12-04): 5/5 MalwareBazaar ZIPs decrypted and SHA-256 matched; 4 CFGs succeeded and 1 timed out; no raw staged files remain. The last durable log still held 731 earlier `MB_HTTP_403` rows when bulk was interrupted.
 - Updated runner targets only the 736 Bazaar rows, gates on at least 70% SHA-verified retrieval and nonzero-success families, checkpoints each row, and records timestamp year/linker for subsequent extracts.
 - Resume authorized by user despite prior process-list exposure; private WSL launcher runs under ext4. Resume plan: 716 Bazaar targets; first progress checkpoint 20/716. 173 CFGs already exist (153 prior + 20 new); no split update or v3 training yet.
+- No payloads have been executed; keep frozen split untouched until retrieval and all requested QA tables are ready.
