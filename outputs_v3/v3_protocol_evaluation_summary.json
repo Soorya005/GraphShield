@@ -1,0 +1,1655 @@
+{
+  "seeds": [
+    43,
+    44,
+    45
+  ],
+  "per_seed_fold0_thresholds": {
+    "43": {
+      "tau_val_bacc": 0.6146369576454163,
+      "tau_val_fpr1": 0.6632171273231506
+    },
+    "44": {
+      "tau_val_bacc": 0.3595236539840698,
+      "tau_val_fpr1": 0.8567373752593994
+    },
+    "45": {
+      "tau_val_bacc": 0.240739420056343,
+      "tau_val_fpr1": 0.9028081297874452
+    }
+  },
+  "per_seed_fold_summary_p05": {
+    "43": [
+      {
+        "fold": 0,
+        "tau_val_bacc": 0.6146369576454163,
+        "tau_val_fpr1": 0.6632171273231506,
+        "n": 404,
+        "n_benign": 256,
+        "n_malware": 148,
+        "tp": 146,
+        "fp": 16,
+        "roc_auc": 0.991870777027027,
+        "tpr": 0.9864864864864865,
+        "fpr": 0.0625,
+        "bacc": 0.9619932432432432
+      },
+      {
+        "fold": 1,
+        "tau_val_bacc": 0.147692322731018,
+        "tau_val_fpr1": 0.9087345600128174,
+        "n": 391,
+        "n_benign": 251,
+        "n_malware": 140,
+        "tp": 120,
+        "fp": 9,
+        "roc_auc": 0.9825554923164486,
+        "tpr": 0.8571428571428571,
+        "fpr": 0.035856573705179286,
+        "bacc": 0.910643141718839
+      },
+      {
+        "fold": 2,
+        "tau_val_bacc": 0.4109188616275787,
+        "tau_val_fpr1": 0.9805456399917604,
+        "n": 491,
+        "n_benign": 263,
+        "n_malware": 228,
+        "tp": 176,
+        "fp": 14,
+        "roc_auc": 0.9504869588419719,
+        "tpr": 0.7719298245614035,
+        "fpr": 0.053231939163498096,
+        "bacc": 0.8593489426989527
+      },
+      {
+        "fold": 3,
+        "tau_val_bacc": 0.4919034242630005,
+        "tau_val_fpr1": 0.9851672053337096,
+        "n": 406,
+        "n_benign": 265,
+        "n_malware": 141,
+        "tp": 129,
+        "fp": 37,
+        "roc_auc": 0.9407734510905928,
+        "tpr": 0.9148936170212766,
+        "fpr": 0.13962264150943396,
+        "bacc": 0.8876354877559214
+      },
+      {
+        "fold": 4,
+        "tau_val_bacc": 0.4996020197868347,
+        "tau_val_fpr1": 0.918982982635498,
+        "n": 387,
+        "n_benign": 239,
+        "n_malware": 148,
+        "tp": 133,
+        "fp": 19,
+        "roc_auc": 0.9812563609634739,
+        "tpr": 0.8986486486486487,
+        "fpr": 0.0794979079497908,
+        "bacc": 0.9095753703494289
+      }
+    ],
+    "44": [
+      {
+        "fold": 0,
+        "tau_val_bacc": 0.3595236539840698,
+        "tau_val_fpr1": 0.8567373752593994,
+        "n": 404,
+        "n_benign": 256,
+        "n_malware": 148,
+        "tp": 142,
+        "fp": 19,
+        "roc_auc": 0.990551097972973,
+        "tpr": 0.9594594594594594,
+        "fpr": 0.07421875,
+        "bacc": 0.9426203547297297
+      },
+      {
+        "fold": 1,
+        "tau_val_bacc": 0.2334371209144592,
+        "tau_val_fpr1": 0.9188095331192015,
+        "n": 391,
+        "n_benign": 251,
+        "n_malware": 140,
+        "tp": 131,
+        "fp": 12,
+        "roc_auc": 0.9829538986909505,
+        "tpr": 0.9357142857142857,
+        "fpr": 0.04780876494023904,
+        "bacc": 0.9439527603870234
+      },
+      {
+        "fold": 2,
+        "tau_val_bacc": 0.3089330792427063,
+        "tau_val_fpr1": 0.974785327911377,
+        "n": 491,
+        "n_benign": 263,
+        "n_malware": 228,
+        "tp": 188,
+        "fp": 20,
+        "roc_auc": 0.9516543259288907,
+        "tpr": 0.8245614035087719,
+        "fpr": 0.07604562737642585,
+        "bacc": 0.8742578880661731
+      },
+      {
+        "fold": 3,
+        "tau_val_bacc": 0.2385365813970565,
+        "tau_val_fpr1": 0.8696768283843994,
+        "n": 406,
+        "n_benign": 265,
+        "n_malware": 141,
+        "tp": 110,
+        "fp": 44,
+        "roc_auc": 0.8962397966010973,
+        "tpr": 0.7801418439716312,
+        "fpr": 0.1660377358490566,
+        "bacc": 0.8070520540612873
+      },
+      {
+        "fold": 4,
+        "tau_val_bacc": 0.5399558544158936,
+        "tau_val_fpr1": 0.9603466987609864,
+        "n": 387,
+        "n_benign": 239,
+        "n_malware": 148,
+        "tp": 146,
+        "fp": 15,
+        "roc_auc": 0.9823589279656224,
+        "tpr": 0.9864864864864865,
+        "fpr": 0.06276150627615062,
+        "bacc": 0.961862490105168
+      }
+    ],
+    "45": [
+      {
+        "fold": 0,
+        "tau_val_bacc": 0.240739420056343,
+        "tau_val_fpr1": 0.9028081297874452,
+        "n": 404,
+        "n_benign": 256,
+        "n_malware": 148,
+        "tp": 140,
+        "fp": 14,
+        "roc_auc": 0.9880437077702703,
+        "tpr": 0.9459459459459459,
+        "fpr": 0.0546875,
+        "bacc": 0.945629222972973
+      },
+      {
+        "fold": 1,
+        "tau_val_bacc": 0.1472238451242447,
+        "tau_val_fpr1": 0.8682310581207275,
+        "n": 391,
+        "n_benign": 251,
+        "n_malware": 140,
+        "tp": 113,
+        "fp": 3,
+        "roc_auc": 0.9852874217416051,
+        "tpr": 0.8071428571428572,
+        "fpr": 0.01195219123505976,
+        "bacc": 0.8975953329538987
+      },
+      {
+        "fold": 2,
+        "tau_val_bacc": 0.3459663391113281,
+        "tau_val_fpr1": 0.982069492340088,
+        "n": 491,
+        "n_benign": 263,
+        "n_malware": 228,
+        "tp": 170,
+        "fp": 16,
+        "roc_auc": 0.9388132879727837,
+        "tpr": 0.7456140350877193,
+        "fpr": 0.060836501901140684,
+        "bacc": 0.8423887665932893
+      },
+      {
+        "fold": 3,
+        "tau_val_bacc": 0.5541917085647583,
+        "tau_val_fpr1": 0.9611986875534058,
+        "n": 406,
+        "n_benign": 265,
+        "n_malware": 141,
+        "tp": 133,
+        "fp": 45,
+        "roc_auc": 0.9466345510504482,
+        "tpr": 0.9432624113475178,
+        "fpr": 0.16981132075471697,
+        "bacc": 0.8867255452964005
+      },
+      {
+        "fold": 4,
+        "tau_val_bacc": 0.7551448941230774,
+        "tau_val_fpr1": 0.8005005121231079,
+        "n": 387,
+        "n_benign": 239,
+        "n_malware": 148,
+        "tp": 136,
+        "fp": 10,
+        "roc_auc": 0.9845357910211466,
+        "tpr": 0.918918918918919,
+        "fpr": 0.04184100418410042,
+        "bacc": 0.9385389573674092
+      }
+    ]
+  },
+  "standard_oof_metrics": {
+    "oof_overall@p05": {
+      "roc_auc": {
+        "mean": 0.9647,
+        "sd": 0.001
+      },
+      "tpr": {
+        "mean": 0.8749,
+        "sd": 0.0155
+      },
+      "fpr": {
+        "mean": 0.0767,
+        "sd": 0.0088
+      },
+      "bacc": {
+        "mean": 0.8991,
+        "sd": 0.0035
+      },
+      "n": 2079,
+      "n_benign": 1274,
+      "n_malware": 805
+    },
+    "oof_overall@tau_val_bacc": {
+      "roc_auc": {
+        "mean": 0.9647,
+        "sd": 0.001
+      },
+      "tpr": {
+        "mean": 0.9072,
+        "sd": 0.0304
+      },
+      "fpr": {
+        "mean": 0.0965,
+        "sd": 0.0126
+      },
+      "bacc": {
+        "mean": 0.9054,
+        "sd": 0.0127
+      },
+      "n": 2079,
+      "n_benign": 1274,
+      "n_malware": 805
+    },
+    "oof_overall@tau_val_fpr1": {
+      "roc_auc": {
+        "mean": 0.9647,
+        "sd": 0.001
+      },
+      "tpr": {
+        "mean": 0.511,
+        "sd": 0.0509
+      },
+      "fpr": {
+        "mean": 0.0196,
+        "sd": 0.0076
+      },
+      "bacc": {
+        "mean": 0.7457,
+        "sd": 0.0232
+      },
+      "n": 2079,
+      "n_benign": 1274,
+      "n_malware": 805
+    },
+    "oof_x86@p05": {
+      "roc_auc": {
+        "mean": 0.9865,
+        "sd": 0.0013
+      },
+      "tpr": {
+        "mean": 0.9428,
+        "sd": 0.0108
+      },
+      "fpr": {
+        "mean": 0.0405,
+        "sd": 0.008
+      },
+      "bacc": {
+        "mean": 0.9512,
+        "sd": 0.0022
+      },
+      "n": 1310,
+      "n_benign": 692,
+      "n_malware": 618
+    },
+    "oof_x86@tau_val_bacc": {
+      "roc_auc": {
+        "mean": 0.9865,
+        "sd": 0.0013
+      },
+      "tpr": {
+        "mean": 0.9617,
+        "sd": 0.0157
+      },
+      "fpr": {
+        "mean": 0.0549,
+        "sd": 0.0087
+      },
+      "bacc": {
+        "mean": 0.9534,
+        "sd": 0.0059
+      },
+      "n": 1310,
+      "n_benign": 692,
+      "n_malware": 618
+    },
+    "oof_x86@tau_val_fpr1": {
+      "roc_auc": {
+        "mean": 0.9865,
+        "sd": 0.0013
+      },
+      "tpr": {
+        "mean": 0.6073,
+        "sd": 0.0537
+      },
+      "fpr": {
+        "mean": 0.0101,
+        "sd": 0.0029
+      },
+      "bacc": {
+        "mean": 0.7986,
+        "sd": 0.0269
+      },
+      "n": 1310,
+      "n_benign": 692,
+      "n_malware": 618
+    },
+    "oof_x64@p05": {
+      "roc_auc": {
+        "mean": 0.8855,
+        "sd": 0.0107
+      },
+      "tpr": {
+        "mean": 0.6506,
+        "sd": 0.0327
+      },
+      "fpr": {
+        "mean": 0.1197,
+        "sd": 0.0109
+      },
+      "bacc": {
+        "mean": 0.7655,
+        "sd": 0.0127
+      },
+      "n": 769,
+      "n_benign": 582,
+      "n_malware": 187
+    },
+    "oof_x64@tau_val_bacc": {
+      "roc_auc": {
+        "mean": 0.8855,
+        "sd": 0.0107
+      },
+      "tpr": {
+        "mean": 0.7273,
+        "sd": 0.0788
+      },
+      "fpr": {
+        "mean": 0.146,
+        "sd": 0.0174
+      },
+      "bacc": {
+        "mean": 0.7906,
+        "sd": 0.0358
+      },
+      "n": 769,
+      "n_benign": 582,
+      "n_malware": 187
+    },
+    "oof_x64@tau_val_fpr1": {
+      "roc_auc": {
+        "mean": 0.8855,
+        "sd": 0.0107
+      },
+      "tpr": {
+        "mean": 0.1925,
+        "sd": 0.0424
+      },
+      "fpr": {
+        "mean": 0.0309,
+        "sd": 0.0141
+      },
+      "bacc": {
+        "mean": 0.5808,
+        "sd": 0.0156
+      },
+      "n": 769,
+      "n_benign": 582,
+      "n_malware": 187
+    },
+    "oof_x64_non_cs@p05": {
+      "roc_auc": {
+        "mean": 0.9103,
+        "sd": 0.0068
+      },
+      "tpr": {
+        "mean": 0.7698,
+        "sd": 0.0418
+      },
+      "fpr": {
+        "mean": 0.1197,
+        "sd": 0.0109
+      },
+      "bacc": {
+        "mean": 0.8251,
+        "sd": 0.0259
+      },
+      "n": 666,
+      "n_benign": 582,
+      "n_malware": 84
+    },
+    "oof_x64_non_cs@tau_val_bacc": {
+      "roc_auc": {
+        "mean": 0.9103,
+        "sd": 0.0068
+      },
+      "tpr": {
+        "mean": 0.8373,
+        "sd": 0.0451
+      },
+      "fpr": {
+        "mean": 0.146,
+        "sd": 0.0174
+      },
+      "bacc": {
+        "mean": 0.8456,
+        "sd": 0.0265
+      },
+      "n": 666,
+      "n_benign": 582,
+      "n_malware": 84
+    },
+    "oof_x64_non_cs@tau_val_fpr1": {
+      "roc_auc": {
+        "mean": 0.9103,
+        "sd": 0.0068
+      },
+      "tpr": {
+        "mean": 0.2778,
+        "sd": 0.0698
+      },
+      "fpr": {
+        "mean": 0.0309,
+        "sd": 0.0141
+      },
+      "bacc": {
+        "mean": 0.6234,
+        "sd": 0.0381
+      },
+      "n": 666,
+      "n_benign": 582,
+      "n_malware": 84
+    },
+    "fold2_cobaltstrike@p05": {
+      "tpr": {
+        "mean": 0.605,
+        "sd": 0.0688
+      },
+      "n": 119,
+      "n_benign": 0,
+      "n_malware": 119
+    },
+    "fold2_cobaltstrike@tau_val_bacc": {
+      "tpr": {
+        "mean": 0.6779,
+        "sd": 0.1051
+      },
+      "n": 119,
+      "n_benign": 0,
+      "n_malware": 119
+    },
+    "fold2_cobaltstrike@tau_val_fpr1": {
+      "tpr": {
+        "mean": 0.1148,
+        "sd": 0.0842
+      },
+      "n": 119,
+      "n_benign": 0,
+      "n_malware": 119
+    },
+    "oof_msvc_benign@p05": {
+      "fpr": {
+        "mean": 0.0381,
+        "sd": 0.0068
+      },
+      "n": 1208,
+      "n_benign": 1208,
+      "n_malware": 0
+    },
+    "oof_msvc_benign@tau_val_bacc": {
+      "fpr": {
+        "mean": 0.0563,
+        "sd": 0.0117
+      },
+      "n": 1208,
+      "n_benign": 1208,
+      "n_malware": 0
+    },
+    "oof_msvc_benign@tau_val_fpr1": {
+      "fpr": {
+        "mean": 0.005,
+        "sd": 0.0
+      },
+      "n": 1208,
+      "n_benign": 1208,
+      "n_malware": 0
+    }
+  },
+  "oof_cluster_bootstrap_95ci": {
+    "seed43": {
+      "malware_family_tpr_05": {
+        "point": 0.8745,
+        "ci95": [
+          0.7827,
+          0.9501
+        ],
+        "n": 805,
+        "n_clusters": 86
+      },
+      "benign_vendor_fpr_05": {
+        "point": 0.0746,
+        "ci95": [
+          0.0351,
+          0.1354
+        ],
+        "n": 1274,
+        "n_clusters": 422
+      },
+      "benign_group_fpr_05": {
+        "point": 0.0746,
+        "ci95": [
+          0.0393,
+          0.1281
+        ],
+        "n": 1274,
+        "n_clusters": 547
+      }
+    },
+    "seed44": {
+      "malware_family_tpr_05": {
+        "point": 0.8907,
+        "ci95": [
+          0.8188,
+          0.9548
+        ],
+        "n": 805,
+        "n_clusters": 86
+      },
+      "benign_vendor_fpr_05": {
+        "point": 0.0863,
+        "ci95": [
+          0.0399,
+          0.146
+        ],
+        "n": 1274,
+        "n_clusters": 422
+      },
+      "benign_group_fpr_05": {
+        "point": 0.0863,
+        "ci95": [
+          0.0487,
+          0.1428
+        ],
+        "n": 1274,
+        "n_clusters": 547
+      }
+    },
+    "seed45": {
+      "malware_family_tpr_05": {
+        "point": 0.8596,
+        "ci95": [
+          0.7555,
+          0.9503
+        ],
+        "n": 805,
+        "n_clusters": 86
+      },
+      "benign_vendor_fpr_05": {
+        "point": 0.0691,
+        "ci95": [
+          0.0301,
+          0.1235
+        ],
+        "n": 1274,
+        "n_clusters": 422
+      },
+      "benign_group_fpr_05": {
+        "point": 0.0691,
+        "ci95": [
+          0.0347,
+          0.1205
+        ],
+        "n": 1274,
+        "n_clusters": 547
+      }
+    }
+  },
+  "holdout_and_sealed": {
+    "holdout_x64_benign_fpr@p05": {
+      "fpr": {
+        "mean": 0.037,
+        "sd": 0.015
+      },
+      "fp": {
+        "mean": 12.6667,
+        "sd": 5.1316
+      },
+      "tp": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "n": 342,
+      "n_benign": 342,
+      "n_malware": 0
+    },
+    "holdout_x64_benign_fpr@tau_val_bacc": {
+      "fpr": {
+        "mean": 0.0458,
+        "sd": 0.0221
+      },
+      "fp": {
+        "mean": 15.6667,
+        "sd": 7.5719
+      },
+      "tp": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "n": 342,
+      "n_benign": 342,
+      "n_malware": 0
+    },
+    "holdout_x64_benign_fpr@tau_val_fpr1": {
+      "fpr": {
+        "mean": 0.0107,
+        "sd": 0.0034
+      },
+      "fp": {
+        "mean": 3.6667,
+        "sd": 1.1547
+      },
+      "tp": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "n": 342,
+      "n_benign": 342,
+      "n_malware": 0
+    },
+    "holdout_v2_third_party@p05": {
+      "fpr": {
+        "mean": 0.5043,
+        "sd": 0.0971
+      },
+      "fp": {
+        "mean": 19.6667,
+        "sd": 3.7859
+      },
+      "tp": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "n": 39,
+      "n_benign": 39,
+      "n_malware": 0
+    },
+    "holdout_v2_third_party@tau_val_bacc": {
+      "fpr": {
+        "mean": 0.547,
+        "sd": 0.1801
+      },
+      "fp": {
+        "mean": 21.3333,
+        "sd": 7.0238
+      },
+      "tp": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "n": 39,
+      "n_benign": 39,
+      "n_malware": 0
+    },
+    "holdout_v2_third_party@tau_val_fpr1": {
+      "fpr": {
+        "mean": 0.2906,
+        "sd": 0.0534
+      },
+      "fp": {
+        "mean": 11.3333,
+        "sd": 2.0817
+      },
+      "tp": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "n": 39,
+      "n_benign": 39,
+      "n_malware": 0
+    },
+    "holdout_v3_toolchain@p05": {
+      "fpr": {
+        "mean": 0.6042,
+        "sd": 0.1301
+      },
+      "fp": {
+        "mean": 9.6667,
+        "sd": 2.0817
+      },
+      "tp": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "n": 16,
+      "n_benign": 16,
+      "n_malware": 0
+    },
+    "holdout_v3_toolchain@tau_val_bacc": {
+      "fpr": {
+        "mean": 0.7083,
+        "sd": 0.0722
+      },
+      "fp": {
+        "mean": 11.3333,
+        "sd": 1.1547
+      },
+      "tp": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "n": 16,
+      "n_benign": 16,
+      "n_malware": 0
+    },
+    "holdout_v3_toolchain@tau_val_fpr1": {
+      "fpr": {
+        "mean": 0.4167,
+        "sd": 0.2954
+      },
+      "fp": {
+        "mean": 6.6667,
+        "sd": 4.7258
+      },
+      "tp": {
+        "mean": 0.0,
+        "sd": 0.0
+      },
+      "n": 16,
+      "n_benign": 16,
+      "n_malware": 0
+    },
+    "sealed@p05": {
+      "roc_auc": {
+        "mean": 0.9125,
+        "sd": 0.0253
+      },
+      "tpr": {
+        "mean": 0.955,
+        "sd": 0.0563
+      },
+      "fpr": {
+        "mean": 0.4096,
+        "sd": 0.0986
+      },
+      "bacc": {
+        "mean": 0.7727,
+        "sd": 0.056
+      },
+      "fp": {
+        "mean": 34.0,
+        "sd": 8.1854
+      },
+      "tp": {
+        "mean": 35.3333,
+        "sd": 2.0817
+      },
+      "n": 120,
+      "n_benign": 83,
+      "n_malware": 37
+    },
+    "sealed@tau_val_bacc": {
+      "roc_auc": {
+        "mean": 0.9125,
+        "sd": 0.0253
+      },
+      "tpr": {
+        "mean": 0.973,
+        "sd": 0.027
+      },
+      "fpr": {
+        "mean": 0.4337,
+        "sd": 0.1621
+      },
+      "bacc": {
+        "mean": 0.7696,
+        "sd": 0.0786
+      },
+      "fp": {
+        "mean": 36.0,
+        "sd": 13.4536
+      },
+      "tp": {
+        "mean": 36.0,
+        "sd": 1.0
+      },
+      "n": 120,
+      "n_benign": 83,
+      "n_malware": 37
+    },
+    "sealed@tau_val_fpr1": {
+      "roc_auc": {
+        "mean": 0.9125,
+        "sd": 0.0253
+      },
+      "tpr": {
+        "mean": 0.8378,
+        "sd": 0.0936
+      },
+      "fpr": {
+        "mean": 0.1727,
+        "sd": 0.0664
+      },
+      "bacc": {
+        "mean": 0.8326,
+        "sd": 0.0387
+      },
+      "fp": {
+        "mean": 14.3333,
+        "sd": 5.5076
+      },
+      "tp": {
+        "mean": 31.0,
+        "sd": 3.4641
+      },
+      "n": 120,
+      "n_benign": 83,
+      "n_malware": 37
+    }
+  },
+  "linker_stratified_oof": {
+    "14.x@p05": {
+      "roc_auc": {
+        "mean": 0.9568,
+        "sd": 0.0046
+      },
+      "tpr": {
+        "mean": 0.72,
+        "sd": 0.04
+      },
+      "fpr": {
+        "mean": 0.0369,
+        "sd": 0.0074
+      },
+      "bacc": {
+        "mean": 0.8416,
+        "sd": 0.0168
+      },
+      "n": 1437,
+      "n_benign": 1212,
+      "n_malware": 225,
+      "per_seed_ci95": {
+        "seed43": {
+          "tpr_cp95": [
+            0.6565,
+            0.7776
+          ],
+          "fpr_cp95": [
+            0.0237,
+            0.0447
+          ],
+          "tpr_family_boot95": [
+            0.5622,
+            0.8727
+          ],
+          "fpr_vendor_boot95": [
+            0.0153,
+            0.0513
+          ]
+        },
+        "seed44": {
+          "tpr_cp95": [
+            0.6987,
+            0.8143
+          ],
+          "fpr_cp95": [
+            0.0344,
+            0.0587
+          ],
+          "tpr_family_boot95": [
+            0.5986,
+            0.9258
+          ],
+          "fpr_vendor_boot95": [
+            0.0198,
+            0.065
+          ]
+        },
+        "seed45": {
+          "tpr_cp95": [
+            0.6147,
+            0.7404
+          ],
+          "fpr_cp95": [
+            0.023,
+            0.0437
+          ],
+          "tpr_family_boot95": [
+            0.4866,
+            0.875
+          ],
+          "fpr_vendor_boot95": [
+            0.0129,
+            0.0467
+          ]
+        }
+      }
+    },
+    "14.x@tau_val_bacc": {
+      "roc_auc": {
+        "mean": 0.9568,
+        "sd": 0.0046
+      },
+      "tpr": {
+        "mean": 0.7778,
+        "sd": 0.0495
+      },
+      "fpr": {
+        "mean": 0.0575,
+        "sd": 0.0136
+      },
+      "bacc": {
+        "mean": 0.8601,
+        "sd": 0.0234
+      },
+      "n": 1437,
+      "n_benign": 1212,
+      "n_malware": 225,
+      "per_seed_ci95": {
+        "seed43": {
+          "tpr_cp95": [
+            0.7082,
+            0.8223
+          ],
+          "fpr_cp95": [
+            0.0315,
+            0.055
+          ],
+          "tpr_family_boot95": [
+            0.6355,
+            0.8982
+          ],
+          "fpr_vendor_boot95": [
+            0.0181,
+            0.061
+          ]
+        },
+        "seed44": {
+          "tpr_cp95": [
+            0.7756,
+            0.8776
+          ],
+          "fpr_cp95": [
+            0.0542,
+            0.0833
+          ],
+          "tpr_family_boot95": [
+            0.6912,
+            0.9452
+          ],
+          "fpr_vendor_boot95": [
+            0.0279,
+            0.099
+          ]
+        },
+        "seed45": {
+          "tpr_cp95": [
+            0.6705,
+            0.7899
+          ],
+          "fpr_cp95": [
+            0.0497,
+            0.0779
+          ],
+          "tpr_family_boot95": [
+            0.5729,
+            0.9
+          ],
+          "fpr_vendor_boot95": [
+            0.0312,
+            0.0882
+          ]
+        }
+      }
+    },
+    "older_or_other@p05": {
+      "roc_auc": {
+        "mean": 0.7103,
+        "sd": 0.0138
+      },
+      "tpr": {
+        "mean": 0.9349,
+        "sd": 0.0061
+      },
+      "fpr": {
+        "mean": 0.8548,
+        "sd": 0.0559
+      },
+      "bacc": {
+        "mean": 0.5401,
+        "sd": 0.0255
+      },
+      "n": 641,
+      "n_benign": 62,
+      "n_malware": 579,
+      "per_seed_ci95": {
+        "seed43": {
+          "tpr_cp95": [
+            0.911,
+            0.9531
+          ],
+          "fpr_cp95": [
+            0.7811,
+            0.9534
+          ],
+          "tpr_family_boot95": [
+            0.869,
+            0.9829
+          ],
+          "fpr_vendor_boot95": [
+            0.6956,
+            1.0
+          ]
+        },
+        "seed44": {
+          "tpr_cp95": [
+            0.9189,
+            0.959
+          ],
+          "fpr_cp95": [
+            0.7811,
+            0.9534
+          ],
+          "tpr_family_boot95": [
+            0.9042,
+            0.9738
+          ],
+          "fpr_vendor_boot95": [
+            0.6111,
+            0.9841
+          ]
+        },
+        "seed45": {
+          "tpr_cp95": [
+            0.9052,
+            0.9487
+          ],
+          "fpr_cp95": [
+            0.6682,
+            0.8834
+          ],
+          "tpr_family_boot95": [
+            0.8599,
+            0.9811
+          ],
+          "fpr_vendor_boot95": [
+            0.4722,
+            0.9174
+          ]
+        }
+      }
+    },
+    "older_or_other@tau_val_bacc": {
+      "roc_auc": {
+        "mean": 0.7103,
+        "sd": 0.0138
+      },
+      "tpr": {
+        "mean": 0.9574,
+        "sd": 0.023
+      },
+      "fpr": {
+        "mean": 0.8602,
+        "sd": 0.0611
+      },
+      "bacc": {
+        "mean": 0.5486,
+        "sd": 0.0221
+      },
+      "n": 641,
+      "n_benign": 62,
+      "n_malware": 579,
+      "per_seed_ci95": {
+        "seed43": {
+          "tpr_cp95": [
+            0.9309,
+            0.9676
+          ],
+          "fpr_cp95": [
+            0.7811,
+            0.9534
+          ],
+          "tpr_family_boot95": [
+            0.8896,
+            0.9935
+          ],
+          "fpr_vendor_boot95": [
+            0.6956,
+            1.0
+          ]
+        },
+        "seed44": {
+          "tpr_cp95": [
+            0.9685,
+            0.9917
+          ],
+          "fpr_cp95": [
+            0.8012,
+            0.9637
+          ],
+          "tpr_family_boot95": [
+            0.9682,
+            0.9929
+          ],
+          "fpr_vendor_boot95": [
+            0.6429,
+            1.0
+          ]
+        },
+        "seed45": {
+          "tpr_cp95": [
+            0.915,
+            0.9561
+          ],
+          "fpr_cp95": [
+            0.6682,
+            0.8834
+          ],
+          "tpr_family_boot95": [
+            0.8729,
+            0.9842
+          ],
+          "fpr_vendor_boot95": [
+            0.5263,
+            0.9057
+          ]
+        }
+      }
+    },
+    "unknown_count_per_seed": 1
+  },
+  "graph_size_correlation": {
+    "seed43": {
+      "overall": {
+        "n": 2079,
+        "pearson_lognodes_vs_dz": 0.1664,
+        "spearman_nodes_vs_dz": 0.1963,
+        "pearson_lognodes_vs_prob": 0.133,
+        "spearman_nodes_vs_prob": 0.2004
+      },
+      "benign": {
+        "n": 1274,
+        "pearson_lognodes_vs_dz": 0.285,
+        "spearman_nodes_vs_dz": 0.3152,
+        "pearson_lognodes_vs_prob": 0.2223,
+        "spearman_nodes_vs_prob": 0.3109
+      },
+      "malware": {
+        "n": 805,
+        "pearson_lognodes_vs_dz": -0.0655,
+        "spearman_nodes_vs_dz": -0.1063,
+        "pearson_lognodes_vs_prob": -0.0677,
+        "spearman_nodes_vs_prob": -0.0643
+      }
+    },
+    "seed44": {
+      "overall": {
+        "n": 2079,
+        "pearson_lognodes_vs_dz": 0.1363,
+        "spearman_nodes_vs_dz": 0.1521,
+        "pearson_lognodes_vs_prob": 0.1205,
+        "spearman_nodes_vs_prob": 0.1607
+      },
+      "benign": {
+        "n": 1274,
+        "pearson_lognodes_vs_dz": 0.2218,
+        "spearman_nodes_vs_dz": 0.2281,
+        "pearson_lognodes_vs_prob": 0.1729,
+        "spearman_nodes_vs_prob": 0.2467
+      },
+      "malware": {
+        "n": 805,
+        "pearson_lognodes_vs_dz": -0.0988,
+        "spearman_nodes_vs_dz": -0.1969,
+        "pearson_lognodes_vs_prob": -0.066,
+        "spearman_nodes_vs_prob": -0.1684
+      }
+    },
+    "seed45": {
+      "overall": {
+        "n": 2079,
+        "pearson_lognodes_vs_dz": 0.1193,
+        "spearman_nodes_vs_dz": 0.1462,
+        "pearson_lognodes_vs_prob": 0.1036,
+        "spearman_nodes_vs_prob": 0.1616
+      },
+      "benign": {
+        "n": 1274,
+        "pearson_lognodes_vs_dz": 0.2256,
+        "spearman_nodes_vs_dz": 0.2355,
+        "pearson_lognodes_vs_prob": 0.1784,
+        "spearman_nodes_vs_prob": 0.256
+      },
+      "malware": {
+        "n": 805,
+        "pearson_lognodes_vs_dz": -0.1615,
+        "spearman_nodes_vs_dz": -0.2382,
+        "pearson_lognodes_vs_prob": -0.1211,
+        "spearman_nodes_vs_prob": -0.1871
+      }
+    }
+  },
+  "within_size_bin_oof_p05": {
+    "<=1000": {
+      "roc_auc": {
+        "mean": 0.9615,
+        "sd": 0.0032
+      },
+      "tpr": {
+        "mean": 0.8049,
+        "sd": 0.043
+      },
+      "fpr": {
+        "mean": 0.0493,
+        "sd": 0.0205
+      },
+      "bacc": {
+        "mean": 0.8778,
+        "sd": 0.0131
+      },
+      "n": 400,
+      "n_benign": 277,
+      "n_malware": 123
+    },
+    "1001-5000": {
+      "roc_auc": {
+        "mean": 0.9796,
+        "sd": 0.0019
+      },
+      "tpr": {
+        "mean": 0.9543,
+        "sd": 0.0094
+      },
+      "fpr": {
+        "mean": 0.0578,
+        "sd": 0.0037
+      },
+      "bacc": {
+        "mean": 0.9482,
+        "sd": 0.0053
+      },
+      "n": 879,
+      "n_benign": 536,
+      "n_malware": 343
+    },
+    "5001-20000": {
+      "roc_auc": {
+        "mean": 0.9665,
+        "sd": 0.0007
+      },
+      "tpr": {
+        "mean": 0.8783,
+        "sd": 0.0174
+      },
+      "fpr": {
+        "mean": 0.0689,
+        "sd": 0.0071
+      },
+      "bacc": {
+        "mean": 0.9047,
+        "sd": 0.0065
+      },
+      "n": 616,
+      "n_benign": 353,
+      "n_malware": 263
+    },
+    ">20000": {
+      "roc_auc": {
+        "mean": 0.7831,
+        "sd": 0.0191
+      },
+      "tpr": {
+        "mean": 0.6184,
+        "sd": 0.1169
+      },
+      "fpr": {
+        "mean": 0.2654,
+        "sd": 0.0558
+      },
+      "bacc": {
+        "mean": 0.6765,
+        "sd": 0.0401
+      },
+      "n": 184,
+      "n_benign": 108,
+      "n_malware": 76
+    }
+  },
+  "criterion_1_pilot": {
+    "seed43": {
+      "v3_all16_p05": {
+        "point": 0.75,
+        "ci95": [
+          0.4286,
+          1.0
+        ],
+        "n": 16,
+        "n_clusters": 10
+      },
+      "v3_all16_tau_bacc": {
+        "point": 0.75,
+        "ci95": [
+          0.4286,
+          1.0
+        ],
+        "n": 16,
+        "n_clusters": 10
+      },
+      "matched_pair_p05": {
+        "v3_fpr": 0.7143,
+        "v2_fpr": 0.5714,
+        "delta_fpr": 0.1429,
+        "ci95": [
+          0.0,
+          0.3333
+        ],
+        "n": 14,
+        "n_clusters": 8
+      },
+      "matched_pair_tau_bacc": {
+        "v3_fpr": 0.7143,
+        "v2_fpr": 0.5714,
+        "delta_fpr": 0.1429,
+        "ci95": [
+          0.0,
+          0.3333
+        ],
+        "n": 14,
+        "n_clusters": 8
+      },
+      "v2_only_shas": [],
+      "v3_only_shas": [
+        "68a3be6e02d688ff8ecaf80ef6473cf2516442f01070a4d1a5eb69daa3db5234",
+        "90797ce63356c5d2acb2e295c62642d8d28e86dd12908eaa5c3d254370036acd"
+      ],
+      "by_tag_p05": {
+        "gcc_mingw": {
+          "count": 7,
+          "sum": 5,
+          "mean": 0.7142857142857143
+        },
+        "go_buildinfo": {
+          "count": 1,
+          "sum": 1,
+          "mean": 1.0
+        },
+        "msvc_rich": {
+          "count": 1,
+          "sum": 0,
+          "mean": 0.0
+        },
+        "qt_cpp": {
+          "count": 1,
+          "sum": 0,
+          "mean": 0.0
+        },
+        "rust_gnu": {
+          "count": 2,
+          "sum": 2,
+          "mean": 1.0
+        },
+        "rust_msvc": {
+          "count": 4,
+          "sum": 4,
+          "mean": 1.0
+        }
+      }
+    },
+    "seed44": {
+      "v3_all16_p05": {
+        "point": 0.5,
+        "ci95": [
+          0.1538,
+          0.8
+        ],
+        "n": 16,
+        "n_clusters": 10
+      },
+      "v3_all16_tau_bacc": {
+        "point": 0.625,
+        "ci95": [
+          0.3077,
+          0.913
+        ],
+        "n": 16,
+        "n_clusters": 10
+      },
+      "matched_pair_p05": {
+        "v3_fpr": 0.5,
+        "v2_fpr": 0.5714,
+        "delta_fpr": -0.0714,
+        "ci95": [
+          -0.5,
+          0.2381
+        ],
+        "n": 14,
+        "n_clusters": 8
+      },
+      "matched_pair_tau_bacc": {
+        "v3_fpr": 0.5714,
+        "v2_fpr": 0.5714,
+        "delta_fpr": 0.0,
+        "ci95": [
+          -0.3846,
+          0.2778
+        ],
+        "n": 14,
+        "n_clusters": 8
+      },
+      "v2_only_shas": [],
+      "v3_only_shas": [
+        "68a3be6e02d688ff8ecaf80ef6473cf2516442f01070a4d1a5eb69daa3db5234",
+        "90797ce63356c5d2acb2e295c62642d8d28e86dd12908eaa5c3d254370036acd"
+      ],
+      "by_tag_p05": {
+        "gcc_mingw": {
+          "count": 7,
+          "sum": 5,
+          "mean": 0.7142857142857143
+        },
+        "go_buildinfo": {
+          "count": 1,
+          "sum": 1,
+          "mean": 1.0
+        },
+        "msvc_rich": {
+          "count": 1,
+          "sum": 0,
+          "mean": 0.0
+        },
+        "qt_cpp": {
+          "count": 1,
+          "sum": 0,
+          "mean": 0.0
+        },
+        "rust_gnu": {
+          "count": 2,
+          "sum": 1,
+          "mean": 0.5
+        },
+        "rust_msvc": {
+          "count": 4,
+          "sum": 1,
+          "mean": 0.25
+        }
+      }
+    },
+    "seed45": {
+      "v3_all16_p05": {
+        "point": 0.5625,
+        "ci95": [
+          0.1667,
+          0.8667
+        ],
+        "n": 16,
+        "n_clusters": 10
+      },
+      "v3_all16_tau_bacc": {
+        "point": 0.75,
+        "ci95": [
+          0.4615,
+          1.0
+        ],
+        "n": 16,
+        "n_clusters": 10
+      },
+      "matched_pair_p05": {
+        "v3_fpr": 0.5714,
+        "v2_fpr": 0.5714,
+        "delta_fpr": 0.0,
+        "ci95": [
+          -0.4,
+          0.2667
+        ],
+        "n": 14,
+        "n_clusters": 8
+      },
+      "matched_pair_tau_bacc": {
+        "v3_fpr": 0.7143,
+        "v2_fpr": 0.5714,
+        "delta_fpr": 0.1429,
+        "ci95": [
+          -0.2,
+          0.3684
+        ],
+        "n": 14,
+        "n_clusters": 8
+      },
+      "v2_only_shas": [],
+      "v3_only_shas": [
+        "68a3be6e02d688ff8ecaf80ef6473cf2516442f01070a4d1a5eb69daa3db5234",
+        "90797ce63356c5d2acb2e295c62642d8d28e86dd12908eaa5c3d254370036acd"
+      ],
+      "by_tag_p05": {
+        "gcc_mingw": {
+          "count": 7,
+          "sum": 5,
+          "mean": 0.7142857142857143
+        },
+        "go_buildinfo": {
+          "count": 1,
+          "sum": 1,
+          "mean": 1.0
+        },
+        "msvc_rich": {
+          "count": 1,
+          "sum": 0,
+          "mean": 0.0
+        },
+        "qt_cpp": {
+          "count": 1,
+          "sum": 0,
+          "mean": 0.0
+        },
+        "rust_gnu": {
+          "count": 2,
+          "sum": 1,
+          "mean": 0.5
+        },
+        "rust_msvc": {
+          "count": 4,
+          "sum": 2,
+          "mean": 0.5
+        }
+      }
+    }
+  },
+  "criterion_2": {
+    "fold0_val_plus_test_n": 11,
+    "oof_non_cs_go_mingw": {
+      "status": "Inconclusive (n=21 < 30)",
+      "tpr": {
+        "mean": 0.7778,
+        "sd": 0.0275
+      },
+      "n": 21,
+      "n_benign": 0,
+      "n_malware": 21,
+      "n_families": 15
+    },
+    "oof_all_go_mingw_note_73_are_cs": {
+      "tpr": {
+        "mean": 0.7518,
+        "sd": 0.077
+      },
+      "n": 94,
+      "n_benign": 0,
+      "n_malware": 94
+    },
+    "fold2_cobaltstrike_by_tag": {
+      "gcc_mingw": {
+        "tpr": {
+          "mean": 0.9935,
+          "sd": 0.0113
+        },
+        "n": 51,
+        "n_benign": 0,
+        "n_malware": 51
+      },
+      "go_buildinfo": {
+        "tpr": {
+          "mean": 0.1667,
+          "sd": 0.2887
+        },
+        "n": 22,
+        "n_benign": 0,
+        "n_malware": 22
+      },
+      "msvc_rich": {
+        "tpr": {
+          "mean": 0.3153,
+          "sd": 0.0413
+        },
+        "n": 37,
+        "n_benign": 0,
+        "n_malware": 37
+      },
+      "non_rich_other": {
+        "tpr": {
+          "mean": 0.625,
+          "sd": 0.125
+        },
+        "n": 8,
+        "n_benign": 0,
+        "n_malware": 8
+      },
+      "nsis_inno": {
+        "tpr": {
+          "mean": 1.0,
+          "sd": 0.0
+        },
+        "n": 1,
+        "n_benign": 0,
+        "n_malware": 1
+      }
+    }
+  }
+}

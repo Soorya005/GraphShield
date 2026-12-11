@@ -1,0 +1,17 @@
+{
+  "total_elapsed_s": 13692.6,
+  "runs": [
+    {
+      "seed": 43,
+      "elapsed_s": 4546.0
+    },
+    {
+      "seed": 44,
+      "elapsed_s": 4636.5
+    },
+    {
+      "seed": 45,
+      "elapsed_s": 4510.1
+    }
+  ]
+}
