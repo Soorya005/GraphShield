@@ -1,0 +1,44 @@
+# GraphShield `v3` Pre-Registered Evaluation Protocol (`SEED = 42` Splits, `3` Seeds `43/44/45`)
+
+**Status:** Frozen BEFORE any `v3` feature cache build or model training · **Date:** 2026-12-11  
+**Dataset Manifest:** [protocol_splits_v3.csv](file:///c:/Users/SOORYA/projects/major%20project/malware/data_v3/manifests/protocol_splits_v3.csv) (`2,760` rows; `2,596` uniform `norm=True, data_references=True` CFGs on WSL2 `ext4`, `159` `TIMEOUT`, `5` `NOT_RETRIEVED`)
+
+---
+
+## 1. Protocol & Zero-Leakage Locks
+- **Unchanged architecture & training recipe (`ImprovedGraphShield`):**
+  - `in_channels=44` (`struct12` + `TruncatedSVD(32)` fit strictly per training fold on `<= 500` sampled nodes/graph), `hidden_channels=64`, `num_classes=2`, `num_layers=3`, `dropout=0.5`.
+  - Optimizer `AdamW(lr=1e-3, weight_decay=1e-4)`, warmup (`min(3, epochs//5)`) + cosine decay (`eta_min=1e-5`), `epochs=20`, early-stopping `patience=6` on validation balanced accuracy, `batch_size=8`, `grad_accum=4`, `DropEdge p=0.10`, feature mask `p=0.05`, Gaussian noise `0.01` on `continuous_dim=12`, `cobaltstrike_cap=60` per training fold, dynamic `(arch x label)` inverse-frequency `cell_weights`, post-hoc `TemperatureScaler` fit strictly on validation logits.
+- **Seeds:** Run **`3` independent training seeds (`43`, `44`, `45`)** across **all `5` CV folds (`0..4`)** (`15` fold models total). Report per-metric mean ± SD across seeds and pooled OOF CIs.
+- **Strict holdout / quarantine rules:** Never inspect, tune hyperparameters, fit SVD, fit temperature scaling, or pick decision thresholds on `holdout_x64_benign_fpr`, `holdout_v2_third_party`, `holdout_v3_toolchain`, `sealed_benign`, or `sealed_malware`.
+- **Group-disjoint 5-fold CV verified BEFORE training:**
+  - **Malware (`805` CV CFGs, `86` families):** `0 / 86` families appear in `> 1` fold or `> 1` of `train`/`val`/`test`. All `119` uniform `CobaltStrike` CFGs (`+ 4` `TIMEOUT` = `123`) sit cleanly in **`cv_fold = 2`**, preserving exact `v2` Fold-2 zero-shot evaluation.
+  - **Benign (`1,274` CV CFGs):** Consolidated the `4` multi-fold third-party vendors (`vendor:kaspersky`, `vendor:overwolf`, `vendor:epic_games`, `vendor:posit_rstudio_r`, `SEED=42`) so **`0` third-party `vendor_group`s and `0` `group_id`s** appear in `> 1` fold or `> 1` of `train`/`val`/`test`. `vendor:microsoft` (`268` CFGs across `123` Windows/VS `group_id` suites) remains component-grouped so OS binaries appear across folds (`0` `group_id` overlap, `0` CV/holdout `vendor_group` overlap).
+
+---
+
+## 2. Pre-Registered Evaluations & Metrics
+
+1. **Standard OOF CV & Validation-Calibrated Threshold Metrics:**
+   - Report ROC-AUC, TPR, FPR, and balanced accuracy overall, by `x86` / `x64` / `x64_non_CS`, and on `CobaltStrike` zero-shot (`Fold 2` OOF, `n = 119`).
+   - Report operating-point TPR and FPR at **both** `p = 0.5` AND a **`tau_val` threshold selected strictly on validation folds (`va_fold`)** (maximizing balanced accuracy or achieving `val_FPR <= 1%`), never on `test` or holdouts.
+2. **Linker-Stratified Breakdown (`14.x` vs `older_or_other`, excl. `1` `unknown` orphan CFG):**
+   - Report `n_benign`, `n_malware`, ROC-AUC, TPR, and FPR with **95% CIs** (`Clopper-Pearson` / family-vendor cluster bootstrap) separately within Linker `14.x` (`benign CV = 1,217`, `malware CV = 225`) and `older_or_other` (`benign CV = 57`, `malware CV = 579`).
+3. **Graph-Size Correlation & Within-Bin AUC:**
+   - Report Pearson `r` and Spearman `rho` between `log1p(num_nodes)` / `num_nodes` and OOF malware scores (`delta_z`, `prob`) per class, plus **within-bin ROC-AUC** across node-count strata (`<= 1,000`, `1,001–5,000`, `5,001–20,000`, `> 20,000`).
+4. **Mirror Counterfactual Repeat (`100` OOF `x86` Benign):**
+   - Score paired `CFGFast(normalize=False, resolve_indirect_jumps=False)` vs `CFGFast(normalize=True, data_references=True)` CFGs on the `100` Fold-0 OOF `x86` `test` benign files using the trained `v3` Fold-0 model(s). Report mean/median paired `dlogit`, direction counts, and verdict flips vs `v2` (`+8.90` mean logit shift, `98/98` up).
+5. **Criterion 1 (`holdout_v3_toolchain`, Pilot `n = 16` CFGs):**
+   - **Explicitly labeled as a pilot (`16` extracted/scored CFGs across `37` holdout EXEs; `21` timed out).**
+   - Report paired `ΔFPR` (`v3` minus `v2`, matched on predicted files against `v2`'s `8/14 = 57.14%` strict FPR baseline) with **vendor-clustered bootstrap 95% CIs**.
+   - **Interpretation limits:** Can test whether uniform `v3` extraction + non-MSVC expansion reduces `v2` FPs on extractable unseen vendors; **cannot** rule out timeout-selection bias (`21/37` timeouts hide large static Rust/Go/Delphi binaries) or establish general non-MSVC `<25%` FPR at `n = 16`.
+6. **Criterion 2 (Go/MinGW Malware Recall Preservation):**
+   - **Pre-registered sample-size gate:** Report recall/probability distributions **without** a pass/fail efficacy claim unless evaluation folds reach **`n >= 30`** independent/non-monoculture samples; otherwise explicitly mark **`Inconclusive (underpowered)`**.
+   - Fold-0 (`val + test`) contains **`n = 11 < 30`**. Pooled 5-fold OOF (`cv_fold 0..4`) contains `n = 94` (`71` `gcc_mingw` + `23` `go_buildinfo`), of which **`73 / 94` come from one family (`CobaltStrike` in Fold 2)** and only **`n = 21 < 30`** are non-`CobaltStrike` Go/MinGW across `12` families. Therefore **non-CobaltStrike Criterion 2 is pre-registered `"Inconclusive (n = 21 < 30)"`**; Fold-2 `CobaltStrike` (`n = 119`) is reported separately.
+7. **Criterion 3 (Regression Guard on Uniform OOF):**
+   - Check overall OOF AUC drop and `MSVC` benign FPR increase vs matched baseline stay within `max(seed SD, 0.005)`.
+
+---
+
+## 3. Source / Era Confound Disclosure
+In [protocol_splits_v3.csv](file:///c:/Users/SOORYA/projects/major%20project/malware/data_v3/manifests/protocol_splits_v3.csv), **sample source and PE compilation era remain perfectly aligned with class label** (benign = Microsoft OS/VS + third-party official releases; malware = `MalwareBazaar` + `theZoo`). Consequently, all `v3` CV and holdout metrics measure **in-cohort shortcut/confound removal and comparative behavior under uniform CFG extraction — not unconstrained real-world deployment performance.**

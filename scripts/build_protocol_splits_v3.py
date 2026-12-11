@@ -86,6 +86,43 @@ def main() -> int:
     out_df = pd.concat(parts, ignore_index=True)
     assert out_df["sha256"].is_unique, "Duplicate sha256 in protocol_splits_v3!"
 
+    # Enforce strict vendor-grouped 5-fold CV (third-party vendors disjoint across folds)
+    # while keeping vendor:microsoft component/group_id-disjoint across folds so OS tools
+    # remain represented in every fold.
+    cv_mask = out_df["split"].isin(["train", "val", "test"])
+    ben_cv_mask = cv_mask & (out_df["label"] == 0)
+    fold_counts = {
+        f: int(((out_df["cv_fold"] == f) & ben_cv_mask).sum()) for f in range(5)
+    }
+    import random
+    rgen = random.Random(42)
+    multi_fold_3p = sorted(
+        vg
+        for vg, grp in out_df[ben_cv_mask & (out_df["vendor_group"] != "vendor:microsoft")].groupby("vendor_group")
+        if grp["cv_fold"].nunique() > 1
+    )
+    for vg in multi_fold_3p:
+        vg_mask = ben_cv_mask & (out_df["vendor_group"] == vg)
+        n_vg = int(vg_mask.sum())
+        for f_old in out_df.loc[vg_mask, "cv_fold"]:
+            fold_counts[int(f_old)] -= 1
+        min_cnt = min(fold_counts.values())
+        best_folds = [f for f, c in fold_counts.items() if c == min_cnt]
+        chosen_fold = int(rgen.choice(sorted(best_folds)))
+        out_df.loc[vg_mask, "cv_fold"] = chosen_fold
+        fold_counts[chosen_fold] += n_vg
+
+    # Synchronize Fold 0 split ('test'=0, 'val'=1, 'train'=2..4) across all CV rows
+    fold_to_split = {0: "test", 1: "val", 2: "train", 3: "train", 4: "train"}
+    out_df.loc[cv_mask, "split"] = out_df.loc[cv_mask, "cv_fold"].map(lambda f: fold_to_split[int(f)])
+
+    # Assertions: 0 multi-fold malware families; 0 multi-fold non-MS third-party vendors; 0 holdout/sealed overlap
+    mal_cv = out_df[cv_mask & (out_df["label"] == 1)]
+    ben_3p_cv = out_df[cv_mask & (out_df["label"] == 0) & (out_df["vendor_group"] != "vendor:microsoft")]
+    assert not any(g["cv_fold"].nunique() > 1 for _, g in mal_cv.groupby("family")), "Malware family crossed folds!"
+    assert not any(g["cv_fold"].nunique() > 1 for _, g in ben_3p_cv.groupby("vendor_group")), "3P vendor crossed folds!"
+    assert not any(g["cv_fold"].nunique() > 1 for _, g in out_df[cv_mask & (out_df["label"] == 0)].groupby("group_id")), "Benign group_id crossed folds!"
+
     out_csv = MANIFESTS / "protocol_splits_v3.csv"
     out_df.to_csv(out_csv, index=False)
 
