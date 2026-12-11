@@ -43,12 +43,13 @@ Log for **every** `v3` graph in `protocol_splits_v3.csv` / `extraction_v3_unifor
 
 ---
 
-## 3. Malware Retrieval Status and Safety
+## 3. Malware Retrieval Status and Safety *(Updated 2026-12-11)*
 
-- The authorized retrieval run targeted 900 cached v2 malware entries. It SHA-verified 160 (17.8%), all from theZoo; 153 produced CFGs, 7 timed out, 4 theZoo files were unavailable, and 736 MalwareBazaar requests returned HTTP 403. The user-mandated 70% / zero-family stop gate fired: 38 families had no successful CFG. The run halted; no payloads were executed, no raw files remain in staging, and no split rows were added.
-- The subsequent key diagnosis made exactly one `get_info` and one `get_file` request; both returned HTTP 403 with `unknown_auth_key`. Official docs confirm POST `https://mb-api.abuse.ch/api/v1/`, the `Auth-Key` header, and the request fields. Do not retry bulk API requests, switch credentials, use proxies, or use alternate retrieval methods unless separately authorized.
-- Before any future retrieval, the user must obtain/activate a recognized key through the official abuse.ch account portal, replace the local key file while keeping mode `600`, and explicitly authorize another run. Keep all raw samples in WSL2 ext4, SHA-256 verify before extraction, never execute payloads, and retain only the permitted hashes/CFG artifacts after extraction.
-- Toolchain tags are metadata for stratification/routing only, never model features. Use the corrected Rich Header parser; record tags and extraction outcomes per SHA before raw-file cleanup.
+- With an authorized key (`ABUSECH_AUTH_KEY` via env from mode-`600` `~/.abusech_key`), [retrieve_and_extract_v3_malware.py](file:///c:/Users/SOORYA/projects/major%20project/malware/scripts/retrieve_and_extract_v3_malware.py) completed uniform WSL2 `ext4` retrieval/extraction across the `900` cached `v2` malware targets (`736` MalwareBazaar + `164` `theZoo`):
+  - **Retrieved & SHA-256 verified:** **`895 / 900` (`99.4%`)** (`734` `MB_OK` + `1` reconciled pre-key orphan `eb3f700f...` [`6,382` nodes] + `160` `THEZOO_OK`; `5` unavailable: `1` `MB_file_not_found`, `4` `THEZOO_NOT_FOUND`). `0` `HTTP 403`/`429` errors across all `576` post-key requests logged in `malwarebazaar_request_attempts.csv`.
+  - **Uniform `v3` CFGs extracted (`run_angr_subprocess`, `norm=T, dr=T`):** **`842 / 900` (`93.6%`) `SUCCESS`** (`187` `x64`, `655` `x86`; `689` MalwareBazaar + `153` `theZoo`), **`53` `TIMEOUT`**, **`5` `NOT_RETRIEVED`**, **`0` `ANGR_CRASH`**. All raw malware files and temp staging dirs deleted after extraction (`0` remaining).
+  - **Family & toolchain coverage:** `95 / 101` families have `>= 1` CFG (`6` single-sample `theZoo` families had `0`: `AndroRat_6Dec2013`, `Cryptowall`, `MSIL.Tyupkin`, `Matsnu`, `Ransom.Petya`, `Win32.Hupigon`; `37/37` MalwareBazaar families present). Corrected `SUCCESS` toolchain tags (`n = 841` + `1` orphan): `msvc_rich=481`, `nsis_inno=198`, `gcc_mingw=73`, `non_rich_other=66`, `go_buildinfo=23` (`96` total `gcc_mingw` + `go_buildinfo`; `94` in CV `train/val/test`, **`>= 30` making Criterion 2 testable**).
+- Combined [protocol_splits_v3.csv](file:///c:/Users/SOORYA/projects/major%20project/malware/data_v3/manifests/protocol_splits_v3.csv) (`2,760` rows, `SEED=42`): **`2,596` verified `1`-to-`1` uniform CFGs on WSL2 `ext4`** (`1,721` benign base + `33` non-MSVC benign expansion + `842` malware; `0` missing, `0` zero-node graphs), plus `159` `TIMEOUT`s and `5` `NOT_RETRIEVED`. **`v3` training has NOT started yet** (awaiting explicit user `"go"`).
 
 ---
 

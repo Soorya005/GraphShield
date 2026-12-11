@@ -1,7 +1,10 @@
-"""Build data_v3/manifests/protocol_splits_v3.csv (benign uniform cohort, SEED=42)
-matching data_v3/manifests/protocol_splits_v3_schema.json.
+"""Build data_v3/manifests/protocol_splits_v3.csv (SEED=42) matching
+data_v3/manifests/protocol_splits_v3_schema.json.
 
-Malware rows remain 0 until raw malware retrieval and uniform extraction run.
+Combines:
+- benign_uniform_2026-12-03 (1,787 non-DLL benign EXEs)
+- v3_expansion_2026 (73 frozen non-MSVC vendor expansion EXEs)
+- malware_uniform_2026-12 (900 v2-target malware PEs re-retrieved & uniformly extracted, if present)
 """
 
 from __future__ import annotations
@@ -25,7 +28,7 @@ def main() -> int:
     ext = pd.read_csv(MANIFESTS / "extraction_v3_uniform_benign.csv")
     ext["sha256"] = ext["sha256"].astype(str).str.lower()
 
-    df = (
+    ben_base = (
         ext.merge(sp2, on="sha256", how="inner")
         .merge(
             tc[["sha256", "is_dll", "toolchain_tag", "has_rich_header", "linker_ver"]],
@@ -33,20 +36,62 @@ def main() -> int:
             how="left",
         )
     )
-    assert len(df) == len(ext), f"Merge mismatch: {len(df)} vs {len(ext)}"
-    assert not df["is_dll"].any(), "DLL rows must be excluded upfront in protocol_splits_v3"
+    assert len(ben_base) == len(ext), f"Merge mismatch: {len(ben_base)} vs {len(ext)}"
+    assert not ben_base["is_dll"].any(), "DLL rows must be excluded upfront in protocol_splits_v3"
+    ben_base = ben_base.rename(columns={"status": "extraction_status"})
+    ben_base["v3_cohort"] = "benign_uniform_2026-12-03"
+    parts = [ben_base[cols].copy()]
 
-    df = df.rename(columns={"status": "extraction_status"})
-    df["v3_cohort"] = "benign_uniform_2026-12-03"
-    df = df[cols].copy()
+    exp_csv = MANIFESTS / "v3_toolchain_collection_manifest.csv"
+    if exp_csv.exists():
+        exp_df = pd.read_csv(exp_csv)
+        exp_df["sha256"] = exp_df["sha256"].astype(str).str.lower()
+        assert not exp_df["is_dll"].any(), "Expansion DLLs must be excluded"
+        parts.append(exp_df[cols].copy())
+
+    mal_csv = MANIFESTS / "extraction_v3_uniform_malware.csv"
+    if mal_csv.exists():
+        ext_mal = pd.read_csv(mal_csv)
+        ext_mal["sha256"] = ext_mal["sha256"].astype(str).str.lower()
+        sp2_mal = sp2[sp2["label"] == 1].copy()
+        mal_df = ext_mal.merge(
+            sp2_mal[
+                [
+                    "sha256",
+                    "label",
+                    "family",
+                    "source",
+                    "architecture",
+                    "file_size",
+                    "is_packed_guess",
+                    "label_confidence",
+                    "is_legacy",
+                    "group_id",
+                    "vendor_group",
+                    "report_bucket",
+                    "split",
+                    "cv_fold",
+                    "cell_weight",
+                ]
+            ],
+            on="sha256",
+            how="inner",
+            suffixes=("_ext", ""),
+        )
+        assert len(mal_df) == len(ext_mal), f"Malware merge mismatch: {len(mal_df)} vs {len(ext_mal)}"
+        assert not mal_df["is_dll"].fillna(False).any(), "Malware DLLs must be excluded"
+        mal_df["v3_cohort"] = "malware_uniform_2026-12"
+        parts.append(mal_df[cols].copy())
+
+    out_df = pd.concat(parts, ignore_index=True)
+    assert out_df["sha256"].is_unique, "Duplicate sha256 in protocol_splits_v3!"
 
     out_csv = MANIFESTS / "protocol_splits_v3.csv"
-    df.to_csv(out_csv, index=False)
+    out_df.to_csv(out_csv, index=False)
 
-    print(f"Wrote {len(df)} rows -> {out_csv}")
-    print("Splits:", df["split"].value_counts().to_dict())
-    print("Statuses:", df["extraction_status"].value_counts().to_dict())
-    print("Rich header:", df["has_rich_header"].value_counts(dropna=False).to_dict())
+    print(f"Wrote {len(out_df)} rows -> {out_csv}")
+    print("By cohort & status:\n", out_df.groupby(["v3_cohort", "extraction_status"]).size())
+    print("By split:\n", out_df.groupby(["label", "split", "extraction_status"]).size())
     return 0
 
 
