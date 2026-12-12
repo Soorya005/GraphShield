@@ -34,7 +34,7 @@ def build_v4_splits(manifests_dir: Path = MANIFESTS) -> pd.DataFrame:
 
     mal4 = pd.read_csv(manifests_dir / "v4_malware_expansion_manifest.csv")
     mal4["sha256"] = mal4["sha256"].str.lower()
-    mal4 = mal4[mal4["extraction_status"].isin({"SUCCESS", "TIMEOUT"})].copy()
+    mal4 = mal4[mal4["extraction_status"].isin({"SUCCESS", "TIMEOUT", "EMPTY_CFG"})].copy()
     if "source" not in mal4.columns:
         mal4["source"] = "MalwareBazaar_v4_2026"
     mal4["v3_cohort"] = "v4_malware_expansion_2026"
@@ -60,8 +60,20 @@ def build_v4_splits(manifests_dir: Path = MANIFESTS) -> pd.DataFrame:
     ben4 = ben4[~ben4["sha256"].isin(seen)].copy()
     seen.update(ben4["sha256"])
     mal4 = mal4[~mal4["sha256"].isin(seen)].copy()
+    seen.update(mal4["sha256"])
 
-    out = pd.concat([sp3[cols], ben4[cols], mal4[cols]], ignore_index=True)
+    frames = [sp3[cols], ben4[cols], mal4[cols]]
+    ds_ben_p = manifests_dir / "dataset_benign_v4_manifest.csv"
+    if ds_ben_p.exists():
+        ds_ben = pd.read_csv(ds_ben_p)
+        if not ds_ben.empty:
+            ds_ben["sha256"] = ds_ben["sha256"].astype(str).str.lower()
+            ds_ben["v3_cohort"] = "dataset_benign_v4_2018"
+            if "extraction_status" in ds_ben.columns:
+                ds_ben = ds_ben[~ds_ben["sha256"].isin(seen)].copy()
+                frames.append(ds_ben[cols])
+
+    out = pd.concat(frames, ignore_index=True)
     assert out["sha256"].is_unique, "Duplicate sha256 in protocol_splits_v4"
 
     cv_mask = out["split"].isin(["train", "val", "test"])
