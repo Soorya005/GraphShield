@@ -189,3 +189,21 @@ All `v3` artifacts are isolated under `stage1_cache_v3/`, `models_v3/`, and `out
     - Paired upward logit shift (`norm=F, rij=F` minus `norm=T, dr=T`) averaged **`+3.20` logits** across seeds `43, 44, 45` (`+4.0632`, `+3.6120`, `+1.9354`; mean median **`+2.8722`**), with mean flips dropping to **`16.0 / 99`** (`24, 13, 11` at `p=0.5`; mean FPR `2.02% -> 18.18%`; vs `v2` `+8.90` logits / `74` flips).
     - Relative edge-loss correlation weakened (`r = -0.3526, -0.1401, -0.1619` vs `v3`'s `-0.49` to `-0.51` and `v2`'s `-0.67`).
   - **Remaining limits:** `go_buildinfo` (`n=6`) and `rust_*` (`n=10`) benign EXEs remain scarce in CV (`6/6` and `7/10` FP on seed `43`), keeping `holdout_v3_toolchain` Go/Rust FPR high (`5/7` FP on seed `43`); `165/257` `Dataset2018` CV binaries are unsigned external PEs (`label_confidence=0.9`, excluded from all holdouts/sealed sets).
+
+## 9. Phase 2 API-Semantic Ablation (NO-GO) & `v5` Dataset Freeze
+
+- **Cross-Cohort `is_hooked` Symbol Audit (`n = 3,195` uniform CFGs):** Hooked-node coverage was `100.0%` across 12/13 cohort slices (`99.9%` in `benign_uniform`), with clean Win32 `A`/`W`/`Ex` (`85,176` nodes) and `Nt`/`Zw` (`2,624`) names and zero `Ordinal_*`, `dll!func`, or `__imp_` quirks. Top benign hooked symbols were heavily CRT/GS-cookie boilerplate (`_initterm`, `__fastfail`, `SetUnhandledExceptionFilter`, `QueryPerformanceCounter`, `IsDebuggerPresent`, `TerminateProcess`, `GetModuleHandle*`), and legacy malware skewed `*A` vs benign `*W`. All CRT/compiler symbols and `A`/`W`/`Ex` + `Zw->Nt` variants were normalized/dropped in [`src/features/api_ontology.py`](../src/features/api_ontology.py) onto 18 functional Win32 capability buckets (`+ 1` scaled count = `19`-dim graph summary).
+- **Fold-0 Seed-43 API Ablation (`protocol_splits_v4.csv`, `--cap-ms-os 280`, `n_train=1,316`, `val=508`, `test=507`):**
+
+| Arm | Val BAcc | Test AUC | `x86` / `x64` AUC | `older` / `>20k` AUC | `sealed` AUC (`n=120`) | `hx64` / `hv2` / `hv3` / `hv4` (`@0.50`) | `sl_ben` / `sl_mal` (`@0.50`) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Arm 1: API-only LR / MLP** | `66.2%` / `78.8%` | `0.6664` / `0.8098` | `0.656`·`0.694` / `0.846`·`0.743` | `0.6315` (`MLP`) / `—` | `0.7112` / `0.6734` | `15.2%` / `35.9%` / `25.0%` / `54.5%` (`MLP`) | `37.3%` / `48.6%` (`MLP`) |
+| **Arm 2: `v4` CFG-only (`44`-dim)** | `87.36%` | `0.9710` | `0.9869` / `0.9135` | **`0.9505`** / `0.8895` | **`0.9499`** (PASS) | **`0.88%` / `20.5%`** / `62.5%` / **`31.8%`** | **`9.6%`** / `81.1%` |
+| **Arm 3: CFG+API (`62+19` fused)** | `91.43%` | `0.9668` | `0.9870` / `0.9000` | `0.9531` / `0.9124` | `0.9056` (NO-GO) | `6.14%` / `46.2%` / **`43.8%`** / `59.1%` | `44.6%` / **`94.6%`** |
+| **Arm 4: Node-only (`62`-dim unscaled)** | **`91.61%`** | **`0.9745`** | **`0.9923` / `0.9170`** | `0.9491` / **`0.9219`** | `0.8740` (NO-GO) | `7.02%` / `46.2%` / `50.0%` / `40.9%` | `48.2%` / **`94.6%`** |
+
+- **Gate Decision (`sealed AUC >= 0.945`):** Both API-enriched variants (`Arm 3`: `0.9056`, `Arm 4`: `0.8740`) regressed below `0.945` on `sealed` (`p = 0.7622` matched `81.1%` `sl_mal` on `Arm 4` still doubled `sl_ben` `9.6% -> 18.1%` and raised `hx64` `0.88% -> 3.80%`) because standalone administrative/system utilities in `sealed_benign` (Sysinternals, BusyBox) invoke the same process/registry/privilege Win32 buckets seen in CV malware. **`44`-dim `ImprovedGraphShield` is retained unchanged.**
+- **`v5` Dataset Freeze (`protocol_splits_v5.csv`, pre-training):**
+  - Added **`29`** uniform Go/Rust benign CFGs (`10 go_buildinfo`, `18 rust_msvc`, `1 rust_gnu`, `v5_gorust_benign_2026`) and **`190`** clean non-CobaltStrike `x64` MalwareBazaar `2023–2026` CFGs (`v5_x64_malware_2026`, `<= 2.5 MiB`, `<= 10` per signature, `6.8%` unlabeled, zero `sealed_malware` overlap).
+  - Normalized family audit caught `5` `'Cobalt Strike'` (space-variant) rows in `v4` (`cv_fold=0`) plus `10` extracted rows in the `v5` pull; all are marked `EXCLUDED_COBALTSTRIKE` in `protocol_splits_v5.csv` so Fold-2 zero-shot `CobaltStrike` (`n = 119`) remains pure (`0` leakage into Folds `0, 1, 3, 4`).
+  - Total frozen `v5` uniform CFGs: **`3,380`** (`2,841` CV = `1,672` benign + `1,169` malware [`517` `x64`, `92` non-CS Go/MinGW across `61` families]; `539` quarantined untouched).
