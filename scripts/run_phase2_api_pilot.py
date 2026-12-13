@@ -269,6 +269,7 @@ def _predict_api_gnn(
     cache_dir: Path,
     svd: Any,
     device: torch.device,
+    node_only: bool = False,
 ) -> pd.DataFrame:
     ds = APIGraphDiskDataset(recs, cache_dir, svd)
     loader = DataLoader(ds, batch_size=8, shuffle=False, num_workers=0)
@@ -277,7 +278,7 @@ def _predict_api_gnn(
     with torch.no_grad():
         for b in loader:
             b = b.to(device)
-            raw = model(b.x, b.edge_index, b.batch, b.api_summary)
+            raw = model(b.x, b.edge_index, b.batch) if node_only else model(b.x, b.edge_index, b.batch, b.api_summary)
             probs = F.softmax(scaler(raw), dim=1)[:, 1].cpu().numpy()
             ptr = b.ptr.cpu().numpy()
             for i in range(len(probs)):
@@ -311,7 +312,13 @@ def _summarize_df(df: pd.DataFrame) -> Dict[str, Any]:
     return out
 
 
-def run_pilot(seed: int = 43, epochs: int = 20, cap_ms_os: int = 280, workers: int = 4) -> None:
+def run_pilot(
+    seed: int = 43,
+    epochs: int = 20,
+    cap_ms_os: int = 280,
+    workers: int = 4,
+    node_only: bool = False,
+) -> None:
     tp3._set_seed(seed)
     bgf.STAGE1_DIR = STAGE1_V4_DIR
     tp3.STAGE1_DIR = STAGE1_V4_DIR
@@ -338,19 +345,27 @@ def run_pilot(seed: int = 43, epochs: int = 20, cap_ms_os: int = 280, workers: i
     }
     w_map = tp3._compute_cell_weights_recs(tr_r)
 
-    print(f"\n=== Arm 1: API-only Baseline (train={len(tr_r)}, val={len(va_r)}, test={len(te_r)}) ===", flush=True)
-    api_only_res = _run_api_only_arm(tr_r, va_r, eval_sets, w_map, seed=seed)
+    api_only_res = None
+    if not node_only:
+        print(f"\n=== Arm 1: API-only Baseline (train={len(tr_r)}, val={len(va_r)}, test={len(te_r)}) ===", flush=True)
+        api_only_res = _run_api_only_arm(tr_r, va_r, eval_sets, w_map, seed=seed)
 
-    print("\n=== Arm 3: CFG + API-Semantic APIGraphShield (Fold 0, seed 43) ===", flush=True)
+    arm_lbl = "Arm 4: Node-Only 62-dim ImprovedGraphShield" if node_only else "Arm 3: CFG + API-Semantic APIGraphShield"
+    print(f"\n=== {arm_lbl} (Fold 0, seed {seed}) ===", flush=True)
     svd = joblib.load(SVD_V4_PATH)
-    tmp_cache = DATA_V3 / f"_tmp_api_pilot_f0_s{seed}"
+    tmp_cache = DATA_V3 / f"_tmp_api_pilot_f0_s{seed}_{'node62' if node_only else 'fused'}"
     tr_ds = APIGraphDiskDataset(tr_r, tmp_cache, svd, weights_map=w_map)
     va_ds = APIGraphDiskDataset(va_r, tmp_cache, svd)
     tr_loader = DataLoader(tr_ds, batch_size=8, shuffle=True, num_workers=0)
     va_loader = DataLoader(va_ds, batch_size=8, shuffle=False, num_workers=0)
 
     device = torch.device("cpu")
-    model = APIGraphShield().to(device)
+    if node_only:
+        model: nn.Module = ImprovedGraphShield(
+            in_channels=44 + NUM_API_BUCKETS, hidden_channels=64, num_classes=2, num_layers=3, dropout=0.5
+        ).to(device)
+    else:
+        model = APIGraphShield().to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
     crit = nn.CrossEntropyLoss(reduction="none")
     sched = torch.optim.lr_scheduler.SequentialLR(
@@ -374,7 +389,7 @@ def run_pilot(seed: int = 43, epochs: int = 20, cap_ms_os: int = 280, workers: i
             x[:, :12] += torch.randn_like(x[:, :12]) * 0.01
             keep_e = torch.rand(b.edge_index.size(1)) >= 0.10
             ei = b.edge_index[:, keep_e]
-            out = model(x, ei, b.batch, b.api_summary)
+            out = model(x, ei, b.batch) if node_only else model(x, ei, b.batch, b.api_summary)
             loss = (crit(out, b.y) * b.sample_weight.view(-1)).mean()
             (loss / 4.0).backward()
             if step % 4 == 0 or step == len(tr_loader):
@@ -390,7 +405,7 @@ def run_pilot(seed: int = 43, epochs: int = 20, cap_ms_os: int = 280, workers: i
         with torch.no_grad():
             for b in va_loader:
                 b = b.to(device)
-                ps.append(model(b.x, b.edge_index, b.batch, b.api_summary).argmax(1).cpu().numpy())
+                ps.append((model(b.x, b.edge_index, b.batch) if node_only else model(b.x, b.edge_index, b.batch, b.api_summary)).argmax(1).cpu().numpy())
                 ys.append(b.y.cpu().numpy())
         vb = float(balanced_accuracy_score(np.concatenate(ys), np.concatenate(ps)))
         if vb > best_bacc:
@@ -407,21 +422,27 @@ def run_pilot(seed: int = 43, epochs: int = 20, cap_ms_os: int = 280, workers: i
     with torch.no_grad():
         for b in va_loader:
             b = b.to(device)
-            vl.append(model(b.x, b.edge_index, b.batch, b.api_summary).cpu())
+            vl.append((model(b.x, b.edge_index, b.batch) if node_only else model(b.x, b.edge_index, b.batch, b.api_summary)).cpu())
             vy.append(b.y.cpu())
     scaler = tp3.TemperatureScaler().to(device)
     scaler.fit(torch.cat(vl), torch.cat(vy))
 
     gnn_res = {"val_bacc": float(best_bacc)}
+    prefix = "api_node62" if node_only else "api_gnn"
     for name, sub_r in eval_sets.items():
-        df_ev = _predict_api_gnn(model, scaler, sub_r, tmp_cache, svd, device)
-        df_ev.to_csv(OUT_PILOT_DIR / f"api_gnn_{name}_seed{seed}.csv", index=False)
+        df_ev = _predict_api_gnn(model, scaler, sub_r, tmp_cache, svd, device, node_only=node_only)
+        df_ev.to_csv(OUT_PILOT_DIR / f"{prefix}_{name}_seed{seed}.csv", index=False)
         gnn_res[name] = _summarize_df(df_ev)
 
     shutil.rmtree(tmp_cache, ignore_errors=True)
-    summary = {"seed": seed, "cap_ms_os": cap_ms_os, "arm1_api_only": api_only_res, "arm3_api_gnn": gnn_res}
-    (OUT_PILOT_DIR / f"phase2_api_pilot_seed{seed}.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print("\n[Done] Phase 2 API Pilot Summary:\n" + json.dumps(summary, indent=2), flush=True)
+    if node_only:
+        summary = {"seed": seed, "cap_ms_os": cap_ms_os, "node_only_62": gnn_res}
+        out_json = OUT_PILOT_DIR / f"phase2_api_node62_seed{seed}.json"
+    else:
+        summary = {"seed": seed, "cap_ms_os": cap_ms_os, "arm1_api_only": api_only_res, "arm3_api_gnn": gnn_res}
+        out_json = OUT_PILOT_DIR / f"phase2_api_pilot_seed{seed}.json"
+    out_json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(f"\n[Done] Phase 2 Pilot ({prefix}) Summary -> {out_json}\n" + json.dumps(summary, indent=2), flush=True)
 
 
 if __name__ == "__main__":
@@ -430,5 +451,6 @@ if __name__ == "__main__":
     p.add_argument("--epochs", type=int, default=20)
     p.add_argument("--cap-ms-os", type=int, default=280)
     p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--node-only", action="store_true")
     args = p.parse_args()
-    run_pilot(seed=args.seed, epochs=args.epochs, cap_ms_os=args.cap_ms_os, workers=args.workers)
+    run_pilot(seed=args.seed, epochs=args.epochs, cap_ms_os=args.cap_ms_os, workers=args.workers, node_only=args.node_only)

@@ -8,6 +8,7 @@ from torch_geometric.loader import DataLoader
 
 from scripts.run_phase2_api_pilot import APIGraphShield
 from src.features.api_ontology import GRAPH_API_DIM, NUM_API_BUCKETS
+from src.models.improved_graphsage import ImprovedGraphShield
 
 
 def test_api_graphshield_batching_and_forward():
@@ -29,4 +30,15 @@ def test_api_graphshield_batching_and_forward():
     model = APIGraphShield()
     out = model(batch.x, batch.edge_index, batch.batch, batch.api_summary)
     assert out.shape == (2, 2)
+    assert torch.isfinite(out).all()
+
+
+def test_node_only_62_improved_graphshield_forward_unscaled():
+    x = torch.cat([torch.randn(6, 44), torch.tensor([[0.0] * 18, [1.0] + [0.0] * 17, [0.0] * 18, [0.0] * 18, [0.0] * 5 + [1.0] + [0.0] * 12, [0.0] * 18])], dim=1)
+    assert set(x[:, 44:].unique().tolist()).issubset({0.0, 1.0})
+    ei = torch.tensor([[0, 1, 2, 3], [1, 2, 3, 4]], dtype=torch.long)
+    batch = torch.zeros(6, dtype=torch.long)
+    model = ImprovedGraphShield(in_channels=44 + NUM_API_BUCKETS, hidden_channels=64, num_classes=2, num_layers=3, dropout=0.5)
+    out = model(x, ei, batch)
+    assert out.shape == (1, 2)
     assert torch.isfinite(out).all()
