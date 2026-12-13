@@ -9,6 +9,7 @@ Scores both arms across all 3 Fold-0 v3 models (seeds 43, 44, 45).
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -18,6 +19,7 @@ from typing import Dict, List
 import numpy as np
 import pandas as pd
 from scipy import stats
+from sklearn.metrics import balanced_accuracy_score
 import torch
 import torch.nn.functional as F
 
@@ -48,12 +50,22 @@ def _score_bundle(bundle: VersionedBundle, x: np.ndarray, ei: np.ndarray) -> tup
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--version", choices=("v3", "v4"), default="v3")
+    args = ap.parse_args()
+
     t0 = time.perf_counter()
+    ver = args.version
+    splits_path = MANIFESTS / ("protocol_splits_v4.csv" if ver == "v4" else "protocol_splits_v3.csv")
+    models_dir = PROJECT_ROOT / ("models_v4" if ver == "v4" else "models_v3")
+    outputs_dir = PROJECT_ROOT / ("outputs_v4" if ver == "v4" else "outputs_v3")
+    svd_p = models_dir / f"fitted_svd_32_{ver}.joblib"
+
     mc_v2_path = WIN_ROOT / "outputs_v2" / "mirror_counterfactual_x86_100_v2.csv"
     mc_v2 = pd.read_csv(mc_v2_path)
     shas = [str(s).lower() for s in mc_v2["sha256"]]
 
-    sp = pd.read_csv(MANIFESTS / "protocol_splits_v3.csv")
+    sp = pd.read_csv(splits_path)
     sp["sha_l"] = sp["sha256"].str.lower()
     sp_map = sp.set_index("sha_l").to_dict(orient="index")
     for s in shas:
@@ -63,17 +75,28 @@ def main() -> None:
     raw_base = WIN_ROOT if WIN_ROOT.exists() else PROJECT_ROOT
     raw_map = {k.lower(): str(raw_base / v) for k, v in raw_rel.items()}
 
-    svd_p = MODELS_V3 / "fitted_svd_32_v3.joblib"
     bundles: Dict[int, VersionedBundle] = {
         seed: VersionedBundle.load_v2(
-            MODELS_V3 / f"best_production_graphshield_v3_seed{seed}.pt",
-            MODELS_V3 / f"temperature_scaler_v3_seed{seed}.pt",
+            models_dir / f"best_production_graphshield_v3_seed{seed}.pt",
+            models_dir / f"temperature_scaler_v3_seed{seed}.pt",
             svd_p,
         )
         for seed in SEEDS
     }
-    eval_sum = json.loads((OUTPUTS_V3 / "v3_protocol_evaluation_summary.json").read_text(encoding="utf-8"))
-    tau_bacc = {seed: float(eval_sum["per_seed_fold0_thresholds"][str(seed)]["tau_val_bacc"]) for seed in SEEDS}
+    eval_sum_p = outputs_dir / "v3_protocol_evaluation_summary.json"
+    if eval_sum_p.exists():
+        eval_sum = json.loads(eval_sum_p.read_text(encoding="utf-8"))
+        tau_bacc = {seed: float(eval_sum["per_seed_fold0_thresholds"][str(seed)]["tau_val_bacc"]) for seed in SEEDS}
+    else:
+        tau_bacc = {}
+        for seed in SEEDS:
+            vdf = pd.read_csv(outputs_dir / f"oof_val_fold_0_seed{seed}.csv")
+            best_t, best_b = 0.5, -1.0
+            for t in np.linspace(0.2, 0.85, 66):
+                b = float(balanced_accuracy_score(vdf["y_true"], (vdf["y_prob"] >= t).astype(int)))
+                if b > best_b:
+                    best_b, best_t = b, float(t)
+            tau_bacc[seed] = round(best_t, 4)
 
     ref_bundle = bundles[SEEDS[0]]
     rows: List[dict] = []
@@ -137,10 +160,10 @@ def main() -> None:
                     row[k] = None
         rows.append(row)
         if idx % 20 == 0 or idx == len(shas):
-            print(f"  [MirrorCF-v3] {idx}/{len(shas)} ({time.perf_counter()-t0:.1f}s)", flush=True)
+            print(f"  [MirrorCF-{ver}] {idx}/{len(shas)} ({time.perf_counter()-t0:.1f}s)", flush=True)
 
     df = pd.DataFrame(rows)
-    df.to_csv(OUTPUTS_V3 / "mirror_counterfactual_x86_100_v3.csv", index=False)
+    df.to_csv(outputs_dir / f"mirror_counterfactual_x86_100_{ver}.csv", index=False)
 
     ok = df[(df["status_normT"] == "OK") & (df["status_normF"] == "OK")].copy()
     seed_stats = {}
@@ -188,9 +211,9 @@ def main() -> None:
             "mean_fpr_normF_p05": round(float(np.mean([seed_stats[f"seed{s}"]["fpr_normF_p05"] for s in SEEDS])), 4),
         },
     }
-    out_json = OUTPUTS_V3 / "mirror_counterfactual_x86_100_v3.json"
+    out_json = outputs_dir / f"mirror_counterfactual_x86_100_{ver}.json"
     out_json.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    print(f"\n[Done] Mirror Counterfactual v3 -> {out_json}\n" + json.dumps(summary, indent=2), flush=True)
+    print(f"\n[Done] Mirror Counterfactual {ver} -> {out_json}\n" + json.dumps(summary, indent=2), flush=True)
 
 
 if __name__ == "__main__":
