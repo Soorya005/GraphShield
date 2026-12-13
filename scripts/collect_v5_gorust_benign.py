@@ -53,6 +53,7 @@ def discover_gorust_specs(
     locked_vendors: Set[str],
     existing_vendors: Set[str],
     scoop_cache_dir: Path = SCOOP_CACHE_DIR,
+    rust_only: bool = False,
 ) -> List[dict]:
     """Scan Scoop Main + Extras bucket archives for non-locked Go/Rust candidate archives."""
     specs: List[dict] = []
@@ -103,7 +104,7 @@ def discover_gorust_specs(
                         continue
                     if RUST_PAT.search(clean_u):
                         hint = "rust"
-                    elif GO_PAT.search(clean_u) or " go " in f" {desc} " or "golang" in desc:
+                    elif not rust_only and (GO_PAT.search(clean_u) or " go " in f" {desc} " or "golang" in desc):
                         hint = "go"
                     else:
                         continue
@@ -140,7 +141,10 @@ def _collect_gorust_pes(
     specs: List[dict],
     known_shas: Set[str],
     max_per_lang: int = 55,
+    max_exe_mb: float = MAX_EXE_MB,
+    max_archive_mb: float = MAX_ARCHIVE_MB,
 ) -> List[Dict[str, Any]]:
+    cv4.MAX_ARCHIVE_MB = max_archive_mb
     rows: List[Dict[str, Any]] = []
     per_vendor: Dict[str, int] = {}
     lang_counts = {"go_buildinfo": 0, "rust": 0}
@@ -174,7 +178,7 @@ def _collect_gorust_pes(
             if any(info.get(k) for k in ("is_dll", "is_dotnet", "is_mixed_mode", "is_packed", "is_installer", "is_frozen_script")):
                 continue
             raw_mb = float(info.get("raw_size_mb") or 0.0)
-            if raw_mb <= 0.0 or raw_mb > MAX_EXE_MB:
+            if raw_mb <= 0.0 or raw_mb > max_exe_mb:
                 continue
             actual_tc = detect_actual_compiler(ep, info, sp["asset_name"])
             if actual_tc not in TARGET_TOOLCHAINS:
@@ -261,12 +265,40 @@ def _extract_one(rec: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def rebalance_cv_folds(df: pd.DataFrame, seed: int = SEED) -> pd.DataFrame:
+    """Stratified vendor-disjoint 5-fold assignment balancing SUCCESS rows across train/val/test."""
+    out = df.copy()
+    fold_to_split = {0: "test", 1: "val", 2: "train", 3: "train", 4: "train"}
+    is_succ = out.get("extraction_status", pd.Series("", index=out.index)).astype(str) == "SUCCESS"
+    # Group vendors by (has_success, primary toolchain) so train/val/test stay balanced
+    v_meta: Dict[str, Tuple[int, str]] = {}
+    for vg, grp in out.groupby("vendor_group"):
+        has_s = int((grp.get("extraction_status", "") == "SUCCESS").any())
+        tc = str(grp["toolchain_tag"].iloc[0])
+        v_meta[str(vg)] = (has_s, tc)
+    rng = random.Random(seed)
+    assign: Dict[str, Tuple[str, int]] = {}
+    for key in sorted({v_meta[v] for v in v_meta}):
+        vs = sorted([v for v, m in v_meta.items() if m == key])
+        rng.shuffle(vs)
+        for i, v in enumerate(vs):
+            f = i % 5
+            assign[v] = (fold_to_split[f], f)
+    out["split"] = out["vendor_group"].map(lambda v: assign[str(v)][0])
+    out["cv_fold"] = out["vendor_group"].map(lambda v: assign[str(v)][1])
+    return out
+
+
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--max-per-lang", type=int, default=55)
+    p.add_argument("--max-exe-mb", type=float, default=MAX_EXE_MB)
+    p.add_argument("--max-archive-mb", type=float, default=MAX_ARCHIVE_MB)
+    p.add_argument("--rust-only", action="store_true")
     p.add_argument("--discover-only", action="store_true")
     p.add_argument("--download-only", action="store_true")
     p.add_argument("--extract", action="store_true")
+    p.add_argument("--rebalance-folds", action="store_true")
     p.add_argument("--workers", type=int, default=2)
     args = p.parse_args()
 
@@ -285,10 +317,16 @@ def main() -> None:
         known_shas.update(existing_df["sha256"].astype(str).str.lower())
         existing_vendors.update(existing_df["vendor_group"].astype(str).str.lower())
 
-    if args.extract and not existing_df.empty and not args.download_only:
+    if args.rebalance_folds:
+        df = rebalance_cv_folds(existing_df)
+        df.to_csv(man_path, index=False)
+        print("Rebalanced SUCCESS splits:", df[df["extraction_status"] == "SUCCESS"].groupby(["toolchain_tag", "split"]).size().to_dict())
+        return
+
+    if args.extract and not existing_df.empty and not args.download_only and not args.rust_only:
         df = existing_df.copy()
     else:
-        specs = discover_gorust_specs(locked_vendors, existing_vendors)
+        specs = discover_gorust_specs(locked_vendors, existing_vendors, rust_only=args.rust_only)
         n_r = sum(1 for s in specs if s["lang_hint"] == "rust")
         n_g = sum(1 for s in specs if s["lang_hint"] == "go")
         print(f"[Discover Go/Rust] {len(specs)} archive specs ({len({s['app'] for s in specs})} apps; rust={n_r}, go={n_g})")
@@ -296,11 +334,14 @@ def main() -> None:
             return
         if str(DOWNLOAD_DIR).startswith("/mnt/"):
             raise RuntimeError(f"Downloads must stay on WSL2 ext4: {DOWNLOAD_DIR}")
-        new_rows = _collect_gorust_pes(specs, known_shas, max_per_lang=args.max_per_lang)
+        new_rows = _collect_gorust_pes(
+            specs, known_shas, max_per_lang=args.max_per_lang,
+            max_exe_mb=args.max_exe_mb, max_archive_mb=args.max_archive_mb,
+        )
         df_new = pd.DataFrame(new_rows)
         df = pd.concat([existing_df, df_new], ignore_index=True) if not existing_df.empty else df_new
         df.to_csv(man_path, index=False)
-        print(f"[Collected Go/Rust] total={len(df)} | toolchains={df['toolchain_tag'].value_counts().to_dict()} | splits={df['split'].value_counts().to_dict()}")
+        print(f"[Collected Go/Rust] total={len(df)} (new={len(df_new)}) | toolchains={df['toolchain_tag'].value_counts().to_dict()}")
         if args.download_only or not args.extract or df.empty:
             return
 
