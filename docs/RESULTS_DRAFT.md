@@ -160,3 +160,29 @@ All `v3` artifacts are isolated under `stage1_cache_v3/`, `models_v3/`, and `out
   - Pre-registered gate (`n >= 30` non-monoculture evaluation samples): Fold-0 `val+test` has `n = 11 < 30`; pooled 5-fold OOF non-`CobaltStrike` `Go/MinGW` has **`n = 21 < 30`** across `15` families (`TPR 77.78% ± 2.75%`) -> **`Inconclusive (n = 21 < 30)`**. Pooled `Go/MinGW` including `CobaltStrike` (`n = 94`, `73` from `CobaltStrike` Fold 2) gives `75.18% ± 7.70%`.
 - **Criterion 3 & Source/Era Confound Disclosure:**
   - Across seeds `43, 44, 45`, `v3` OOF ROC-AUC SD is `0.0010` (`oof_msvc_benign@p05` FPR **`3.81% ± 0.68%`**, `holdout_x64_benign_fpr@p05` **`3.70% ± 1.50%`**). Because PE source and compilation era remain aligned with label in `protocol_splits_v3.csv` (and linker `older_or_other` benign FPR is `85.48%`), these metrics measure **removal of the extraction-setting confound under uniform CFG extraction, not unconstrained real-world deployment performance.**
+
+## 8. `GraphShield v4`: Anti-Shortcut Expansion + MS OS Training Cap (3 Seeds `43, 44, 45`)
+
+- **Motivation & Architecture Ablations:** On `v3` Fold 3 (seed `43`, baseline `AUC 0.9408 | TPR 91.49% | FPR 13.96%`), changing architecture without fixing data skew did not lower third-party FPR (`GINEConv` + `1/sqrt` weighting degraded to `AUC 0.8455 | FPR 28.30%`; `TypedMeanSAGEBlock` with bidirectional `jumpkind` mean aggregation scored `AUC 0.9367 | TPR 94.33% | FPR 16.60%`, `msys2_ben FPR 100.0%`).
+- **`v4` Dataset & Training Recipe (`protocol_splits_v4.csv`, `7ccfc1b`; `scripts/train_v4_uniform.py`):**
+  - Expanded uniform CFGs (`CFGFast(normalize=True, data_references=True, resolve_indirect_jumps=True)`, `60s`/`120s` timeouts, `angr==9.2.213`) from `2,596` (`v3`) to **`3,166`** (`3,383` manifest rows): added **`145`** SHA-256 verified standalone third-party EXEs from Scoop `Main`/`Extras` (`benign_v4`, `78` vendors, `22` quarantined in `holdout_v4_third_party`), **`246`** zero-collision vendor-capped third-party EXEs from `Dataset2018` (`dataset_benign_v4_2018`, `96` vendors, CV only, `242/257` `older_or_other` linker), and **`179`** (`+1` `EMPTY_CFG`) MalwareBazaar `2023–2026` unpacked malware CFGs (`malware_v4`, `138` families).
+  - **CV (`n = 2,627`):** `1,643` benign (`353` `older_or_other`, up from `62` in `v3`, vs `1,290` `14.x`) + `984` malware (`647` `older_or_other`, `337` `14.x`; `68` non-CS `Go/MinGW` across `47` families). All `539` holdout/sealed samples remain quarantined (`0` family or third-party vendor overlap).
+  - **MS OS training cap:** `--cap-ms-os 280` caps `report_bucket == "OS"` inside training folds and fold SVDs only (balanced `x86`/`x64`, `seed=42`), leaving validation/test/holdouts and `MS_3P` (`Visual Studio` / `Sysinternals`), `MSYS2`, `NON_MS_3P`, `Scoop`, and `Dataset2018` uncapped.
+  - **Runtime (`WSL2` CPU, `3` seeds `43, 44, 45`):** `131.0 + 113.6 + 86.9 = 331.5 min` total into `stage1_cache_v4/`, `models_v4/`, and `outputs_v4/`.
+- **3-Seed `v4` vs `v3` Results (`p = 0.5`, mean ± SD across seeds `43, 44, 45`):**
+  - **Matched exact `v3` `2,079` OOF subset:** Acc **`88.47% ± 1.12%`**, AUC **`0.951 ± 0.013`** (vs `v3`: `90.46% ± 0.12%`, `0.965 ± 0.001`).
+  - **Full `v4` OOF (`n = 2,627`):** Acc **`84.77% ± 0.50%`**, AUC **`0.924 ± 0.012`**, TPR **`82.69% ± 2.86%`**, FPR **`13.98% ± 2.37%`**, BAcc **`84.36% ± 0.38%`**.
+  - **By architecture (`p=0.5`):** `x86` (`n=1,485`) AUC **`0.958 ± 0.007`**, TPR **`85.79% ± 3.69%`**, FPR **`9.12% ± 1.59%`**; `x64` (`n=1,142`) AUC **`0.862 ± 0.015`**, TPR **`76.61% ± 1.25%`** (up from `65.06% ± 3.27%`), FPR **`18.97% ± 3.43%`**.
+  - **Anti-shortcut & hard-slice gains (`v3 -> v4`):**
+    - Linker `older_or_other` (`647` mal, `353` ben): AUC **`0.710 ± 0.014 -> 0.845 ± 0.025`**, benign FPR **`85.48% ± 5.59% -> 39.00% ± 7.79%`** (`-46.5 pp`; TPR `86.40% ± 2.81%`). Linker `14.x`: AUC `0.928 ± 0.015`, TPR `75.57% ± 4.28%`, FPR `7.13% ± 0.94%`.
+    - `gcc_mingw` benign OOF FPR (`n=162`): **`77.78% ± 5.56% -> 25.31% ± 7.48%`** (`-52.5 pp`).
+    - `>20,000`-node OOF (`n=335`): AUC **`0.783 ± 0.019 -> 0.829 ± 0.034`**, TPR **`61.84% ± 11.70% -> 87.92% ± 4.43%`**, FPR `39.43% ± 6.44%`.
+    - Fold-2 zero-shot `CobaltStrike` (`n=119`): TPR **`60.50% ± 6.88% -> 62.47% ± 8.63%`**.
+    - **Criterion 2 (`Non-CS Go/MinGW` malware, `n=68 >= 30`):** Clears sample-size gate with TPR **`78.92% ± 3.06%`**.
+  - **Canonical Fold-0 quarantined holdouts & sealed (`p=0.5`):**
+    - `holdout_x64_benign_fpr` (`n=342` MS OS): FPR **`3.70% ± 1.50% -> 0.68% ± 0.34%`** (`3, 1, 3` FPs).
+    - `holdout_v2_third_party` (`n=39`): FPR **`50.43% ± 9.71% -> 23.08% ± 6.78%`** (`-27.4 pp`).
+    - `holdout_v3_toolchain` (`n=16`): FPR **`60.42% ± 13.01% -> 54.17% ± 9.55%`**.
+    - `holdout_v4_third_party` (`n=22`, unseen Scoop): FPR **`30.30% ± 6.94%`** (`7, 5, 8` FPs).
+    - `sealed` (`n=120`: `83` ben, `37` mal): Overall AUC improved **`0.9125 ± 0.0253 -> 0.926 ± 0.027`**; benign FPR dropped **`40.96% ± 9.86% -> 14.86% ± 6.18%`** (`-26.1 pp`), while `sealed_malware` TPR shifted **`95.50% ± 5.63% -> 79.28% ± 1.56%`** (loss of legacy-MSVC linker shortcut caused borderline misses at `p = 0.36–0.50` on `VolatileCedar.Explosion` and `Trojan.Sinowal`).
+  - **Remaining limits:** `go_buildinfo` (`n=6`) and `rust_*` (`n=10`) benign EXEs remain scarce in CV (`6/6` and `7/10` FP on seed `43`), keeping `holdout_v3_toolchain` Go/Rust FPR high (`5/7` FP on seed `43`); `165/257` `Dataset2018` CV binaries are unsigned external PEs (`label_confidence=0.9`, excluded from all holdouts/sealed sets).
