@@ -37,7 +37,8 @@ htmlcov/
 !/data/new_eval_dataset/
 /data/new_eval_dataset/*
 !/data/new_eval_dataset/dataset_manifest.csv
-!src/data/**
+!/src/data/
+/src/data/__pycache__/
 /data_v3/raw/
 /manual_testing/
 /data_v3/processed/

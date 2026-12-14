@@ -2,10 +2,10 @@
 torch>=2.1.0
 torch-geometric>=2.4.0
 
-# Binary Analysis & Disassembly
-angr>=9.2.0
+# Binary Analysis & Disassembly (pinned for CFGFast extraction parity)
+angr==9.2.213
 pefile>=2024.8.26
-capstone>=5.0.0
+capstone==5.0.6
 
 # Web Application & Deployment
 fastapi>=0.110.0
