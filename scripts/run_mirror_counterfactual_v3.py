@@ -51,14 +51,14 @@ def _score_bundle(bundle: VersionedBundle, x: np.ndarray, ei: np.ndarray) -> tup
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--version", choices=("v3", "v4"), default="v3")
+    ap.add_argument("--version", choices=("v3", "v4", "v5"), default="v3")
     args = ap.parse_args()
 
     t0 = time.perf_counter()
     ver = args.version
-    splits_path = MANIFESTS / ("protocol_splits_v4.csv" if ver == "v4" else "protocol_splits_v3.csv")
-    models_dir = PROJECT_ROOT / ("models_v4" if ver == "v4" else "models_v3")
-    outputs_dir = PROJECT_ROOT / ("outputs_v4" if ver == "v4" else "outputs_v3")
+    splits_path = MANIFESTS / f"protocol_splits_{ver}.csv"
+    models_dir = PROJECT_ROOT / f"models_{ver}"
+    outputs_dir = PROJECT_ROOT / f"outputs_{ver}"
     svd_p = models_dir / f"fitted_svd_32_{ver}.joblib"
 
     mc_v2_path = WIN_ROOT / "outputs_v2" / "mirror_counterfactual_x86_100_v2.csv"

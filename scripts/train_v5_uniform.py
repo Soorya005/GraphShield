@@ -187,8 +187,23 @@ def main() -> None:
         summary.append({"seed": seed, "elapsed_s": round(time.perf_counter() - t_s, 1)})
 
     meta_out = OUTPUTS_V5_DIR / "train_v5_uniform_run_meta.json"
+    prev_runs = {}
+    if meta_out.exists():
+        prev = json.loads(meta_out.read_text(encoding="utf-8"))
+        for r in prev.get("runs", []):
+            prev_runs[int(r["seed"])] = r
+    for r in summary:
+        prev_runs[int(r["seed"])] = r
+    merged_runs = [prev_runs[s] for s in sorted(prev_runs)]
     meta_out.write_text(
-        json.dumps({"cap_ms_os": args.cap_ms_os, "total_elapsed_s": round(time.perf_counter() - t_all, 1), "runs": summary}, indent=2),
+        json.dumps(
+            {
+                "cap_ms_os": args.cap_ms_os,
+                "total_elapsed_s": round(sum(float(r["elapsed_s"]) for r in merged_runs), 1),
+                "runs": merged_runs,
+            },
+            indent=2,
+        ),
         encoding="utf-8",
     )
     print(f"\n[Done] All seeds finished in {(time.perf_counter() - t_all)/60:.1f} min -> {meta_out}", flush=True)

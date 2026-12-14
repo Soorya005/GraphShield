@@ -1,0 +1,18 @@
+{
+  "cap_ms_os": 280,
+  "total_elapsed_s": 29493.7,
+  "runs": [
+    {
+      "seed": 43,
+      "elapsed_s": 9371.8
+    },
+    {
+      "seed": 44,
+      "elapsed_s": 10926.3
+    },
+    {
+      "seed": 45,
+      "elapsed_s": 9195.6
+    }
+  ]
+}
