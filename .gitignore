@@ -39,6 +39,7 @@ htmlcov/
 !/data/new_eval_dataset/dataset_manifest.csv
 !src/data/**
 /data_v3/raw/
+/manual_testing/
 /data_v3/processed/
 /data_v3/reduced/
 /data_v3/features/
