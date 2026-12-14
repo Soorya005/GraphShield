@@ -9,7 +9,7 @@ import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 
 @dataclass
@@ -17,11 +17,13 @@ class ModelConfig:
     name: str
     checkpoint_path: str
     scaler_path: Optional[str] = None
-    svd_path: Optional[str] = "data_v3/models/fitted_svd_32_v2.joblib"
+    svd_path: Optional[str] = "models_v5/fitted_svd_32_v5.joblib"
+    checkpoint_paths: List[str] = field(default_factory=list)
+    scaler_paths: List[str] = field(default_factory=list)
     in_channels: int = 44
     hidden_dim: int = 64
     num_classes: int = 2
-    bundle_version: str = "v2.0.0"
+    bundle_version: str = "v5.0.0"
 
 
 @dataclass
@@ -43,8 +45,8 @@ class InferenceConfig:
     memory_cap_mb: int = 4096
     thresholds_by_arch: Dict[str, Dict[str, float]] = field(
         default_factory=lambda: {
-            "x86": {"low": -0.3122, "high": 1.4025},
-            "x64": {"low": -0.1746, "high": 1.3149},
+            "x86": {"low": -1.3534, "high": 2.7996},
+            "x64": {"low": -3.0552, "high": 2.9423},
         }
     )
 

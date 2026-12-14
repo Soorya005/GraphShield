@@ -33,6 +33,7 @@ def test_health():
         data = json.loads(res.read())
         assert data["status"] == "healthy"
         assert "reduced_arm" in data["loaded_models"]
+        assert data.get("ensemble_sizes", {}).get("reduced_arm") == 3
         print("PASS: /api/health")
 
 
@@ -64,6 +65,15 @@ def test_samples_and_analysis():
                 assert dec == "ABSTAINED"
                 assert abst == "PACKED"
                 print("     [OK] Verified: Truly UPX-packed sample cleanly abstained as PACKED.")
+            elif dec == "PREDICTED":
+                assert res_data.get("scan_id")
+                assert len(res_data.get("top_attended_blocks", [])) > 0
+                assert "hotspot" in res_data.get("cfg_graph", {})
+                nid = res_data["top_attended_blocks"][0]["node_id"]
+                with urllib.request.urlopen(f"{BASE_URL}/api/block/{res_data['scan_id']}/{nid}") as bres:
+                    bdata = json.loads(bres.read())
+                    assert bdata["node_id"] == nid
+                    assert "mnemonics" in bdata
 
 
 def test_non_pe_source_upload():

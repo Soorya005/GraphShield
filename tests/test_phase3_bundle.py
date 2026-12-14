@@ -66,20 +66,22 @@ def test_three_way_triage_and_toolchain_routing():
     cfg = WebAppConfig.load()
     pipe = WebAnalysisPipeline(cfg)
     bundle = pipe.bundles["reduced_arm"]
+    assert bundle.version == "v5.0.0"
+    assert len(bundle.ensemble_models) == 3
 
-    v, r = bundle.triage_from_logits(-1.0, "x86", "msvc_rich")
+    v, r = bundle.triage_from_logits(-2.0, "x86", "msvc_rich")
     assert v == "BENIGN" and r == []
 
-    v, r = bundle.triage_from_logits(-1.0, "x86", "gcc_mingw")
+    v, r = bundle.triage_from_logits(-2.0, "x86", "gcc_mingw")
     assert v == "REVIEW" and len(r) == 1
 
-    v, r = bundle.triage_from_logits(-1.0, "x64", "nsis_inno")
+    v, r = bundle.triage_from_logits(-3.5, "x64", "nsis_inno")
     assert v == "REVIEW" and len(r) == 1
 
     v, r = bundle.triage_from_logits(0.2, "x64", "msvc_rich")
     assert v == "REVIEW"
 
-    v, r = bundle.triage_from_logits(2.0, "x64", "msvc_rich")
+    v, r = bundle.triage_from_logits(3.5, "x64", "msvc_rich")
     assert v == "MALWARE"
 
 
@@ -129,6 +131,45 @@ def test_abstention_gates(tmp_path: Path):
         first = pipe.analyze_binary(str(cfg_pe))
         second = pipe.analyze_binary(str(cfg_pe))
         assert not first.cache_hit and second.cache_hit
-        assert first.verdict == second.verdict == "BENIGN" or first.verdict in ("BENIGN", "REVIEW", "MALWARE")
+        assert first.verdict in ("BENIGN", "REVIEW", "MALWARE")
+        assert first.thresholds == {"arch": "x64", "low": -3.0552, "high": 2.9423}
+        assert len(first.seed_delta_zs) == 3
+        assert first.scan_id and len(first.top_attended_blocks) == 4
+        assert len(first.cfg_graph["hotspot"]["nodes"]) == 4
+        assert len(first.cfg_graph["full"]["nodes"]) == 4
+        blk = pipe.get_block_detail(first.scan_id, 0)
+        assert blk is not None and blk["address"] == "0x401000" and blk["mnemonics"] == ["push", "mov", "call"]
+        assert pipe.get_block_detail("missing_scan", 0) is None
+    finally:
+        demo_cfg_path.unlink(missing_ok=True)
+
+
+def test_fastapi_endpoints_in_process(tmp_path: Path):
+    from fastapi.testclient import TestClient
+    from src.web.app import app
+
+    client = TestClient(app)
+    h = client.get("/api/health").json()
+    assert h["status"] == "healthy" and h["version"] == "5.0.0"
+    assert h["ensemble_sizes"]["reduced_arm"] == 3
+
+    cfg_pe = _make_minimal_pe(tmp_path, machine=0x8664, is_dll=False, name="api_demo.bin")
+    demo_cfg_dir = Path("outputs/demo_cfgs")
+    demo_cfg_dir.mkdir(parents=True, exist_ok=True)
+    demo_cfg_path = demo_cfg_dir / "api_demo_cfg_reduced.json"
+    try:
+        demo_cfg_path.write_text(json.dumps(_sample_cfg()), encoding="utf-8")
+        r = client.post(
+            "/api/analyze",
+            files={"file": ("api_demo.bin", cfg_pe.read_bytes(), "application/octet-stream")},
+            data={"arm": "reduced"},
+        )
+        assert r.status_code == 200
+        body = r.json()
+        assert body["decision"] == "PREDICTED" and body["bundle_version"] == "v5.0.0"
+        nid = body["top_attended_blocks"][0]["node_id"]
+        b = client.get(f"/api/block/{body['scan_id']}/{nid}")
+        assert b.status_code == 200 and b.json()["node_id"] == nid
+        assert client.get(f"/api/block/{body['scan_id']}/99999").status_code == 404
     finally:
         demo_cfg_path.unlink(missing_ok=True)

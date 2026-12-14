@@ -24,8 +24,8 @@ from .pipeline import AnalysisResult, WebAnalysisPipeline
 
 app = FastAPI(
     title="GraphShield Malware Analysis Service",
-    description="Control-Flow Graph Neural Network Detection with Calibrated Abstention",
-    version="2.0.0",
+    description="Control-Flow Graph Neural Network Detection with Calibrated 3-Zone Triage",
+    version="5.0.0",
 )
 
 app.add_middleware(
@@ -60,10 +60,12 @@ def health_check():
     return {
         "status": "healthy",
         "service": "GraphShield",
-        "version": "2.0.0",
+        "version": "5.0.0",
         "loaded_models": loaded_arms,
+        "ensemble_sizes": {k: len(b.ensemble_models) for k, b in pipeline.bundles.items()},
         "device": config.inference.device,
         "tau_threshold": config.inference.decision_threshold_tau,
+        "thresholds_by_arch": config.inference.thresholds_by_arch,
     }
 
 
@@ -123,12 +125,36 @@ def list_demo_samples():
             "category": "Cached CFG · Native Clean Utility (5k nodes)",
         },
         {
+            "id": "runas_x64",
+            "name": "runas.exe (Windows x64 Utility)",
+            "expected_type": "BENIGN",
+            "cfg_source": "live",
+            "path": r"C:\Windows\System32\runas.exe",
+            "category": "Live angr · Native Clean x64 Utility (BENIGN)",
+        },
+        {
+            "id": "cmd_x86",
+            "name": "cmd.exe (Windows SysWOW64 x86)",
+            "expected_type": "BENIGN",
+            "cfg_source": "live",
+            "path": r"C:\Windows\SysWOW64\cmd.exe",
+            "category": "Live angr · Native Clean x86 Utility (BENIGN)",
+        },
+        {
+            "id": "fareit",
+            "name": "Win32.Fareit (Sealed Unseen Malware)",
+            "expected_type": "MALWARE",
+            "cfg_source": "cached",
+            "path": str(root / "data_v3" / "raw" / "malware" / "Win32.Fareit" / "a474534bf4185fc604b66396b69fb3a032c9f47b38bcf5ab4e9104d25cfe1054"),
+            "category": "Cached/Live Uniform · Sealed Unseen x86 Malware (MALWARE)",
+        },
+        {
             "id": "csgo",
-            "name": "CSGO Executable",
+            "name": "CSGO Executable (2017 non_rich_other)",
             "expected_type": "BENIGN",
             "cfg_source": "cached",
             "path": str(root / "data" / "raw" / "benign" / "csgo.exe"),
-            "category": "Cached CFG · Native Clean Binary (15k nodes)",
+            "category": "Cached CFG · Clean 2017 non_rich_other Binary (21.6k nodes, known FP)",
         },
         {
             "id": "cmd",
@@ -234,4 +260,13 @@ async def explain_file(
     finally:
         if temp_dir and os.path.exists(temp_dir):
             shutil.rmtree(temp_dir, ignore_errors=True)
+
+
+@app.get("/api/block/{scan_id}/{node_id}")
+def get_block_detail(scan_id: str, node_id: int):
+    """Lazy disassembly & structural feature lookup for any node in a scanned CFG."""
+    detail = pipeline.get_block_detail(scan_id, node_id)
+    if detail is None:
+        raise HTTPException(status_code=404, detail=f"Block {node_id} for scan '{scan_id}' not found or expired.")
+    return detail
 

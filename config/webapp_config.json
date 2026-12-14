@@ -7,24 +7,44 @@
   },
   "models": {
     "reduced_arm": {
-      "name": "GraphShield v2 (PCC + 3-Hop Residual SAGE)",
-      "checkpoint_path": "models_v2/best_production_graphshield_v3.pt",
-      "scaler_path": "models_v2/temperature_scaler_v3.pt",
-      "svd_path": "data_v3/models/fitted_svd_32_v2.joblib",
+      "name": "GraphShield v5 (3-Seed Fold-0 Ensemble, PCC + 3-Hop Residual SAGE)",
+      "checkpoint_path": "models_v5/best_production_graphshield_v3_seed44.pt",
+      "checkpoint_paths": [
+        "models_v5/best_production_graphshield_v3_seed43.pt",
+        "models_v5/best_production_graphshield_v3_seed44.pt",
+        "models_v5/best_production_graphshield_v3_seed45.pt"
+      ],
+      "scaler_path": "models_v5/temperature_scaler_v3_seed44.pt",
+      "scaler_paths": [
+        "models_v5/temperature_scaler_v3_seed43.pt",
+        "models_v5/temperature_scaler_v3_seed44.pt",
+        "models_v5/temperature_scaler_v3_seed45.pt"
+      ],
+      "svd_path": "models_v5/fitted_svd_32_v5.joblib",
       "in_channels": 44,
       "hidden_dim": 64,
       "num_classes": 2,
-      "bundle_version": "v2.0.0"
+      "bundle_version": "v5.0.0"
     },
     "original_arm": {
-      "name": "GraphShield v2 (Shared Checkpoint, Unreduced CFG)",
-      "checkpoint_path": "models_v2/best_production_graphshield_v3.pt",
-      "scaler_path": "models_v2/temperature_scaler_v3.pt",
-      "svd_path": "data_v3/models/fitted_svd_32_v2.joblib",
+      "name": "GraphShield v5 (3-Seed Fold-0 Ensemble, Unreduced CFG)",
+      "checkpoint_path": "models_v5/best_production_graphshield_v3_seed44.pt",
+      "checkpoint_paths": [
+        "models_v5/best_production_graphshield_v3_seed43.pt",
+        "models_v5/best_production_graphshield_v3_seed44.pt",
+        "models_v5/best_production_graphshield_v3_seed45.pt"
+      ],
+      "scaler_path": "models_v5/temperature_scaler_v3_seed44.pt",
+      "scaler_paths": [
+        "models_v5/temperature_scaler_v3_seed43.pt",
+        "models_v5/temperature_scaler_v3_seed44.pt",
+        "models_v5/temperature_scaler_v3_seed45.pt"
+      ],
+      "svd_path": "models_v5/fitted_svd_32_v5.joblib",
       "in_channels": 44,
       "hidden_dim": 64,
       "num_classes": 2,
-      "bundle_version": "v2.0.0"
+      "bundle_version": "v5.0.0"
     }
   },
   "inference": {
@@ -36,8 +56,8 @@
     "angr_timeout_x64_s": 120,
     "memory_cap_mb": 4096,
     "thresholds_by_arch": {
-      "x86": { "low": -0.3122, "high": 1.4025 },
-      "x64": { "low": -0.1746, "high": 1.3149 }
+      "x86": { "low": -1.3534, "high": 2.7996 },
+      "x64": { "low": -3.0552, "high": 2.9423 }
     }
   },
   "screening": {
@@ -57,9 +77,9 @@
     "show_unseen_family_notice": true
   },
   "notices": {
-    "unseen_family_notice": "Protocol v2 Note: Evaluated across 5-fold family/vendor-disjoint CV (x86 AUC 0.988, x64 non-CS AUC 0.954, CobaltStrike zero-shot AUC 0.937). Non-MSVC linkers (Go/GNU/MSYS2/NSIS) route to REVIEW due to training toolchain skew.",
+    "unseen_family_notice": "Protocol v5 Uniform Bundle: 3-seed Fold-0 ensemble trained on 3,380 uniform CFGs (OOF AUC 0.930, Matched v3 AUC 0.961). OOF-calibrated 3-zone raw-logit thresholds + toolchain routing send uncertain/Go/MinGW/NSIS binaries to REVIEW.",
     "dotnet_abstention_notice": "Binary relies on the MSCOREE CLR execution runtime. angr control-flow graphs contain only 2-node stub thunks that do not represent execution semantics.",
     "ood_graph_notice": "Graph scale (N nodes) exceeds standard training distribution. Logits may extrapolate.",
-    "checkpoint_lineage_note": "Production bundle v2.0.0 uses best_production_graphshield_v3.pt (v2-protocol Fold 0 model trained on protocol_splits_v2.csv train=1,556, val=479 — NOT the planned Phase 6 v3 model). Holdouts (holdout_x64_benign_fpr, holdout_v2_third_party) and the 100 UPX benign files were excluded from training and validation."
+    "checkpoint_lineage_note": "Production bundle v5.0.0 runs the 3-seed Fold-0 ensemble (models_v5/best_production_graphshield_v3_seed{43,44,45}.pt + fitted_svd_32_v5.joblib) trained on protocol_splits_v5.csv (--cap-ms-os 280). thresholds_by_arch were fit strictly on pooled 3-seed OOF CV raw_logit_diff; all holdout_* and sealed_* sets remain untouched."
   }
 }

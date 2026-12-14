@@ -1,265 +1,387 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GraphShield | Control-Flow Graph Malware Analysis & Abstention Engine</title>
-    <link rel="stylesheet" href="/static/css/style.css?v=3">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GraphShield v5 — Threat Analyst Workbench</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#070a10',
+              900: '#0b0f19',
+              850: '#101624',
+              800: '#161f32',
+              700: '#212e48',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0f19; }
+    ::-webkit-scrollbar-thumb { background: #212e48; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #33466b; }
+    canvas { display: block; touch-action: none; }
+    .asm-mnemonic { color: #38bdf8; font-weight: 600; }
+    .asm-reg { color: #c084fc; }
+    .asm-hex { color: #fbbf24; }
+    .asm-api { color: #fb7185; font-weight: 600; }
+    .asm-comment { color: #64748b; font-style: italic; }
+  </style>
 </head>
-<body>
-    <div class="app-container">
-        <!-- Top Navigation -->
-        <header class="header">
-            <div class="logo-area">
-                <div class="logo-icon">🛡️</div>
-                <div class="logo-text">
-                    <h1>GraphShield <span>v2.0</span></h1>
-                    <p>Protected Chain Compression (PCC) & Calibrated GNN Inference</p>
-                </div>
-            </div>
-            <div class="header-status">
-                <span class="status-badge" id="serviceStatus">● Models Loaded</span>
-                <span class="tau-badge">Decision Threshold &tau; = <strong id="tauDisplay">0.50</strong></span>
-            </div>
-        </header>
+<body class="bg-obsidian-950 text-slate-200 font-sans antialiased min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
 
-        <!-- Mandatory Deployment & Confound Notice Banner -->
-        <section class="banner-notice" id="lofoNotice">
-            <div class="notice-icon">⚠️</div>
-            <div class="notice-body">
-                <strong>Experimental v2 Baseline Notice:</strong>
-                The <code>v2</code> model's <code>MALWARE</code> verdicts are <strong>experimental</strong> pending <code>v3</code> retraining on a single uniform CFG extraction setting (<code>v2</code> training mixed <code>CFGFast</code> parameter regimes across benign vs. malware batches). Predictions must be cross-verified independently, and non-MSVC/unseen-family binaries route to <code>REVIEW</code>.
-            </div>
-        </section>
-
-        <!-- Main Workspace Grid -->
-        <main class="main-grid">
-            <!-- Left Column: Input and Controls -->
-            <section class="card input-card">
-                <h2>1. Binary Target Selection</h2>
-                <div class="control-group">
-                    <label>Evaluation Arm Architecture:</label>
-                    <div class="radio-group">
-                        <label class="radio-label">
-                            <input type="radio" name="arm" value="reduced" checked>
-                            <span>Reduced Arm (PCC Graph Compression)</span>
-                        </label>
-                        <label class="radio-label">
-                            <input type="radio" name="arm" value="original">
-                            <span>Original Arm (Full CFG)</span>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="control-group">
-                    <label>Quick Demo Binary:</label>
-                    <select id="sampleSelect" class="select-input">
-                        <option value="">-- Choose a pre-configured sample --</option>
-                    </select>
-                </div>
-
-                <div class="divider"><span>OR</span></div>
-
-                <div class="upload-dropzone" id="dropzone">
-                    <input type="file" id="fileInput" class="file-input-hidden">
-                    <div class="dropzone-content">
-                        <div class="upload-icon">📁</div>
-                        <p class="upload-title">Drop executable binary here</p>
-                        <p class="upload-sub">Supports Windows PE (x86, AMD64, .NET, Mixed-Mode)</p>
-                        <button type="button" class="btn btn-secondary" id="browseBtn">Browse Files</button>
-                    </div>
-                    <div class="file-selected-banner" id="fileSelectedBanner" style="display:none;">
-                        <span id="selectedFileName">filename.exe</span>
-                        <button type="button" id="clearFileBtn" class="btn-clear">&times;</button>
-                    </div>
-                </div>
-
-                <button type="button" class="btn btn-primary" id="analyzeBtn">Run GraphShield Analysis</button>
-            </section>
-
-            <!-- Right Column: Results & Diagnostics -->
-            <section class="card results-card" id="resultsSection">
-                <h2>2. Analysis Verdict & Abstention Telemetry</h2>
-                
-                <div class="empty-state" id="emptyState">
-                    <div class="empty-icon">🔬</div>
-                    <p>Select or upload a target binary to view structural screening, graph reduction, and calibrated GNN predictions.</p>
-                </div>
-
-                <div class="loading-state" id="loadingState" style="display:none;">
-                    <div class="spinner"></div>
-                    <p id="loadingMsg">Stage 1/4: Type &amp; PE Check → CFG Extraction → PCC + Featurization → Inference...</p>
-                    <div class="stage-pills" id="loadingStages">
-                        <span class="stage-pill active" id="stPe">1. Type &amp; PE Check</span>
-                        <span class="stage-pill" id="stCfg">2. CFG Extraction (angr)</span>
-                        <span class="stage-pill" id="stFeat">3. PCC + Featurize</span>
-                        <span class="stage-pill" id="stGnn">4. GraphShield</span>
-                    </div>
-                </div>
-
-                <div class="result-content" id="resultContent" style="display:none;">
-                    <!-- Verdict Header Card -->
-                    <div class="verdict-card" id="verdictCard">
-                        <div class="verdict-tag" id="verdictTag">UNKNOWN</div>
-                        <div class="info-chips" id="infoChips" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;"></div>
-                        <div class="scope-note" id="scopeNote" style="font-size:12px;color:#94a3b8;margin-bottom:8px;">
-                            Scope: Trained on known unpacked native x86/x64 malware families, not PUA/cracks or wrappers.
-                        </div>
-                        <div class="verdict-metrics">
-                            <div class="metric-item">
-                                <span class="metric-label">Decision Status</span>
-                                <span class="metric-val" id="decisionStatus">-</span>
-                            </div>
-                            <div class="metric-item">
-                                <span class="metric-label">Malware Probability</span>
-                                <span class="metric-val" id="probMalware">-</span>
-                            </div>
-                            <div class="metric-item">
-                                <span class="metric-label">Raw Logit (&Delta;z)</span>
-                                <span class="metric-val" id="rawLogit">-</span>
-                            </div>
-                            <div class="metric-item">
-                                <span class="metric-label">Confidence</span>
-                                <span class="metric-val" id="confidenceVal">-</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Warnings & Abstention Alert Banner -->
-                    <div class="alert-box alert-danger" id="abstentionBanner" style="display:none;">
-                        <div class="alert-title" id="abstentionTitle">ABSTAINED</div>
-                        <div class="alert-msg" id="abstentionReason">Reason</div>
-                    </div>
-
-                    <div class="alert-box alert-warning" id="warningBanner" style="display:none;">
-                        <div class="alert-title">Advisory Warnings</div>
-                        <ul class="warning-list" id="warningList"></ul>
-                    </div>
-
-                    <!-- Detail Tabs / Grids -->
-                    <div class="details-grid">
-                        <div class="detail-box">
-                            <h3>PE Architecture &amp; Toolchain (Info)</h3>
-                            <div class="kv-row"><span>Architecture:</span><strong id="peArch">-</strong></div>
-                            <div class="kv-row"><span>File Size:</span><strong id="peSize">-</strong></div>
-                            <div class="kv-row"><span>CLR Header:</span><strong id="peClr">-</strong></div>
-                            <div class="kv-row"><span>Mixed-Mode C++/CLI:</span><strong id="peMixed">-</strong></div>
-                            <div class="kv-row"><span>Toolchain / Rich:</span><strong id="peToolchain">-</strong></div>
-                        </div>
-                        <div class="detail-box">
-                            <h3>Control-Flow Graph</h3>
-                            <div class="kv-row"><span>Nodes (Basic Blocks):</span><strong id="cfgNodes">-</strong></div>
-                            <div class="kv-row"><span>Edges (Branching):</span><strong id="cfgEdges">-</strong></div>
-                            <div class="kv-row"><span>Edge/Node Ratio:</span><strong id="cfgRatio">-</strong></div>
-                            <div class="kv-row"><span>Latency (angr / GNN):</span><strong id="latencyVal">-</strong></div>
-                        </div>
-                    </div>
-
-                    <!-- GNNExplainer Action Bar -->
-                    <div class="explain-action-bar" id="explainActionBar">
-                        <button type="button" class="btn btn-explain" id="explainBtn">
-                            <span class="btn-icon">⚡</span> Explain Prediction with GNNExplainer
-                        </button>
-                    </div>
-
-                    <!-- GNNExplainer Loading State -->
-                    <div class="explain-loading" id="explainLoading" style="display:none;">
-                        <div class="spinner-small"></div>
-                        <span>Optimizing mutual information masks over CFG with GNNExplainer...</span>
-                    </div>
-
-                    <!-- GNNExplainer Interactive Section (Requirements A, B, C) -->
-                    <div class="explain-container" id="explainContainer" style="display:none;">
-                        <div class="explain-header">
-                            <div class="explain-title-row">
-                                <h3>3. GNNExplainer Attribution &amp; Subgraph Analysis</h3>
-                                <span class="badge badge-fidelity" id="fidelityBadge">Highlights Influential Blocks</span>
-                            </div>
-                            <p class="explain-summary" id="explainSummary">Computing feature attributions...</p>
-                        </div>
-
-                        <!-- Feature Importance Panel (Requirement B) -->
-                        <div class="feature-importance-card">
-                            <div class="card-subtitle-row">
-                                <h4>A. Feature Attribution Breakdown</h4>
-                                <span class="badge badge-calc">Heuristic Attribution</span>
-                            </div>
-                            <p class="section-subtext">Quantifies whether graph topology (degrees, branching, cycles) or instruction tokens (opcodes, API symbols) drove the prediction.</p>
-                            
-                            <div class="category-split-bar">
-                                <div class="split-segment structural-segment" id="structuralSplit" style="width: 50%;">
-                                    <span class="split-label">Structural Topology: <strong id="structuralPct">50.0%</strong></span>
-                                </div>
-                                <div class="split-segment token-segment" id="tokenSplit" style="width: 50%;">
-                                    <span class="split-label">Instruction &amp; API Tokens: <strong id="tokenPct">50.0%</strong></span>
-                                </div>
-                            </div>
-
-                            <div class="features-list-container">
-                                <h5>Top Contributing Features Driving Decision</h5>
-                                <div class="features-grid" id="featuresGrid">
-                                    <!-- Populated dynamically via app.js -->
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Interactive Graph & Node Inspector (Requirements A & C) -->
-                        <div class="subgraph-inspection-card">
-                            <div class="subgraph-header">
-                                <h4>B. Influential CFG Execution Subgraph &amp; Inspector</h4>
-                                <span class="subgraph-hint">Hover &amp; Click any node to inspect basic-block instructions and PCC reduction status</span>
-                            </div>
-
-                            <div class="subgraph-workbench">
-                                <!-- Graph SVG Visualizer -->
-                                <div class="graph-canvas-container" id="graphCanvasContainer">
-                                    <div class="canvas-legend">
-                                        <span class="legend-item"><span class="dot dot-high"></span> Critical Flow</span>
-                                        <span class="legend-item"><span class="dot dot-med"></span> Moderate Flow</span>
-                                        <span class="legend-item"><span class="dot dot-low"></span> Structural Base</span>
-                                        <span class="legend-item"><span class="line line-compressed"></span> PCC Chain</span>
-                                    </div>
-                                    <svg id="cfgSvg" class="cfg-svg" width="100%" height="450" viewBox="0 0 800 450"></svg>
-                                </div>
-
-                                <!-- Node Inspector Sidebar (Requirement C) -->
-                                <div class="node-inspector-panel" id="nodeInspectorPanel">
-                                    <div class="inspector-empty" id="inspectorEmpty">
-                                        <div class="inspector-icon">🎯</div>
-                                        <p>Click any node in the graph to inspect its basic block instructions, connections, and PCC reduction status.</p>
-                                    </div>
-                                    <div class="inspector-details" id="inspectorDetails" style="display:none;">
-                                        <div class="inspector-title-row">
-                                            <span class="node-badge" id="inspNodeAddr">0x00401000</span>
-                                            <span class="score-badge" id="inspImportance">Score: 92%</span>
-                                        </div>
-                                        <div class="insp-kv"><span class="insp-label">Function:</span> <strong id="inspFunction">main</strong></div>
-                                        <div class="insp-kv"><span class="insp-label">PCC Reduction:</span> <span class="badge" id="inspPccBadge">Preserved</span></div>
-                                        <div class="insp-kv"><span class="insp-label">Protection Rule:</span> <span id="inspPccRule">Tarjan SCC Loop</span></div>
-                                        <div class="insp-kv"><span class="insp-label">Degree:</span> <span id="inspDegree">In: 2 | Out: 2</span></div>
-                                        
-                                        <div class="insn-box">
-                                            <div class="insn-box-header">Basic Block Disassembly &amp; Tokens:</div>
-                                            <pre class="insn-code" id="inspMnemonics"><code>mov eax, [ebp-4]
-xor edx, edx
-call 0x402100</code></pre>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </main>
-
-        <!-- Footer -->
-        <footer class="footer">
-            <p>GraphShield Research Implementation | Strictly Frozen Checkpoints | Windows x86/x64 Architecture</p>
-        </footer>
+  <!-- Drag & Drop Fullscreen Overlay -->
+  <div id="drop-overlay" class="fixed inset-0 z-50 hidden bg-obsidian-950/90 backdrop-blur-md border-2 border-dashed border-cyan-400 rounded-2xl m-3 flex-col items-center justify-center pointer-events-none">
+    <div class="p-6 rounded-2xl bg-obsidian-900/90 border border-cyan-500/40 shadow-2xl text-center max-w-md">
+      <div class="w-14 h-14 mx-auto mb-3 rounded-xl bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center text-cyan-300">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+        </svg>
+      </div>
+      <h2 class="text-lg font-semibold text-white">Drop Windows PE Executable (.exe)</h2>
+      <p class="text-xs text-slate-400 mt-1">Runs StaticPEInspector Gate &rarr; angr CFGFast &rarr; GraphShield v5 3-Seed Ensemble</p>
     </div>
+  </div>
 
-    <script src="/static/js/app.js?v=3"></script>
+  <!-- 3-Stage Animated Scan Progress Modal -->
+  <div id="scan-modal" class="fixed inset-0 z-40 hidden bg-obsidian-950/85 backdrop-blur-sm items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-obsidian-900 border border-obsidian-700 shadow-2xl p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
+          <h3 class="text-sm font-semibold tracking-wide text-white uppercase">Analyzing Binary Pipeline</h3>
+        </div>
+        <span id="scan-filename" class="font-mono text-xs text-cyan-300 bg-cyan-950/60 border border-cyan-500/30 px-2.5 py-1 rounded-lg truncate max-w-[220px]">sample.exe</span>
+      </div>
+
+      <div class="space-y-3 my-5">
+        <div id="stage-1" class="p-3.5 rounded-xl bg-obsidian-850 border border-obsidian-700 flex items-center justify-between transition-all">
+          <div class="flex items-center gap-3">
+            <span id="stage-1-icon" class="w-6 h-6 rounded-full bg-obsidian-700 text-slate-400 text-xs font-mono flex items-center justify-center">1</span>
+            <div>
+              <div class="text-xs font-semibold text-slate-200">Static PE Pre-Screen Gate</div>
+              <div class="text-[11px] text-slate-400">Checking PE32/PE32+ header, CLR/.NET, UPX/packers &amp; section entropy</div>
+            </div>
+          </div>
+          <span id="stage-1-status" class="font-mono text-[11px] text-slate-500">Queued</span>
+        </div>
+
+        <div id="stage-2" class="p-3.5 rounded-xl bg-obsidian-850 border border-obsidian-700 flex items-center justify-between transition-all">
+          <div class="flex items-center gap-3">
+            <span id="stage-2-icon" class="w-6 h-6 rounded-full bg-obsidian-700 text-slate-400 text-xs font-mono flex items-center justify-center">2</span>
+            <div>
+              <div class="text-xs font-semibold text-slate-200">angr CFGFast Extraction &amp; PCC</div>
+              <div class="text-[11px] text-slate-400">Disassembling native control-flow blocks, edges &amp; hooked Win32 APIs</div>
+            </div>
+          </div>
+          <span id="stage-2-status" class="font-mono text-[11px] text-slate-500">Queued</span>
+        </div>
+
+        <div id="stage-3" class="p-3.5 rounded-xl bg-obsidian-850 border border-obsidian-700 flex items-center justify-between transition-all">
+          <div class="flex items-center gap-3">
+            <span id="stage-3-icon" class="w-6 h-6 rounded-full bg-obsidian-700 text-slate-400 text-xs font-mono flex items-center justify-center">3</span>
+            <div>
+              <div class="text-xs font-semibold text-slate-200">GraphShield v5 3-Seed Ensemble &amp; Attention</div>
+              <div class="text-[11px] text-slate-400">44-dim structural + SVD features &rarr; 3-seed GNN + OOF-calibrated triage</div>
+            </div>
+          </div>
+          <span id="stage-3-status" class="font-mono text-[11px] text-slate-500">Queued</span>
+        </div>
+      </div>
+
+      <div class="w-full bg-obsidian-800 h-2 rounded-full overflow-hidden">
+        <div id="scan-progress-bar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300 rounded-full" style="width: 0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. Top Navigation & Binary Switcher Header -->
+  <header class="bg-obsidian-900/95 border-b border-obsidian-700/80 px-4 py-3 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-400/40 flex items-center justify-center shadow-inner">
+          <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base font-bold tracking-wider text-white">GRAPHSHIELD <span class="text-cyan-400">v5</span></h1>
+            <span id="header-model-pill" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-obsidian-800 border border-obsidian-700 text-slate-300">
+              ImprovedGraphShield &bull; 3-Seed Ensemble &bull; 44-dim CFG
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Threat Analyst Workbench &mdash; Live angr CFGFast, 3-Seed Attention Attribution &amp; OOF-Calibrated 3-Zone Triage</p>
+        </div>
+      </div>
+
+      <!-- Live Sample Switcher + Arm Toggle + Upload -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div id="preset-buttons" class="flex items-center gap-1.5 flex-wrap"></div>
+
+        <select id="sample-select" class="px-2.5 py-1.5 rounded-xl text-xs font-mono bg-obsidian-950 border border-obsidian-700 text-slate-300 focus:outline-none focus:border-cyan-400 max-w-[210px]">
+          <option value="">All Demo Samples...</option>
+        </select>
+
+        <select id="arm-select" class="px-2 py-1.5 rounded-xl text-xs font-mono bg-obsidian-950 border border-obsidian-700 text-cyan-300 focus:outline-none focus:border-cyan-400" title="CFG Arm">
+          <option value="reduced" selected>PCC Reduced</option>
+          <option value="original">Full Original</option>
+        </select>
+
+        <label class="cursor-pointer ml-1 px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-obsidian-950 font-semibold text-xs shadow-lg shadow-cyan-500/20 transition-all flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+          </svg>
+          <span>Upload .EXE</span>
+          <input id="file-input" type="file" accept=".exe,.bin,.pe,.c" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. Verdict & Calibrated Threshold Strip -->
+  <section class="bg-obsidian-900/70 border-b border-obsidian-700/80 px-4 py-3">
+    <div class="max-w-[1600px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+      <div class="lg:col-span-5 flex items-center justify-between sm:justify-start gap-4 flex-wrap">
+        <div id="verdict-badge" class="px-3.5 py-2 rounded-xl border border-slate-600/50 bg-slate-800/40 text-slate-300 font-bold text-xs tracking-wider uppercase flex items-center gap-2 shadow-sm">
+          <span id="verdict-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+          <span id="verdict-text">READY</span>
+        </div>
+
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="active-filename" class="font-mono text-sm font-semibold text-white">Select or drop a PE binary</span>
+            <span id="active-arch-pill" class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-obsidian-800 border border-obsidian-700 text-cyan-300">&mdash;</span>
+            <span id="active-latency-pill" class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-obsidian-850 border border-obsidian-700 text-slate-400 hidden"></span>
+          </div>
+          <p id="verdict-subtitle" class="text-xs text-slate-400 mt-0.5">Choose a demo binary above or drop a .exe anywhere on this window.</p>
+        </div>
+      </div>
+
+      <!-- Raw Logit Readout & Dynamic OOF-Calibrated 3-Zone Gauge [-6.0 to +6.0] -->
+      <div id="threshold-container" class="lg:col-span-7 flex flex-col sm:flex-row items-stretch sm:items-center gap-4 bg-obsidian-850/90 border border-obsidian-700/80 rounded-xl px-4 py-2.5">
+        <div class="flex items-baseline justify-between sm:block shrink-0 sm:min-w-[160px]">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">3-Seed Raw Logit (&Delta;z)</div>
+          <div class="flex items-baseline gap-2">
+            <span id="logit-value" class="font-mono text-lg font-bold text-slate-300">&mdash;</span>
+            <span id="logit-prob" class="font-mono text-[11px] text-slate-400"></span>
+          </div>
+          <div id="seed-logits-line" class="font-mono text-[10px] text-slate-500 mt-0.5"></div>
+        </div>
+
+        <div class="flex-1">
+          <div class="flex justify-between text-[10px] font-mono text-slate-400 mb-1">
+            <span id="label-zone-benign" class="text-emerald-400">Benign &lt; -3.06</span>
+            <span id="label-zone-review" class="text-amber-400">Review [-3.06, +2.94]</span>
+            <span id="label-zone-malware" class="text-rose-400">Malware &ge; +2.94</span>
+          </div>
+          <div class="relative h-3 rounded-full bg-obsidian-950 border border-obsidian-700 overflow-visible flex">
+            <div id="bar-zone-benign" style="width: 24.5%" class="h-full bg-emerald-500/25 border-r border-emerald-400/50 rounded-l-full transition-all duration-300"></div>
+            <div id="bar-zone-review" style="width: 50.0%" class="h-full bg-amber-500/25 border-r border-rose-400/50 transition-all duration-300"></div>
+            <div id="bar-zone-malware" style="width: 25.5%" class="h-full bg-rose-500/25 rounded-r-full transition-all duration-300"></div>
+
+            <div id="logit-marker" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 transition-all duration-500" style="left: 50%">
+              <div id="logit-marker-dot" class="w-4 h-4 rounded-full bg-slate-400 border-2 border-white shadow"></div>
+            </div>
+          </div>
+          <div class="flex justify-between text-[9px] font-mono text-slate-500 mt-1">
+            <span>-6.0</span>
+            <span id="tick-low">low: -3.055</span>
+            <span id="tick-high">high: +2.942</span>
+            <span>+6.0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Main Split-Screen Workbench -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- LEFT PANEL: Interactive Control Flow Graph (CFG) Visualizer -->
+    <section class="lg:col-span-7 xl:col-span-8 bg-obsidian-900 border border-obsidian-700/90 rounded-2xl flex flex-col overflow-hidden min-h-[520px] lg:min-h-[660px] relative shadow-xl">
+      <div class="p-3 border-b border-obsidian-700/80 bg-obsidian-850/90 flex flex-wrap items-center justify-between gap-2.5 z-10">
+        <div class="inline-flex p-1 rounded-xl bg-obsidian-950 border border-obsidian-700">
+          <button id="btn-view-hotspots" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+            Top Hotspots <span id="hotspot-count-badge" class="font-mono text-[10px] opacity-80 ml-1">(0)</span>
+          </button>
+          <button id="btn-view-full" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all text-slate-400 hover:text-slate-200 border border-transparent">
+            Full CFG View <span id="full-count-badge" class="font-mono text-[10px] opacity-80 ml-1">(0)</span>
+          </button>
+        </div>
+
+        <div class="relative flex-1 min-w-[210px] max-w-sm">
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            id="graph-search"
+            type="text"
+            placeholder="Search address (0x...) or API (VirtualAlloc)..."
+            class="w-full pl-8 pr-7 py-1.5 rounded-xl bg-obsidian-950 border border-obsidian-700 text-xs font-mono text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+          />
+          <button id="clear-search" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs px-1">&times;</button>
+        </div>
+      </div>
+
+      <div id="canvas-container" class="relative flex-1 w-full h-full bg-obsidian-950 overflow-hidden">
+        <canvas id="cfg-canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- Abstained Overlay (StaticPEInspector / Screen Rejections) -->
+        <div id="abstained-overlay" class="hidden absolute inset-0 bg-obsidian-950/95 backdrop-blur-sm flex items-center justify-center p-6 z-20">
+          <div class="max-w-md w-full rounded-2xl bg-obsidian-900 border border-slate-600/60 p-6 text-center shadow-2xl">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-slate-800 border border-slate-600 flex items-center justify-center text-amber-400">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+              </svg>
+            </div>
+            <span id="abstained-code-badge" class="text-[11px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">StaticPEInspector Gate</span>
+            <h3 class="text-base font-bold text-white mt-3">CFG Extraction &amp; GNN Inference Abstained</h3>
+            <p id="abstained-reason" class="text-xs text-slate-300 mt-2 leading-relaxed"></p>
+            <div class="mt-4 pt-3 border-t border-obsidian-700 flex justify-center gap-4 text-[11px] font-mono text-slate-400">
+              <span>CFG Nodes: 0 (Skipped)</span>
+              <span>&bull;</span>
+              <span>False-Confidence Risk: Prevented</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hover Tooltip -->
+        <div id="node-tooltip" class="hidden pointer-events-none absolute z-20 px-3 py-2 rounded-xl bg-obsidian-900/95 border border-obsidian-700 shadow-xl text-xs backdrop-blur">
+          <div class="flex items-center justify-between gap-3">
+            <span id="tt-addr" class="font-mono font-semibold text-cyan-300">0x00</span>
+            <span id="tt-att" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">Att: 0.00</span>
+          </div>
+          <div id="tt-api" class="font-mono text-[11px] text-amber-300 mt-1"></div>
+          <div class="text-[10px] text-slate-400 mt-0.5">Click to load lazy disassembly</div>
+        </div>
+
+        <!-- Bottom-Left Legend -->
+        <div class="absolute bottom-3 left-3 z-10 px-3 py-2 rounded-xl bg-obsidian-900/90 border border-obsidian-700/80 backdrop-blur flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-500 inline-block"></span>
+            <span>Normal Block</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 ring-2 ring-cyan-400/30 inline-block"></span>
+            <span>Hooked Windows API</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.9)] inline-block"></span>
+            <span>High-Attention Hotspot</span>
+          </div>
+        </div>
+
+        <!-- Bottom-Right Zoom Controls -->
+        <div class="absolute bottom-3 right-3 z-10 flex items-center gap-1.5 bg-obsidian-900/90 border border-obsidian-700/80 p-1 rounded-xl backdrop-blur">
+          <button id="zoom-in" title="Zoom In" class="w-8 h-8 rounded-lg hover:bg-obsidian-800 text-slate-200 font-mono text-sm font-bold transition">+</button>
+          <button id="zoom-out" title="Zoom Out" class="w-8 h-8 rounded-lg hover:bg-obsidian-800 text-slate-200 font-mono text-sm font-bold transition">&minus;</button>
+          <button id="zoom-reset" title="Reset Camera" class="px-2.5 h-8 rounded-lg hover:bg-obsidian-800 text-slate-300 text-xs font-medium transition">Reset View</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Tabbed Explainability & Block Disassembly Inspector -->
+    <aside class="lg:col-span-5 xl:col-span-4 bg-obsidian-900 border border-obsidian-700/90 rounded-2xl flex flex-col overflow-hidden shadow-xl max-h-[760px]">
+      <div class="grid grid-cols-2 p-2 gap-1.5 bg-obsidian-850/90 border-b border-obsidian-700/80">
+        <button id="tab-explain" class="py-2 px-3 rounded-xl text-xs font-semibold transition-all bg-obsidian-800 text-white border border-obsidian-700 shadow-sm">
+          Explainability
+        </button>
+        <button id="tab-disasm" class="py-2 px-3 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent flex items-center justify-center gap-1.5">
+          <span>Block Disassembly</span>
+          <span id="disasm-addr-badge" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300">N/A</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: Explainability Content -->
+      <div id="panel-explain" class="p-4 space-y-5 overflow-y-auto flex-1">
+        <div id="warnings-box" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 space-y-1"></div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Top Attended Basic Blocks</h2>
+            <span class="text-[10px] font-mono text-slate-400">AttentionalGraphReadout</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mb-3">Mean attention across 3 seeds. Click any block to focus camera &amp; load disassembly.</p>
+          <div id="top-blocks-list" class="space-y-2"></div>
+        </div>
+
+        <div class="pt-3 border-t border-obsidian-700/80">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Static PE Pre-Screen Signals</h2>
+            <span class="text-[10px] font-mono text-emerald-400">StaticPEInspector</span>
+          </div>
+          <div id="pe-signals-grid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <div id="gnn-explainer-box" class="hidden pt-3 border-t border-obsidian-700/80 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Perturbation Attribution</h2>
+            <button id="btn-run-gnn-explainer" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-obsidian-800 hover:bg-obsidian-700 border border-cyan-500/40 text-cyan-300 transition">
+              Run GNNExplainer
+            </button>
+          </div>
+          <div id="gnn-explainer-out" class="hidden p-3 rounded-xl bg-obsidian-850 border border-obsidian-700 text-[11px] text-slate-300 space-y-1.5"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Lazy Block Disassembly Inspector -->
+      <div id="panel-disasm" class="hidden p-4 flex-col flex-1 overflow-y-auto space-y-4">
+        <div class="p-3.5 rounded-xl bg-obsidian-850 border border-obsidian-700 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">Virtual Address</div>
+              <div id="insp-addr" class="font-mono text-sm font-bold text-cyan-300">&mdash;</div>
+            </div>
+            <span id="insp-type" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-300">
+              Basic Block
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-obsidian-700/70 text-center">
+            <div class="p-2 rounded-lg bg-obsidian-900">
+              <div class="text-[10px] text-slate-400">Attention</div>
+              <div id="insp-att" class="font-mono text-xs font-bold text-rose-400 mt-0.5">0.000</div>
+            </div>
+            <div class="p-2 rounded-lg bg-obsidian-900">
+              <div class="text-[10px] text-slate-400">In / Out Degree</div>
+              <div id="insp-deg" class="font-mono text-xs font-semibold text-slate-200 mt-0.5">0 / 0</div>
+            </div>
+            <div class="p-2 rounded-lg bg-obsidian-900">
+              <div class="text-[10px] text-slate-400">Function / API</div>
+              <div id="insp-role" class="font-mono text-[11px] font-semibold text-amber-300 mt-0.5 truncate">&mdash;</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5" id="insp-tags"></div>
+
+        <div class="flex-1 flex flex-col min-h-[240px]">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Basic-Block Mnemonics (/api/block)</span>
+            <span class="text-[10px] font-mono text-slate-500">angr / capstone</span>
+          </div>
+          <pre id="insp-asm" class="flex-1 p-3.5 rounded-xl bg-obsidian-950 border border-obsidian-700/90 font-mono text-xs leading-relaxed overflow-x-auto text-slate-200"></pre>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="/static/js/app.js?v=6"></script>
 </body>
 </html>

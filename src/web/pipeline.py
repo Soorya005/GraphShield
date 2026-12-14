@@ -15,6 +15,8 @@ import json
 import os
 import threading
 import time
+import uuid
+from collections import OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -29,7 +31,8 @@ from src.models.abstention import (
     StaticPEInspector,
 )
 from src.models.explainer import GraphShieldExplainer
-from .bundle import VersionedBundle, extract_and_featurize
+from .bundle import VersionedBundle, extract_and_featurize, predict_ensemble_with_attention
+from .cfg_viz import build_cfg_explainability
 from .config import WebAppConfig
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -67,6 +70,15 @@ class AnalysisResult:
     why_no_verdict: Optional[str] = None
     scope_note: str = "Scope: Trained on known unpacked native x86/x64 malware families, not PUA/cracks or wrappers."
     stages_completed: List[str] = field(default_factory=list)
+    thresholds: Dict[str, Any] = field(default_factory=dict)
+    seed_delta_zs: List[float] = field(default_factory=list)
+    scan_id: str = ""
+    top_attended_blocks: List[Dict[str, Any]] = field(default_factory=list)
+    cfg_graph: Dict[str, Any] = field(default_factory=dict)
+
+
+SCAN_CACHE_TTL_S = 900.0
+SCAN_CACHE_MAX = 32
 
 
 class WebAnalysisPipeline:
@@ -81,6 +93,8 @@ class WebAnalysisPipeline:
         self.loaded_models: Dict[str, torch.nn.Module] = {}
         self.explainers: Dict[str, GraphShieldExplainer] = {}
         self._result_cache: Dict[Tuple[str, str, str], AnalysisResult] = {}
+        self._scan_cache: OrderedDict[str, Dict[str, Any]] = OrderedDict()
+        self._scan_cache_lock = threading.Lock()
         self._job_lock = threading.Lock()
         self._load_checkpoints()
 
@@ -94,14 +108,19 @@ class WebAnalysisPipeline:
     def _load_checkpoints(self) -> None:
         device = self.config.inference.device
         for arm_key, m_cfg in self.config.models.items():
-            ckpt_path = self._resolve_path(m_cfg.checkpoint_path)
-            scaler_path = self._resolve_path(m_cfg.scaler_path)
+            raw_ckpts = m_cfg.checkpoint_paths or ([m_cfg.checkpoint_path] if m_cfg.checkpoint_path else [])
+            raw_scalers = m_cfg.scaler_paths or ([m_cfg.scaler_path] if m_cfg.scaler_path else [])
+            ckpt_paths = [p for raw in raw_ckpts if (p := self._resolve_path(raw)) is not None and p.exists()]
+            scaler_paths: List[Optional[Path]] = [
+                p if (p := self._resolve_path(raw)) is not None and p.exists() else None
+                for raw in raw_scalers
+            ]
             svd_path = self._resolve_path(m_cfg.svd_path)
 
-            if ckpt_path and ckpt_path.exists() and svd_path and svd_path.exists():
-                bundle = VersionedBundle.load_v2(
-                    model_path=ckpt_path,
-                    scaler_path=scaler_path,
+            if ckpt_paths and len(ckpt_paths) == len(raw_ckpts) and svd_path and svd_path.exists():
+                bundle = VersionedBundle.load_ensemble(
+                    model_paths=ckpt_paths,
+                    scaler_paths=scaler_paths,
                     svd_path=svd_path,
                     thresholds_by_arch=self.config.inference.thresholds_by_arch,
                     version=m_cfg.bundle_version,
@@ -111,10 +130,83 @@ class WebAnalysisPipeline:
                 self.bundles[arm_key] = bundle
                 self.loaded_models[arm_key] = bundle.model
                 print(
-                    f"[GraphShield Pipeline] Loaded bundle {m_cfg.bundle_version} ({m_cfg.name}) from {ckpt_path.name}"
+                    f"[GraphShield Pipeline] Loaded bundle {m_cfg.bundle_version} ({m_cfg.name}) [{len(ckpt_paths)} checkpoints]"
                 )
             else:
-                print(f"[GraphShield Pipeline] Warning: Bundle artifacts missing for {arm_key}: {ckpt_path} / {svd_path}")
+                print(f"[GraphShield Pipeline] Warning: Bundle artifacts missing for {arm_key}: {raw_ckpts} / {svd_path}")
+
+    def _purge_expired_scans_locked(self, now: float) -> None:
+        expired = [k for k, v in self._scan_cache.items() if (now - v["created_at"]) > SCAN_CACHE_TTL_S]
+        for k in expired:
+            self._scan_cache.pop(k, None)
+        while len(self._scan_cache) > SCAN_CACHE_MAX:
+            self._scan_cache.popitem(last=False)
+
+    def _put_scan_cache(self, scan_id: str, payload: Dict[str, Any]) -> None:
+        now = time.monotonic()
+        with self._scan_cache_lock:
+            self._purge_expired_scans_locked(now)
+            self._scan_cache[scan_id] = {"created_at": now, **payload}
+            self._scan_cache.move_to_end(scan_id)
+
+    def _touch_scan_cache(self, scan_id: str) -> bool:
+        if not scan_id:
+            return False
+        now = time.monotonic()
+        with self._scan_cache_lock:
+            self._purge_expired_scans_locked(now)
+            if scan_id not in self._scan_cache:
+                return False
+            self._scan_cache[scan_id]["created_at"] = now
+            self._scan_cache.move_to_end(scan_id)
+            return True
+
+    def get_block_detail(self, scan_id: str, node_id: int) -> Optional[Dict[str, Any]]:
+        """Lazy per-block disassembly & structural detail lookup from TTL scan cache."""
+        now = time.monotonic()
+        with self._scan_cache_lock:
+            self._purge_expired_scans_locked(now)
+            entry = self._scan_cache.get(scan_id)
+            if entry is None:
+                return None
+            entry["created_at"] = now
+            self._scan_cache.move_to_end(scan_id)
+            raw_nodes = entry["raw_nodes"]
+            n_nodes = entry["n_nodes"]
+            if node_id < 0 or node_id >= n_nodes:
+                return None
+            rn = raw_nodes[node_id] if node_id < len(raw_nodes) else {}
+            in_deg = int(entry["in_deg"][node_id])
+            out_deg = int(entry["out_deg"][node_id])
+            attn = float(entry["mean_attn"][node_id])
+            norm_attn = float(entry["norm_attn"][node_id])
+            x_row = entry["x_struct"][node_id]
+            mnems = list(rn.get("mnemonics") or [])
+            ic = rn.get("instruction_count")
+            if ic is None:
+                ic = len(mnems)
+            return {
+                "scan_id": scan_id,
+                "node_id": int(node_id),
+                "address": str(rn.get("address") or hex(node_id)),
+                "function_name": rn.get("function_name"),
+                "is_hooked": bool(rn.get("is_hooked", False)),
+                "size_bytes": int(rn.get("size") or 0),
+                "instruction_count": int(ic),
+                "in_degree": in_deg,
+                "out_degree": out_deg,
+                "attention": round(attn, 6),
+                "norm_attention": round(norm_attn, 4),
+                "mnemonics": mnems,
+                "structural_features": {
+                    "is_branch": bool(x_row[3] > 0.5),
+                    "is_merge": bool(x_row[4] > 0.5),
+                    "is_leaf": bool(x_row[5] > 0.5),
+                    "is_cfg_entry": bool(x_row[6] > 0.5),
+                    "is_func_entry": bool(x_row[7] > 0.5),
+                    "has_self_loop": bool(x_row[9] > 0.5),
+                },
+            }
 
     def _abstain_result(
         self,
@@ -177,9 +269,12 @@ class WebAnalysisPipeline:
             ])
         candidates.extend([
             (PROJECT_ROOT / "outputs" / "demo_cfgs" / f"{stem}_cfg_reduced.json", True),
-            (PROJECT_ROOT / "outputs" / "recent_malware_test" / "cfgs" / f"{stem}_reduced_cfg.json", True),
-            (PROJECT_ROOT / "outputs" / "recent_malware_test" / "cfgs" / f"{stem}_orig_cfg.json", False),
         ])
+        if "syswow64" not in str(file_path).lower():
+            candidates.extend([
+                (PROJECT_ROOT / "outputs" / "recent_malware_test" / "cfgs" / f"{stem}_reduced_cfg.json", True),
+                (PROJECT_ROOT / "outputs" / "recent_malware_test" / "cfgs" / f"{stem}_orig_cfg.json", False),
+            ])
         for p, is_red in candidates:
             if p.exists():
                 try:
@@ -213,18 +308,28 @@ class WebAnalysisPipeline:
         if bundle is None:
             raise RuntimeError(f"Model bundle '{model_arm_key}' not loaded.")
 
-        sha256 = hashlib.sha256(p.read_bytes()).hexdigest().lower() if p.exists() else ""
+        sha256 = ""
+        if p.exists():
+            try:
+                sha256 = hashlib.sha256(p.read_bytes()).hexdigest().lower()
+            except OSError as exc:
+                return self._abstain_result(
+                    filename=filename, arm=arm, code="UNSUPPORTED_FORMAT",
+                    reason=f"Cannot read binary (OS/AV lock): {exc}.",
+                    pe_info={"is_pe": False, "error": str(exc)}, t0=t0,
+                )
         cache_key = (sha256, model_arm_key, bundle.version)
         if provided_graph is None and sha256 and cache_key in self._result_cache:
             cached_res = self._result_cache[cache_key]
-            from dataclasses import replace
-            return replace(
-                cached_res,
-                filename=filename,
-                cache_hit=True,
-                elapsed_time_s=round(time.perf_counter() - t0, 3),
-                warnings=list(dict.fromkeys([*cached_res.warnings, "SHA256_CACHE_HIT"])),
-            )
+            if (not cached_res.scan_id) or self._touch_scan_cache(cached_res.scan_id):
+                from dataclasses import replace
+                return replace(
+                    cached_res,
+                    filename=filename,
+                    cache_hit=True,
+                    elapsed_time_s=round(time.perf_counter() - t0, 3),
+                    warnings=list(dict.fromkeys([*cached_res.warnings, "SHA256_CACHE_HIT"])),
+                )
 
         # 1. Static PE Pre-Screening (INFO + early abstention gates)
         pe_info = StaticPEInspector.inspect_pe(str(p))
@@ -292,6 +397,7 @@ class WebAnalysisPipeline:
         # 2. Shared CFG Acquisition & Featurization
         angr_time_s, featurize_time_s = 0.0, 0.0
         extra_warnings: List[str] = []
+        raw_nodes: List[Dict[str, Any]] = []
         if provided_graph is not None:
             x, edge_index = provided_graph
         else:
@@ -323,6 +429,7 @@ class WebAnalysisPipeline:
                 )
             x = feat_res["x"]
             edge_index = feat_res["edge_index"]
+            raw_nodes = feat_res.get("raw_nodes") or []
             if cached_cfg is not None:
                 extra_warnings.append("CACHED_CFG_USED")
             else:
@@ -351,25 +458,20 @@ class WebAnalysisPipeline:
                 angr_time_s=angr_time_s, featurize_time_s=featurize_time_s,
             )
 
-        # 3. Neural Inference (timed separately from angr)
+        # 3. Neural Inference (3-seed ensemble + mean AttentionalGraphReadout weights)
         t_mod0 = time.perf_counter()
-        with torch.no_grad():
-            x_t = torch.from_numpy(x.astype(np.float32))
-            ei_t = torch.from_numpy(edge_index.astype(np.int64))
-            batch_t = torch.zeros(n_nodes, dtype=torch.long)
-            raw_logits = bundle.model(x_t, ei_t, batch_t)
-            scaled_logits = bundle.scaler(raw_logits) if bundle.scaler is not None else raw_logits
-            probs = F.softmax(scaled_logits, dim=1).squeeze(0)
-
-            z0 = float(raw_logits[0, 0].item())
-            z1 = float(raw_logits[0, 1].item())
-            delta_z = z1 - z0
-            p_benign = float(probs[0].item())
-            p_malware = float(probs[1].item())
+        pred = predict_ensemble_with_attention(bundle, x, edge_index)
+        z0 = pred["mean_z0"]
+        z1 = pred["mean_z1"]
+        delta_z = pred["mean_delta_z"]
+        p_benign = pred["mean_p_ben"]
+        p_malware = pred["mean_p_mal"]
+        mean_attn = pred["mean_attention"]
         model_time_ms = round((time.perf_counter() - t_mod0) * 1000.0, 3)
 
-        # 4. 3-way Triage (per-arch pooled-OOF raw-logit thresholds + toolchain routing INFO)
+        # 4. 3-way Triage (per-arch OOF-calibrated raw-logit thresholds + toolchain routing INFO)
         toolchain_info = dict(pe_info.get("toolchain") or {})
+        thr_pair = bundle.thresholds_by_arch.get(arch_key, bundle.thresholds_by_arch["x64"])
         verdict, review_reasons = bundle.triage_from_logits(
             delta_z=delta_z,
             arch_key=arch_key,
@@ -378,6 +480,25 @@ class WebAnalysisPipeline:
         confidence = p_malware if verdict == "MALWARE" else (p_benign if verdict == "BENIGN" else max(p_malware, p_benign))
         if review_reasons:
             warnings.extend(review_reasons)
+
+        viz = build_cfg_explainability(
+            raw_nodes=raw_nodes,
+            edge_index=edge_index,
+            mean_attn=mean_attn,
+        )
+        scan_id = f"{(sha256 or 'graph')[:12]}_{arm}_{uuid.uuid4().hex[:8]}"
+        self._put_scan_cache(
+            scan_id,
+            {
+                "n_nodes": n_nodes,
+                "raw_nodes": raw_nodes,
+                "in_deg": viz["in_deg"],
+                "out_deg": viz["out_deg"],
+                "mean_attn": mean_attn,
+                "norm_attn": viz["norm_attn"],
+                "x_struct": np.array(x[:, :12], dtype=np.float32, copy=True),
+            },
+        )
 
         lofo_notice = self.config.notices.get("unseen_family_notice") if self.config.screening.show_unseen_family_notice else None
 
@@ -411,6 +532,11 @@ class WebAnalysisPipeline:
             cache_hit=False,
             why_no_verdict=None,
             stages_completed=["pe_check", "cfg_extraction", "pcc_featurize", "gnn_inference"],
+            thresholds={"arch": arch_key, "low": float(thr_pair["low"]), "high": float(thr_pair["high"])},
+            seed_delta_zs=pred["seed_delta_zs"],
+            scan_id=scan_id,
+            top_attended_blocks=viz["top_attended_blocks"],
+            cfg_graph=viz["cfg_graph"],
         )
         if provided_graph is None and sha256:
             self._result_cache[cache_key] = res

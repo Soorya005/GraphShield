@@ -35,11 +35,11 @@ from src.models.improved_graphsage import ImprovedGraphShield
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
 DEFAULT_THRESHOLDS_BY_ARCH: Dict[str, Dict[str, float]] = {
-    # Derived from pooled OOF v2 raw_logit_diff excluding MSYS2 and CobaltStrike:
-    # low  ~ target FPR <= 5% (high benign recall boundary)
-    # high ~ target FPR <= 1% (high malware precision boundary)
-    "x86": {"low": -0.3122, "high": 1.4025},
-    "x64": {"low": -0.1746, "high": 1.3149},
+    # Derived strictly from pooled 3-seed v5 OOF raw_logit_diff (seeds 43, 44, 45):
+    # low  = min(0, mal_q0.05)  -> caps OOF malware miss rate <= 5%
+    # high = max(0, ben_q0.98)  -> caps OOF benign FP rate <= 2%
+    "x86": {"low": -1.3534, "high": 2.7996},
+    "x64": {"low": -3.0552, "high": 2.9423},
 }
 
 REVIEW_TOOLCHAIN_TAGS = {
@@ -71,18 +71,16 @@ class VersionedBundle:
         default_factory=lambda: dict(DEFAULT_THRESHOLDS_BY_ARCH)
     )
     device: str = "cpu"
+    ensemble_models: List[nn.Module] = field(default_factory=list)
+    ensemble_scalers: List[Optional[TemperatureScaler]] = field(default_factory=list)
 
-    @classmethod
-    def load_v2(
-        cls,
+    @staticmethod
+    def _load_single_model_and_scaler(
         model_path: Path,
         scaler_path: Optional[Path],
-        svd_path: Path,
-        thresholds_by_arch: Optional[Dict[str, Dict[str, float]]] = None,
-        version: str = "v2.0.0",
-        device: str = "cpu",
-        hidden_dim: int = 64,
-    ) -> VersionedBundle:
+        device: str,
+        hidden_dim: int,
+    ) -> Tuple[nn.Module, Optional[TemperatureScaler]]:
         ckpt = torch.load(model_path, map_location=device, weights_only=False)
         state = ckpt.get("model_state", ckpt) if isinstance(ckpt, dict) else ckpt
         model = ImprovedGraphShield(
@@ -97,17 +95,62 @@ class VersionedBundle:
             s_state = torch.load(scaler_path, map_location=device, weights_only=False)
             scaler.load_state_dict(s_state)
             scaler.eval()
+        return model, scaler
+
+    @classmethod
+    def load_v2(
+        cls,
+        model_path: Path,
+        scaler_path: Optional[Path],
+        svd_path: Path,
+        thresholds_by_arch: Optional[Dict[str, Dict[str, float]]] = None,
+        version: str = "v2.0.0",
+        device: str = "cpu",
+        hidden_dim: int = 64,
+    ) -> VersionedBundle:
+        return cls.load_ensemble(
+            model_paths=[model_path],
+            scaler_paths=[scaler_path] if scaler_path is not None else [],
+            svd_path=svd_path,
+            thresholds_by_arch=thresholds_by_arch,
+            version=version,
+            device=device,
+            hidden_dim=hidden_dim,
+        )
+
+    @classmethod
+    def load_ensemble(
+        cls,
+        model_paths: List[Path],
+        scaler_paths: List[Optional[Path]],
+        svd_path: Path,
+        thresholds_by_arch: Optional[Dict[str, Dict[str, float]]] = None,
+        version: str = "v5.0.0",
+        device: str = "cpu",
+        hidden_dim: int = 64,
+    ) -> VersionedBundle:
+        if not model_paths:
+            raise ValueError("model_paths must contain at least one checkpoint path")
+        models: List[nn.Module] = []
+        scalers: List[Optional[TemperatureScaler]] = []
+        for idx, mp in enumerate(model_paths):
+            sp = scaler_paths[idx] if idx < len(scaler_paths) else None
+            m, sc = cls._load_single_model_and_scaler(mp, sp, device=device, hidden_dim=hidden_dim)
+            models.append(m)
+            scalers.append(sc)
 
         svd = joblib.load(svd_path)
         hasher = _make_vectorizer()
         return cls(
             version=version,
-            model=model,
-            scaler=scaler,
+            model=models[0],
+            scaler=scalers[0] if scalers else None,
             svd=svd,
             hasher=hasher,
             thresholds_by_arch=thresholds_by_arch or dict(DEFAULT_THRESHOLDS_BY_ARCH),
             device=device,
+            ensemble_models=models,
+            ensemble_scalers=scalers,
         )
 
     def triage_from_logits(
@@ -135,6 +178,70 @@ class VersionedBundle:
                 verdict = "REVIEW"
 
         return verdict, reasons
+
+
+def predict_ensemble_with_attention(
+    bundle: VersionedBundle,
+    x: np.ndarray,
+    edge_index: np.ndarray,
+) -> Dict[str, Any]:
+    """Run all loaded ensemble checkpoints and return mean logits, probs, and node attention."""
+    models = bundle.ensemble_models or [bundle.model]
+    scalers = bundle.ensemble_scalers or [bundle.scaler] * len(models)
+
+    n_nodes = int(x.shape[0])
+    x_t = torch.from_numpy(x.astype(np.float32, copy=False)).to(bundle.device)
+    ei_t = torch.from_numpy(edge_index.astype(np.int64, copy=False)).to(bundle.device)
+    batch_t = torch.zeros(n_nodes, dtype=torch.long, device=bundle.device)
+
+    z0s: List[float] = []
+    z1s: List[float] = []
+    dzs: List[float] = []
+    pmals: List[float] = []
+    attn_sum = np.zeros(n_nodes, dtype=np.float64)
+
+    for idx, model in enumerate(models):
+        scaler = scalers[idx] if idx < len(scalers) else None
+        captured: List[torch.Tensor] = []
+
+        def _capture_gate(_mod: nn.Module, _inp: Any, out: torch.Tensor) -> None:
+            captured.append(out.detach())
+
+        gate_mod = getattr(getattr(getattr(model, "att_readout", None), "attention_pool", None), "gate_nn", None)
+        handle = gate_mod.register_forward_hook(_capture_gate) if gate_mod is not None else None
+        try:
+            with torch.no_grad():
+                raw_logits = model(x_t, ei_t, batch_t)
+                scaled_logits = scaler(raw_logits) if scaler is not None else raw_logits
+                probs = F.softmax(scaled_logits, dim=1).squeeze(0)
+                z0 = float(raw_logits[0, 0].item())
+                z1 = float(raw_logits[0, 1].item())
+                p_mal = float(probs[1].item())
+        finally:
+            if handle is not None:
+                handle.remove()
+
+        z0s.append(z0)
+        z1s.append(z1)
+        dzs.append(z1 - z0)
+        pmals.append(p_mal)
+        if captured:
+            attn_t = F.softmax(captured[0].squeeze(-1), dim=0)
+            attn_sum += attn_t.cpu().numpy().astype(np.float64)
+        else:
+            attn_sum += 1.0 / max(1, n_nodes)
+
+    mean_attn = (attn_sum / max(1, len(models))).astype(np.float32)
+    mean_p_mal = float(np.mean(pmals))
+    return {
+        "mean_z0": float(np.mean(z0s)),
+        "mean_z1": float(np.mean(z1s)),
+        "mean_delta_z": float(np.mean(dzs)),
+        "seed_delta_zs": [round(float(v), 4) for v in dzs],
+        "mean_p_mal": mean_p_mal,
+        "mean_p_ben": 1.0 - mean_p_mal,
+        "mean_attention": mean_attn,
+    }
 
 
 import re
