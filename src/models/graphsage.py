@@ -74,3 +74,36 @@ class MalwareGraphSAGE(nn.Module):
         out = self.classifier(h_graph) # [batch_size, 2]
         
         return out
+
+
+# Re-export enhanced Phase 5 / R2 models and components
+try:
+    from .improved_graphsage import (
+        ImprovedGraphShield,
+        ResidualSAGEBlock,
+        AttentionalGraphReadout,
+        SizeInvariantPooling,
+    )
+except (ImportError, ValueError):
+    try:
+        from models.improved_graphsage import (
+            ImprovedGraphShield,
+            ResidualSAGEBlock,
+            AttentionalGraphReadout,
+            SizeInvariantPooling,
+        )
+    except (ImportError, ValueError):
+        from src.models.improved_graphsage import (
+            ImprovedGraphShield,
+            ResidualSAGEBlock,
+            AttentionalGraphReadout,
+            SizeInvariantPooling,
+        )
+
+__all__ = [
+    "MalwareGraphSAGE",
+    "ImprovedGraphShield",
+    "ResidualSAGEBlock",
+    "AttentionalGraphReadout",
+    "SizeInvariantPooling",
+]

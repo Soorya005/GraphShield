@@ -36,7 +36,10 @@ except ImportError:
     k_hop_subgraph = None
     subgraph = None
 
-from src.models.graphsage import MalwareGraphSAGE
+try:
+    from src.models.graphsage import MalwareGraphSAGE
+except (ImportError, ModuleNotFoundError):
+    from models.graphsage import MalwareGraphSAGE
 
 # ---------------------------------------------------------------------------
 # Feature Metadata Specification (44 Approved Dimensions)

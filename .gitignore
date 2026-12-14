@@ -33,10 +33,24 @@ htmlcov/
 .tempmediaStorage/
 
 # Datasets & Heavy Artifacts (32+ GB)
-data/
-!data/new_eval_dataset/
-data/new_eval_dataset/*
-!data/new_eval_dataset/dataset_manifest.csv
+/data/
+!/data/new_eval_dataset/
+/data/new_eval_dataset/*
+!/data/new_eval_dataset/dataset_manifest.csv
+!src/data/**
+/data_v3/raw/
+/data_v3/processed/
+/data_v3/reduced/
+/data_v3/features/
+/data_v3/stage1_cache*/
+/data_v3/stage2_cache*/
+/data_v3/*_cache*/
+/data_v3/models/
+/models/
+/models_v2/
+/models_v3/
+/models_v4/
+!/models_v5/
 *.npz
 *.bin
 *.mdb
