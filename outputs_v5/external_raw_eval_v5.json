@@ -1,0 +1,56 @@
+{
+  "total": 217,
+  "n_malware": 117,
+  "n_benign_previously_seen_dev": 100,
+  "external_malware_overlap_with_cv": {
+    "sha256_overlap": 0,
+    "family_exact_in_cv": 33,
+    "family_in_sealed_dev": 77
+  },
+  "external_malware": {
+    "total": 117,
+    "abstained": 81,
+    "abstention_rate": 0.6923,
+    "abstention_codes": {
+      "PACKED": 26,
+      "ANGR_CRASH": 1,
+      "UNSUPPORTED_FORMAT": 1,
+      "TIMEOUT": 19,
+      "FROZEN_SCRIPT": 8,
+      "TOO_LARGE": 9,
+      "INSTALLER": 17
+    },
+    "predicted": 36,
+    "verdicts": {
+      "REVIEW": 29,
+      "MALWARE": 7
+    }
+  },
+  "previously_seen_dev_benign": {
+    "total": 100,
+    "abstained": 2,
+    "abstention_rate": 0.02,
+    "abstention_codes": {
+      "TIMEOUT": 2
+    },
+    "predicted": 98,
+    "verdicts": {
+      "REVIEW": 48,
+      "BENIGN": 50
+    }
+  },
+  "predicted_metrics_dz0": {
+    "n": 134,
+    "accuracy": 0.7463,
+    "precision": 0.52,
+    "recall": 0.7222,
+    "f1": 0.6047,
+    "roc_auc": 0.8923
+  },
+  "three_zone_accepted": {
+    "accepted_n": 57,
+    "review_n": 77,
+    "accepted_fpr": 0.0,
+    "accepted_tpr": 1.0
+  }
+}
