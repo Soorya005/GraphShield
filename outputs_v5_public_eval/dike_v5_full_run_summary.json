@@ -1,0 +1,28 @@
+{
+  "tag": "full",
+  "targets": 9952,
+  "completed": 9952,
+  "new_this_run": 9952,
+  "elapsed_s": 11186.3,
+  "outcome_counts": {
+    "PACKED": 4370,
+    "PREDICTED": 4062,
+    "DLL": 925,
+    "ZERO_NODES": 202,
+    "TIMEOUT": 182,
+    "DOTNET": 151,
+    "INSTALLER": 24,
+    "UNSUPPORTED_FORMAT": 20,
+    "FROZEN_SCRIPT": 12,
+    "MIXED_MODE_CLI": 3,
+    "ANGR_CRASH": 1
+  },
+  "verdict_counts": {
+    "ABSTAINED": 5890,
+    "MALWARE": 2295,
+    "REVIEW": 1577,
+    "BENIGN": 190
+  },
+  "jsonl_path": "/mnt/c/Users/SOORYA/projects/major project/malware/outputs_v5_public_eval/dike_v5_full_predictions.jsonl",
+  "csv_path": "/mnt/c/Users/SOORYA/projects/major project/malware/outputs_v5_public_eval/dike_v5_full_predictions.csv"
+}

@@ -1,0 +1,6 @@
+size_bucket,n_total,n_malware,n_benign,abstention_rate,graph_n,graph_n_malware,graph_n_benign,graph_accuracy_dz0,graph_balanced_accuracy_dz0,graph_tpr_dz0,graph_fpr_dz0,graph_precision_dz0,graph_f1_dz0,graph_tp,graph_fp,graph_tn,graph_fn,graph_roc_auc,graph_pr_auc,graph_brier,graph_ece_10,graph_mean_p_malware,graph_mean_p_benign,graph_mean_delta_z_malware,graph_mean_delta_z_benign
+<100KB,35,0,35,0.3143,24,0.0,24.0,0.875,,,0.125,0.0,0.0,0.0,3.0,21.0,0.0,,,,,,0.2068,,-2.0533
+100KB-1MB,62,50,12,0.6613,21,17.0,4.0,1.0,1.0,1.0,0.0,1.0,1.0,17.0,0.0,4.0,0.0,1.0,1.0,0.0387,0.1677,0.8514,0.2487,2.9246,-1.8672
+1-5MB,3,0,3,1.0,0,,,,,,,,,,,,,,,,,,,,
+5-15MB,0,0,0,,0,,,,,,,,,,,,,,,,,,,,
+>15MB,0,0,0,,0,,,,,,,,,,,,,,,,,,,,

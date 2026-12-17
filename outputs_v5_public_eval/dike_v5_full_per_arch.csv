@@ -1,0 +1,4 @@
+arch_key,n_total,n_malware,n_benign,malware_abstention_rate,benign_abstention_rate,accepted_tpr,accepted_fpr,coverage,graph_n,graph_n_malware,graph_n_benign,graph_accuracy_dz0,graph_balanced_accuracy_dz0,graph_tpr_dz0,graph_fpr_dz0,graph_precision_dz0,graph_f1_dz0,graph_tp,graph_fp,graph_tn,graph_fn,graph_roc_auc,graph_pr_auc,graph_brier,graph_ece_10,graph_mean_p_malware,graph_mean_p_benign,graph_mean_delta_z_malware,graph_mean_delta_z_benign
+unsupported,21,0,21,,1.0,,,0.0,0,,,,,,,,,,,,,,,,,,,,
+x64,523,3,520,1.0,0.0404,,0.0,0.1033,499,0.0,499.0,0.9439,,,0.0561,0.0,0.0,0.0,28.0,471.0,0.0,,,,,,0.1771,,-2.3408
+x86,9408,8967,441,0.6335,0.3719,0.9996,0.0074,0.2584,3563,3286.0,277.0,0.9736,0.9031,0.9866,0.1805,0.9848,0.9857,3242.0,50.0,227.0,44.0,0.9831,0.9984,0.0277,0.0807,0.9038,0.2779,3.6711,-1.7191

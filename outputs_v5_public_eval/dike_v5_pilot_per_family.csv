@@ -1,0 +1,4 @@
+family_primary,class,n_total,n_predicted,abstention_rate,malware_verdict_rate_among_predicted,review_rate_among_predicted,mean_p_malware,mean_delta_z,mean_file_size
+benign,benign,50,28,0.44,0.0,0.8214,0.2128,-2.0267,171249.5
+trojan,malware,36,14,0.6111,0.5,0.5,0.8448,2.8885,337360.0
+generic,malware,14,3,0.7857,0.3333,0.6667,0.8824,3.0931,340014.3

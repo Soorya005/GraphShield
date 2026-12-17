@@ -1,0 +1,50 @@
+{
+  "seed": 43,
+  "cap_ms_os": 280,
+  "epochs": 20,
+  "batch_size": 8,
+  "n_train_raw": 1717,
+  "n_train_capped": 1421,
+  "n_val": 561,
+  "stage1_dir": "/home/sungod/graphshield_v3/data_v3/stage1_cache_v5",
+  "stage2_dir": "/home/sungod/v5_public_eval/dikedataset/processed/stage2_cache_v5_train_overlay",
+  "splits_csv": "/mnt/c/Users/SOORYA/projects/major project/malware/data_v3/manifests/protocol_splits_v5.csv",
+  "models": {
+    "gcn": {
+      "kind": "gnn",
+      "label": "Public GNN (Kipf & Welling)",
+      "params": 15426,
+      "best_epoch": 9,
+      "best_val_bacc": 0.79801,
+      "temperature": 1.1783,
+      "train_time_s": 495.4
+    },
+    "gin": {
+      "kind": "gnn",
+      "label": "Public GNN (Xu et al. / MalNet)",
+      "params": 23748,
+      "best_epoch": 16,
+      "best_val_bacc": 0.77884,
+      "temperature": 1.6814,
+      "train_time_s": 595.1
+    },
+    "gat": {
+      "kind": "gnn",
+      "label": "Public GNN (Velickovic et al.)",
+      "params": 15682,
+      "best_epoch": 14,
+      "best_val_bacc": 0.77053,
+      "temperature": 1.1824,
+      "train_time_s": 952.6
+    },
+    "vanilla_sage": {
+      "kind": "gnn",
+      "label": "Public GNN (2-layer GraphSAGE)",
+      "params": 22338,
+      "best_epoch": 15,
+      "best_val_bacc": 0.84176,
+      "temperature": 1.4004,
+      "train_time_s": 506.6
+    }
+  }
+}

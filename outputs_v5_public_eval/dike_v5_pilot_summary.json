@@ -1,0 +1,593 @@
+{
+  "tag": "pilot",
+  "predictions_csv": "/mnt/c/Users/SOORYA/projects/major project/malware/outputs_v5_public_eval/dike_v5_pilot_predictions.csv",
+  "manifest_csv": "/mnt/c/Users/SOORYA/projects/major project/malware/data_v5_public_eval/manifests/dike_cohort_manifest.csv",
+  "cohort": {
+    "manifest_rows": 9952,
+    "manifest_leakage_protocol_v5": 258,
+    "manifest_leakage_any_manifest": 1260,
+    "manifest_leakage_rows": 1260,
+    "evaluation_targets": 100,
+    "predictions_rows": 100,
+    "class_counts": {
+      "0": 50,
+      "1": 50
+    },
+    "missing_from_predictions": 0,
+    "predictions_include_leaked_rows": false,
+    "leaked_rows_among_predictions_protocol_v5": 0,
+    "leaked_rows_among_predictions_any_manifest": 0
+  },
+  "end_to_end": {
+    "total": 100,
+    "benign": {
+      "n": 50,
+      "abstained": 22,
+      "abstention_rate": 0.44,
+      "abstention_codes": {
+        "DOTNET": 17,
+        "INSTALLER": 3,
+        "UNSUPPORTED_FORMAT": 2
+      },
+      "predicted": 28,
+      "verdict_counts": {
+        "BENIGN": 5,
+        "REVIEW": 23,
+        "MALWARE": 0
+      },
+      "review_rate_among_predicted": 0.8214,
+      "malware_verdict_rate_among_predicted": 0.0,
+      "suspicious_or_review_rate_all": null,
+      "review_or_malware_rate_all": 0.46
+    },
+    "malware": {
+      "n": 50,
+      "abstained": 33,
+      "abstention_rate": 0.66,
+      "abstention_codes": {
+        "DLL": 8,
+        "PACKED": 24,
+        "TIMEOUT": 1
+      },
+      "predicted": 17,
+      "verdict_counts": {
+        "BENIGN": 0,
+        "REVIEW": 9,
+        "MALWARE": 8
+      },
+      "review_rate_among_predicted": 0.5294,
+      "malware_verdict_rate_among_predicted": 0.4706,
+      "suspicious_or_review_rate_all": 0.34,
+      "review_or_malware_rate_all": 0.34
+    },
+    "accepted_three_zone": {
+      "n_accepted": 13,
+      "coverage_of_all": 0.13,
+      "coverage_benign": 0.1,
+      "coverage_malware": 0.16,
+      "accepted_tpr": 1.0,
+      "accepted_fpr": 0.0,
+      "accepted_accuracy": 1.0,
+      "accepted_precision": 1.0
+    },
+    "accepted_three_zone_ci95": {
+      "accepted_tpr": [
+        1.0,
+        1.0
+      ],
+      "accepted_fpr": [
+        0.0,
+        0.0
+      ],
+      "coverage": [
+        0.0798,
+        0.1903
+      ]
+    }
+  },
+  "abstention_codes_overall": {
+    "DOTNET": 17,
+    "INSTALLER": 3,
+    "UNSUPPORTED_FORMAT": 2,
+    "DLL": 8,
+    "PACKED": 24,
+    "PREDICTED": 45,
+    "TIMEOUT": 1
+  },
+  "graph_model_only": {
+    "n": 45,
+    "n_malware": 17,
+    "n_benign": 28,
+    "accuracy_dz0": 0.9333,
+    "balanced_accuracy_dz0": 0.9464,
+    "tpr_dz0": 1.0,
+    "fpr_dz0": 0.1071,
+    "precision_dz0": 0.85,
+    "f1_dz0": 0.9189,
+    "tp": 17,
+    "fp": 3,
+    "tn": 25,
+    "fn": 0,
+    "roc_auc": 1.0,
+    "pr_auc": 1.0,
+    "brier": 0.0554,
+    "ece_10": 0.1595,
+    "mean_p_malware": 0.8514,
+    "mean_p_benign": 0.2128,
+    "mean_delta_z_malware": 2.9246,
+    "mean_delta_z_benign": -2.0267,
+    "verdict_counts": {
+      "REVIEW": 32,
+      "MALWARE": 8,
+      "BENIGN": 5
+    }
+  },
+  "graph_model_only_ci95": {
+    "roc_auc": [
+      1.0,
+      1.0
+    ],
+    "pr_auc": [
+      1.0,
+      1.0
+    ],
+    "accuracy_dz0": [
+      0.8444,
+      1.0
+    ],
+    "balanced_accuracy_dz0": [
+      0.875,
+      1.0
+    ],
+    "tpr_dz0": [
+      1.0,
+      1.0
+    ],
+    "fpr_dz0": [
+      0.0,
+      0.25
+    ],
+    "brier": [
+      0.0323,
+      0.0865
+    ],
+    "ece_10": [
+      0.1337,
+      0.2108
+    ]
+  },
+  "leakage_subsets": {
+    "full_cohort": {
+      "n_total": 100,
+      "n_malware": 50,
+      "n_benign": 50,
+      "n_predicted": 45,
+      "end_to_end": {
+        "total": 100,
+        "benign": {
+          "n": 50,
+          "abstained": 22,
+          "abstention_rate": 0.44,
+          "abstention_codes": {
+            "DOTNET": 17,
+            "INSTALLER": 3,
+            "UNSUPPORTED_FORMAT": 2
+          },
+          "predicted": 28,
+          "verdict_counts": {
+            "BENIGN": 5,
+            "REVIEW": 23,
+            "MALWARE": 0
+          },
+          "review_rate_among_predicted": 0.8214,
+          "malware_verdict_rate_among_predicted": 0.0,
+          "suspicious_or_review_rate_all": null,
+          "review_or_malware_rate_all": 0.46
+        },
+        "malware": {
+          "n": 50,
+          "abstained": 33,
+          "abstention_rate": 0.66,
+          "abstention_codes": {
+            "DLL": 8,
+            "PACKED": 24,
+            "TIMEOUT": 1
+          },
+          "predicted": 17,
+          "verdict_counts": {
+            "BENIGN": 0,
+            "REVIEW": 9,
+            "MALWARE": 8
+          },
+          "review_rate_among_predicted": 0.5294,
+          "malware_verdict_rate_among_predicted": 0.4706,
+          "suspicious_or_review_rate_all": 0.34,
+          "review_or_malware_rate_all": 0.34
+        },
+        "accepted_three_zone": {
+          "n_accepted": 13,
+          "coverage_of_all": 0.13,
+          "coverage_benign": 0.1,
+          "coverage_malware": 0.16,
+          "accepted_tpr": 1.0,
+          "accepted_fpr": 0.0,
+          "accepted_accuracy": 1.0,
+          "accepted_precision": 1.0
+        },
+        "accepted_three_zone_ci95": {
+          "accepted_tpr": [
+            1.0,
+            1.0
+          ],
+          "accepted_fpr": [
+            0.0,
+            0.0
+          ],
+          "coverage": [
+            0.0798,
+            0.1903
+          ]
+        }
+      },
+      "abstention_codes_overall": {
+        "DOTNET": 17,
+        "INSTALLER": 3,
+        "UNSUPPORTED_FORMAT": 2,
+        "DLL": 8,
+        "PACKED": 24,
+        "PREDICTED": 45,
+        "TIMEOUT": 1
+      },
+      "graph_model_only": {
+        "n": 45,
+        "n_malware": 17,
+        "n_benign": 28,
+        "accuracy_dz0": 0.9333,
+        "balanced_accuracy_dz0": 0.9464,
+        "tpr_dz0": 1.0,
+        "fpr_dz0": 0.1071,
+        "precision_dz0": 0.85,
+        "f1_dz0": 0.9189,
+        "tp": 17,
+        "fp": 3,
+        "tn": 25,
+        "fn": 0,
+        "roc_auc": 1.0,
+        "pr_auc": 1.0,
+        "brier": 0.0554,
+        "ece_10": 0.1595,
+        "mean_p_malware": 0.8514,
+        "mean_p_benign": 0.2128,
+        "mean_delta_z_malware": 2.9246,
+        "mean_delta_z_benign": -2.0267,
+        "verdict_counts": {
+          "REVIEW": 32,
+          "MALWARE": 8,
+          "BENIGN": 5
+        }
+      },
+      "graph_model_only_ci95": {
+        "roc_auc": [
+          1.0,
+          1.0
+        ],
+        "pr_auc": [
+          1.0,
+          1.0
+        ],
+        "accuracy_dz0": [
+          0.8444,
+          1.0
+        ],
+        "balanced_accuracy_dz0": [
+          0.875,
+          1.0
+        ],
+        "tpr_dz0": [
+          1.0,
+          1.0
+        ],
+        "fpr_dz0": [
+          0.0,
+          0.25
+        ],
+        "brier": [
+          0.0323,
+          0.0865
+        ],
+        "ece_10": [
+          0.1337,
+          0.2108
+        ]
+      }
+    },
+    "exclude_protocol_v5_overlap": {
+      "n_total": 100,
+      "n_malware": 50,
+      "n_benign": 50,
+      "n_predicted": 45,
+      "end_to_end": {
+        "total": 100,
+        "benign": {
+          "n": 50,
+          "abstained": 22,
+          "abstention_rate": 0.44,
+          "abstention_codes": {
+            "DOTNET": 17,
+            "INSTALLER": 3,
+            "UNSUPPORTED_FORMAT": 2
+          },
+          "predicted": 28,
+          "verdict_counts": {
+            "BENIGN": 5,
+            "REVIEW": 23,
+            "MALWARE": 0
+          },
+          "review_rate_among_predicted": 0.8214,
+          "malware_verdict_rate_among_predicted": 0.0,
+          "suspicious_or_review_rate_all": null,
+          "review_or_malware_rate_all": 0.46
+        },
+        "malware": {
+          "n": 50,
+          "abstained": 33,
+          "abstention_rate": 0.66,
+          "abstention_codes": {
+            "DLL": 8,
+            "PACKED": 24,
+            "TIMEOUT": 1
+          },
+          "predicted": 17,
+          "verdict_counts": {
+            "BENIGN": 0,
+            "REVIEW": 9,
+            "MALWARE": 8
+          },
+          "review_rate_among_predicted": 0.5294,
+          "malware_verdict_rate_among_predicted": 0.4706,
+          "suspicious_or_review_rate_all": 0.34,
+          "review_or_malware_rate_all": 0.34
+        },
+        "accepted_three_zone": {
+          "n_accepted": 13,
+          "coverage_of_all": 0.13,
+          "coverage_benign": 0.1,
+          "coverage_malware": 0.16,
+          "accepted_tpr": 1.0,
+          "accepted_fpr": 0.0,
+          "accepted_accuracy": 1.0,
+          "accepted_precision": 1.0
+        },
+        "accepted_three_zone_ci95": {
+          "accepted_tpr": [
+            1.0,
+            1.0
+          ],
+          "accepted_fpr": [
+            0.0,
+            0.0
+          ],
+          "coverage": [
+            0.0798,
+            0.1903
+          ]
+        }
+      },
+      "abstention_codes_overall": {
+        "DOTNET": 17,
+        "INSTALLER": 3,
+        "UNSUPPORTED_FORMAT": 2,
+        "DLL": 8,
+        "PACKED": 24,
+        "PREDICTED": 45,
+        "TIMEOUT": 1
+      },
+      "graph_model_only": {
+        "n": 45,
+        "n_malware": 17,
+        "n_benign": 28,
+        "accuracy_dz0": 0.9333,
+        "balanced_accuracy_dz0": 0.9464,
+        "tpr_dz0": 1.0,
+        "fpr_dz0": 0.1071,
+        "precision_dz0": 0.85,
+        "f1_dz0": 0.9189,
+        "tp": 17,
+        "fp": 3,
+        "tn": 25,
+        "fn": 0,
+        "roc_auc": 1.0,
+        "pr_auc": 1.0,
+        "brier": 0.0554,
+        "ece_10": 0.1595,
+        "mean_p_malware": 0.8514,
+        "mean_p_benign": 0.2128,
+        "mean_delta_z_malware": 2.9246,
+        "mean_delta_z_benign": -2.0267,
+        "verdict_counts": {
+          "REVIEW": 32,
+          "MALWARE": 8,
+          "BENIGN": 5
+        }
+      },
+      "graph_model_only_ci95": {
+        "roc_auc": [
+          1.0,
+          1.0
+        ],
+        "pr_auc": [
+          1.0,
+          1.0
+        ],
+        "accuracy_dz0": [
+          0.8444,
+          1.0
+        ],
+        "balanced_accuracy_dz0": [
+          0.875,
+          1.0
+        ],
+        "tpr_dz0": [
+          1.0,
+          1.0
+        ],
+        "fpr_dz0": [
+          0.0,
+          0.25
+        ],
+        "brier": [
+          0.0323,
+          0.0865
+        ],
+        "ece_10": [
+          0.1337,
+          0.2108
+        ]
+      }
+    },
+    "exclude_any_data_v3_manifest_overlap": {
+      "n_total": 100,
+      "n_malware": 50,
+      "n_benign": 50,
+      "n_predicted": 45,
+      "end_to_end": {
+        "total": 100,
+        "benign": {
+          "n": 50,
+          "abstained": 22,
+          "abstention_rate": 0.44,
+          "abstention_codes": {
+            "DOTNET": 17,
+            "INSTALLER": 3,
+            "UNSUPPORTED_FORMAT": 2
+          },
+          "predicted": 28,
+          "verdict_counts": {
+            "BENIGN": 5,
+            "REVIEW": 23,
+            "MALWARE": 0
+          },
+          "review_rate_among_predicted": 0.8214,
+          "malware_verdict_rate_among_predicted": 0.0,
+          "suspicious_or_review_rate_all": null,
+          "review_or_malware_rate_all": 0.46
+        },
+        "malware": {
+          "n": 50,
+          "abstained": 33,
+          "abstention_rate": 0.66,
+          "abstention_codes": {
+            "DLL": 8,
+            "PACKED": 24,
+            "TIMEOUT": 1
+          },
+          "predicted": 17,
+          "verdict_counts": {
+            "BENIGN": 0,
+            "REVIEW": 9,
+            "MALWARE": 8
+          },
+          "review_rate_among_predicted": 0.5294,
+          "malware_verdict_rate_among_predicted": 0.4706,
+          "suspicious_or_review_rate_all": 0.34,
+          "review_or_malware_rate_all": 0.34
+        },
+        "accepted_three_zone": {
+          "n_accepted": 13,
+          "coverage_of_all": 0.13,
+          "coverage_benign": 0.1,
+          "coverage_malware": 0.16,
+          "accepted_tpr": 1.0,
+          "accepted_fpr": 0.0,
+          "accepted_accuracy": 1.0,
+          "accepted_precision": 1.0
+        },
+        "accepted_three_zone_ci95": {
+          "accepted_tpr": [
+            1.0,
+            1.0
+          ],
+          "accepted_fpr": [
+            0.0,
+            0.0
+          ],
+          "coverage": [
+            0.0798,
+            0.1903
+          ]
+        }
+      },
+      "abstention_codes_overall": {
+        "DOTNET": 17,
+        "INSTALLER": 3,
+        "UNSUPPORTED_FORMAT": 2,
+        "DLL": 8,
+        "PACKED": 24,
+        "PREDICTED": 45,
+        "TIMEOUT": 1
+      },
+      "graph_model_only": {
+        "n": 45,
+        "n_malware": 17,
+        "n_benign": 28,
+        "accuracy_dz0": 0.9333,
+        "balanced_accuracy_dz0": 0.9464,
+        "tpr_dz0": 1.0,
+        "fpr_dz0": 0.1071,
+        "precision_dz0": 0.85,
+        "f1_dz0": 0.9189,
+        "tp": 17,
+        "fp": 3,
+        "tn": 25,
+        "fn": 0,
+        "roc_auc": 1.0,
+        "pr_auc": 1.0,
+        "brier": 0.0554,
+        "ece_10": 0.1595,
+        "mean_p_malware": 0.8514,
+        "mean_p_benign": 0.2128,
+        "mean_delta_z_malware": 2.9246,
+        "mean_delta_z_benign": -2.0267,
+        "verdict_counts": {
+          "REVIEW": 32,
+          "MALWARE": 8,
+          "BENIGN": 5
+        }
+      },
+      "graph_model_only_ci95": {
+        "roc_auc": [
+          1.0,
+          1.0
+        ],
+        "pr_auc": [
+          1.0,
+          1.0
+        ],
+        "accuracy_dz0": [
+          0.8444,
+          1.0
+        ],
+        "balanced_accuracy_dz0": [
+          0.875,
+          1.0
+        ],
+        "tpr_dz0": [
+          1.0,
+          1.0
+        ],
+        "fpr_dz0": [
+          0.0,
+          0.25
+        ],
+        "brier": [
+          0.0323,
+          0.0865
+        ],
+        "ece_10": [
+          0.1337,
+          0.2108
+        ]
+      }
+    }
+  }
+}

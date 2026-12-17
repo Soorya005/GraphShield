@@ -1,0 +1,9 @@
+class,code,count,rate_of_class
+benign,DOTNET,17,0.34
+benign,INSTALLER,3,0.06
+benign,PREDICTED,28,0.56
+benign,UNSUPPORTED_FORMAT,2,0.04
+malware,DLL,8,0.16
+malware,PACKED,24,0.48
+malware,PREDICTED,17,0.34
+malware,TIMEOUT,1,0.02

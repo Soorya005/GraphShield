@@ -1,0 +1,24 @@
+{
+  "tag": "pilot",
+  "targets": 100,
+  "completed": 100,
+  "new_this_run": 100,
+  "elapsed_s": 126.6,
+  "outcome_counts": {
+    "PREDICTED": 45,
+    "PACKED": 24,
+    "DOTNET": 17,
+    "DLL": 8,
+    "INSTALLER": 3,
+    "UNSUPPORTED_FORMAT": 2,
+    "TIMEOUT": 1
+  },
+  "verdict_counts": {
+    "ABSTAINED": 55,
+    "REVIEW": 32,
+    "MALWARE": 8,
+    "BENIGN": 5
+  },
+  "jsonl_path": "/mnt/c/Users/SOORYA/projects/major project/malware/outputs_v5_public_eval/dike_v5_pilot_predictions.jsonl",
+  "csv_path": "/mnt/c/Users/SOORYA/projects/major project/malware/outputs_v5_public_eval/dike_v5_pilot_predictions.csv"
+}

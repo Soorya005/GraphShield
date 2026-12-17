@@ -1,0 +1,114 @@
+{
+  "data_root": "/home/sungod/v5_public_eval",
+  "manifest_path": "/mnt/c/Users/SOORYA/projects/major project/malware/data_v5_public_eval/manifests/dike_cohort_manifest.csv",
+  "total_raw_files": 9952,
+  "duplicate_raw_hashes": 0,
+  "label_rows_total": {
+    "benign": 982,
+    "malware": 8970
+  },
+  "label_row_not_found": 0,
+  "filename_mismatch": 0,
+  "class_counts": {
+    "malware": 8970,
+    "benign": 982
+  },
+  "overlap_protocol_v5": 258,
+  "overlap_any_data_v3_manifest": 1260,
+  "arch_counts": {
+    "x86": 9408,
+    "x64": 523,
+    "unsupported": 21
+  },
+  "arch_by_class": {
+    "benign": {
+      "x64": 520,
+      "x86": 441,
+      "unsupported": 21
+    },
+    "malware": {
+      "x86": 8967,
+      "x64": 3
+    }
+  },
+  "pe_by_class": {
+    "benign": 962,
+    "malware": 8970
+  },
+  "prescreen_codes_by_class": {
+    "benign": {
+      "": 797,
+      "DOTNET": 133,
+      "UNSUPPORTED_FORMAT": 20,
+      "INSTALLER": 15,
+      "DLL": 12,
+      "MIXED_MODE_CLI": 3,
+      "PACKED": 2
+    },
+    "malware": {
+      "PACKED": 4368,
+      "": 3650,
+      "DLL": 913,
+      "DOTNET": 18,
+      "FROZEN_SCRIPT": 12,
+      "INSTALLER": 9
+    }
+  },
+  "toolchain_by_class": {
+    "benign": {
+      "msvc_rich": 429,
+      "gcc_mingw": 362,
+      "non_rich_other": 158,
+      "": 20,
+      "nsis_inno": 13
+    },
+    "malware": {
+      "msvc_rich": 4798,
+      "non_rich_other": 4159,
+      "nsis_inno": 9,
+      "gcc_mingw": 4
+    }
+  },
+  "top_primary_families_malware": {
+    "trojan": 6650,
+    "generic": 2306,
+    "worm": 14
+  },
+  "size_buckets_by_class": {
+    "benign": {
+      "<100KB": 628,
+      "100KB-1MB": 311,
+      "1-5MB": 43,
+      "5-15MB": 0,
+      ">15MB": 0
+    },
+    "malware": {
+      "<100KB": 353,
+      "100KB-1MB": 8603,
+      "1-5MB": 13,
+      "5-15MB": 1,
+      ">15MB": 0
+    }
+  },
+  "pilot": {
+    "seed": 43,
+    "per_class": 50,
+    "class_counts": {
+      "benign": 50,
+      "malware": 50
+    },
+    "prescreen_codes": {
+      "": 46,
+      "PACKED": 24,
+      "DOTNET": 17,
+      "DLL": 8,
+      "INSTALLER": 3,
+      "UNSUPPORTED_FORMAT": 2
+    },
+    "arch_counts": {
+      "x86": 78,
+      "x64": 20,
+      "unsupported": 2
+    }
+  }
+}

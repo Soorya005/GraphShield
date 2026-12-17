@@ -1,0 +1,5 @@
+malice_threshold,n_total,n_malware,accepted_tpr,accepted_fpr,graph_roc_auc,graph_pr_auc,graph_accuracy_dz0,graph_tpr_dz0,graph_fpr_dz0
+0.0,100,50,1.0,0.0,1.0,1.0,0.9333,1.0,0.1071
+0.5,100,50,1.0,0.0,1.0,1.0,0.9333,1.0,0.1071
+0.7,100,50,1.0,0.0,1.0,1.0,0.9333,1.0,0.1071
+0.9,85,35,1.0,0.0,1.0,1.0,0.9286,1.0,0.1071
