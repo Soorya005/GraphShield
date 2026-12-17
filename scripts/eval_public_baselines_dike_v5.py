@@ -378,6 +378,7 @@ def main() -> None:
                 if orig_dz is not None and f"{name}_delta_z" in lf.columns:
                     dz_lf = lf[f"{name}_delta_z"].to_numpy(dtype=float)
                 row_lf = comp_meta.loc[name].to_dict()
+                row_lf["model"] = name
                 row_lf.update(_metrics(y_lf, p_lf, dz_lf))
                 lf_rows.append(row_lf)
                 _paired_row(lf_paired, name, y_lf, p_lf, v5_p_lf, v5_dz_lf, args.n_boot, dz_m=dz_lf)

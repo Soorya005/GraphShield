@@ -35,6 +35,11 @@ def _fmt(v: Any, digits: int = 4) -> str:
 def _pct(v: Optional[float], digits: int = 1) -> str:
     if v is None:
         return "—"
+    try:
+        if pd.isna(v):
+            return "—"
+    except (TypeError, ValueError):
+        pass
     return f"{100.0 * float(v):.{digits}f}%"
 
 
@@ -205,7 +210,7 @@ def main() -> None:
         {"metric": "F1", "value": _fmt(gm.get("f1_dz0")), "95% CI": "—"},
         {"metric": "Brier score", "value": _fmt(gm.get("brier")), "95% CI": _ci(gci.get("brier"))},
         {"metric": "ECE (10 bins)", "value": _fmt(gm.get("ece_10")), "95% CI": _ci(gci.get("ece_10"))},
-        {"metric": "Mean P(malware) | malware / benign",
+        {"metric": "Mean P(malware): malware / benign",
          "value": f"{_fmt(gm.get('mean_p_malware'))} / {_fmt(gm.get('mean_p_benign'))}", "95% CI": "—"},
     ]
     lines.append(_md_table(metric_rows, ["metric", "value", "95% CI"]))
@@ -352,8 +357,8 @@ def main() -> None:
                                       "balanced acc", "TPR", "FPR", "Brier", "AUC diff vs v5 (95% CI); McNemar"]))
         lines.append("")
         lines.append("_Paired AUC differences are model minus v5; negative values mean the baseline has lower AUC. "
-                     "McNemar exact tests compare binary predictions at the 0.5 probability boundary "
-                     "(v5 uses `delta_z >= 0`; GNN baselines use raw logit margin `delta_z >= 0`)._")
+                     "McNemar exact tests compare binary predictions: tabular baselines use the 0.5 probability "
+                     "boundary; GNN baselines and v5 use the raw-logit margin `delta_z >= 0`._")
         lines.append("")
         lf_comp_path = args.output_dir / "dike_baseline_comparison_leakfree.csv"
         if lf_comp_path.exists():
@@ -399,7 +404,7 @@ def main() -> None:
 
     lines.append("## 6. Limitations")
     lines.append("")
-    lines.append("- DikeDataset is a 2018 collection; malware is reported to be x86-only in this cohort, so x64 malware generalization is untested here.")
+    lines.append("- DikeDataset is a 2018 collection; its malware is overwhelmingly x86 (8,967/8,970 PEs; only 3 x64 malware, all abstained), so x64 malware generalization is untested here.")
     lines.append("- The DikeDataset PE subset has many more malware than benign files; accuracy is dominated by malware. Balanced accuracy, TPR, and FPR are the primary summaries.")
     lines.append("- Production pre-screening abstains on packed/installer/frozen/unsupported samples; those samples never reach the GNN and are counted separately rather than as benign predictions.")
     lines.append("- DikeDataset labels are VirusTotal-derived soft labels. Primary families are the argmax of the dataset's soft family columns, not hard ground-truth family assignments.")
