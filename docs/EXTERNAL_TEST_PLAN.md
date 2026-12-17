@@ -76,11 +76,46 @@ Purpose: verify the pipeline refuses correctly and never false-alarms on benign 
 
 One tab per set + an `Instructions` tab. Columns:
 
-`set, teammate, sha256, filename, label, expected_category, source_url, download_date, vt_detections, family, architecture, file_size, is_packed, is_dll, is_dotnet, decision, verdict, abstention_code, p_malware, delta_z, notes`
+`set, teammate, sha256, filename, label, class, raw_path, expected_category, source_url, download_date, vt_detections, family, architecture, file_size, expected_behavior, decision, verdict, abstention_code, probability_malware, delta_z, notes`
 
-- `label`: `malware` / `benign`
+The evaluator requires at minimum `sha256, label, class, raw_path` (`label` is `0` = benign / `1` = malware; `raw_path` is relative to `--data-root`). Extra columns are preserved in the prediction CSV.
+
 - `expected_category`: `native_x86`, `native_x64`, `packed`, `dotnet`, `dll`, `installer`, `non_pe`
-- `decision` / `verdict` / `abstention_code` / `p_malware` / `delta_z`: fill from the pipeline output.
+- `decision` / `verdict` / `abstention_code` / `probability_malware` / `delta_z`: filled by the evaluator.
+
+## How to run
+
+Prerequisites on each laptop: WSL2 (Ubuntu), Python 3.10 venv with `pip install -r requirements.txt`, repo checked out at the frozen commit, and `models_v5/` present. Samples and outputs live on WSL ext4, **not** `/mnt/c`.
+
+Folder layout:
+
+```
+/home/<user>/ext_eval/
+  raw/                      # samples here (never execute)
+  manifest.csv              # filled sheet tab
+  out/                      # evaluator output
+```
+
+Run:
+
+```bash
+cd "/mnt/c/Users/<user>/.../malware"   # repo root
+/home/<user>/graphshield_v3/venv/bin/python scripts/eval_external_manifest.py \
+  --manifest /home/<user>/ext_eval/manifest.csv \
+  --data-root /home/<user>/ext_eval \
+  --output-dir /home/<user>/ext_eval/out \
+  --tag teammate1
+```
+
+Outputs:
+- `external_teammate1_predictions.csv` (input columns + pipeline results)
+- `external_teammate1_summary.json` (outcome counts, coverage, accepted TPR/FPR, graph-only AUC/TPR/FPR, per-arch slices)
+
+The run is resumable: rerunning skips rows already present in `external_teammate1_predictions.jsonl`. Delete the `.jsonl` (or pass `--no-resume`) for a clean rerun.
+
+Send back: `manifest.csv`, `external_<tag>_predictions.csv`, and `external_<tag>_summary.json`.
+
+The script calls `WebAnalysisPipeline.analyze_binary(..., arm="reduced")` unchanged — production pre-screen, angr CFG extraction, PCC reduction, v5 SVD featurization, 3-seed ensemble, and 3-zone thresholds. No model or threshold edits.
 
 ## Protocol
 
