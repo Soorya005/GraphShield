@@ -200,6 +200,8 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     parser.add_argument("--baseline-dir", type=Path, default=DEFAULT_BASELINE_DIR)
     parser.add_argument("--tag", default="full")
+    parser.add_argument("--manifest", type=Path,
+                        default=PROJECT_ROOT / "data_v5_public_eval" / "manifests" / "dike_cohort_manifest.csv")
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--n-boot", type=int, default=500)
     parser.add_argument("--force-cache", action="store_true")
@@ -235,6 +237,7 @@ def main() -> None:
 
     rows: List[Dict[str, Any]] = []
     paired_rows: List[Dict[str, Any]] = []
+    model_specs: Dict[str, Tuple[np.ndarray, Optional[np.ndarray]]] = {}
 
     # v5 row on the same cohort
     v5_y = y
@@ -264,6 +267,7 @@ def main() -> None:
         rows.append({"model": name, "family": "Tabular GBDT", "params": 0,
                      "train_time_s": meta.get("train_time_s"), **m})
         pred_out[f"{name}_p_mal"] = p
+        model_specs[name] = (p, None)
         _paired_row(paired_rows, name, y, p, v5_p, v5_dz, args.n_boot)
         print(f"[BaselineEval] {name}: AUC={m['roc_auc']} acc={m['accuracy']} TPR={m['tpr']} FPR={m['fpr']}", flush=True)
 
@@ -282,6 +286,7 @@ def main() -> None:
                      "params": sum(p.numel() for p in mlp.parameters()),
                      "train_time_s": meta.get("train_time_s"), **m})
         pred_out["pool_mlp_no_mp_p_mal"] = probs
+        model_specs["pool_mlp_no_mp"] = (probs, None)
         _paired_row(paired_rows, "pool_mlp_no_mp", y, probs, v5_p, v5_dz, args.n_boot)
         print(f"[BaselineEval] pool_mlp_no_mp: AUC={m['roc_auc']} acc={m['accuracy']}", flush=True)
     else:
@@ -321,14 +326,15 @@ def main() -> None:
         probs = np.asarray(all_p, dtype=float)
         dzs = np.asarray(all_dz, dtype=float)
         assert len(probs) == len(y), (len(probs), len(y))
-        m = _metrics(y, probs)
+        m = _metrics(y, probs, dzs)
         meta = training_meta.get("models", {}).get(gnn_name, {})
         rows.append({"model": gnn_name, "family": label,
                      "params": sum(p.numel() for p in model.parameters()),
                      "train_time_s": meta.get("train_time_s"), **m})
         pred_out[f"{gnn_name}_p_mal"] = probs
         pred_out[f"{gnn_name}_delta_z"] = dzs
-        _paired_row(paired_rows, gnn_name, y, probs, v5_p, v5_dz, args.n_boot)
+        model_specs[gnn_name] = (probs, dzs)
+        _paired_row(paired_rows, gnn_name, y, probs, v5_p, v5_dz, args.n_boot, dz_m=dzs)
         print(f"[BaselineEval] {gnn_name}: AUC={m['roc_auc']} acc={m['accuracy']} TPR={m['tpr']} FPR={m['fpr']}", flush=True)
 
     comp_df = pd.DataFrame(rows)
@@ -336,6 +342,59 @@ def main() -> None:
     comp_df.to_csv(args.output_dir / "dike_baseline_comparison.csv", index=False)
     paired_df.to_csv(args.output_dir / "dike_baseline_paired_stats.csv", index=False)
     pred_out.to_csv(args.output_dir / "dike_baseline_predictions.csv", index=False)
+
+    # Same comparison on the subset with no overlap with any data_v3 manifest.
+    leakfree_info: Dict[str, Any] = {"available": False}
+    if args.manifest.exists():
+        man = pd.read_csv(args.manifest, keep_default_na=False)
+        man["sha256"] = man["sha256"].astype(str).str.lower()
+        for col in ("leak_in_protocol_v5", "leak_in_any_manifest"):
+            if col in man.columns:
+                man[col] = man[col].map(
+                    lambda v: bool(v) if isinstance(v, (bool, np.bool_))
+                    else str(v).strip().lower() in ("1", "true", "yes", "y")
+                )
+        flags = man[["sha256", "leak_in_protocol_v5", "leak_in_any_manifest"]].drop_duplicates("sha256")
+        tagged = pred_out.merge(flags, on="sha256", how="left")
+        tagged["leak_in_protocol_v5"] = tagged["leak_in_protocol_v5"].fillna(False).astype(bool)
+        tagged["leak_in_any_manifest"] = tagged["leak_in_any_manifest"].fillna(False).astype(bool)
+        lf = tagged[~tagged["leak_in_any_manifest"]].reset_index(drop=True)
+        if len(lf):
+            y_lf = lf["label"].to_numpy(dtype=int)
+            v5_p_lf = lf["v5_p_mal"].to_numpy(dtype=float)
+            v5_dz_lf = lf["v5_delta_z"].to_numpy(dtype=float)
+            comp_meta = comp_df.set_index("model")
+            lf_rows: List[Dict[str, Any]] = []
+            lf_paired: List[Dict[str, Any]] = []
+            v5_row_lf = comp_meta.loc["graphshield_v5"].to_dict()
+            v5_row_lf.update(_metrics(y_lf, v5_p_lf, v5_dz_lf))
+            v5_row_lf["model"] = "graphshield_v5"
+            lf_rows.append(v5_row_lf)
+            for name, (_, orig_dz) in model_specs.items():
+                if name not in comp_meta.index or f"{name}_p_mal" not in lf.columns:
+                    continue
+                p_lf = lf[f"{name}_p_mal"].to_numpy(dtype=float)
+                dz_lf = None
+                if orig_dz is not None and f"{name}_delta_z" in lf.columns:
+                    dz_lf = lf[f"{name}_delta_z"].to_numpy(dtype=float)
+                row_lf = comp_meta.loc[name].to_dict()
+                row_lf.update(_metrics(y_lf, p_lf, dz_lf))
+                lf_rows.append(row_lf)
+                _paired_row(lf_paired, name, y_lf, p_lf, v5_p_lf, v5_dz_lf, args.n_boot, dz_m=dz_lf)
+            comp_lf = pd.DataFrame(lf_rows)
+            paired_lf = pd.DataFrame(lf_paired)
+            comp_lf.to_csv(args.output_dir / "dike_baseline_comparison_leakfree.csv", index=False)
+            paired_lf.to_csv(args.output_dir / "dike_baseline_paired_stats_leakfree.csv", index=False)
+            leakfree_info = {
+                "available": True,
+                "n": int(len(lf)),
+                "n_malware": int((y_lf == 1).sum()),
+                "n_benign": int((y_lf == 0).sum()),
+                "results": lf_rows,
+                "paired_vs_v5": lf_paired,
+            }
+            print(f"[BaselineEval] Leak-free subset n={len(lf)}; saved leak-free comparison outputs", flush=True)
+
     summary = {
         "tag": args.tag,
         "cohort": "v5 decision == PREDICTED (graph-model scored)",
@@ -344,6 +403,7 @@ def main() -> None:
         "n_benign": int((y == 0).sum()),
         "results": rows,
         "paired_vs_v5": paired_rows,
+        "leakfree_subset": leakfree_info,
     }
     (args.output_dir / "dike_baseline_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(comp_df.to_string(index=False), flush=True)
@@ -358,12 +418,13 @@ def _paired_row(
     v5_p: np.ndarray,
     v5_dz: np.ndarray,
     n_boot: int,
+    dz_m: Optional[np.ndarray] = None,
 ) -> None:
     """Append paired AUC-difference CI and exact McNemar test vs v5."""
     auc_m = roc_auc_score(y, p)
     auc_v5 = roc_auc_score(y, v5_p)
     lo, hi, mean_diff = _paired_bootstrap_auc_diff(y, p, v5_p, n_boot=n_boot)
-    pred_m = (p >= 0.5).astype(int)
+    pred_m = ((dz_m >= 0.0) if dz_m is not None else (p >= 0.5)).astype(int)
     pred_v = (v5_dz >= 0.0).astype(int)
     correct_m = pred_m == y
     correct_v = pred_v == y

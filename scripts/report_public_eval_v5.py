@@ -108,12 +108,20 @@ def main() -> None:
     lines.append(f"- **PE cohort (type=0 labels):** `{summary['cohort']['manifest_rows']}` raw PE files staged "
                  f"(benign `{cohort['class_counts'].get('benign', 0)}`, malware `{cohort['class_counts'].get('malware', 0)}`); "
                  f"OLE samples (type=1) were excluded.")
-    lines.append(f"- **Leakage check:** SHA-256 overlap with `data_v3/manifests/protocol_splits_v5.csv`: "
+    lines.append(f"- **Leakage audit:** SHA-256 overlap with `data_v3/manifests/protocol_splits_v5.csv`: "
                  f"`{cohort['overlap_protocol_v5']}`; overlap with the union of all `data_v3/manifests/*.csv` hashes: "
-                 f"`{cohort['overlap_any_data_v3_manifest']}` (excluded before evaluation).")
+                 f"`{cohort['overlap_any_data_v3_manifest']}`. Because the target is the full DikeDataset PE cohort "
+                 "(`9,952` PEs), all PE files are evaluated and reported as the primary full-cohort result; "
+                 "leak-free sensitivity subsets are reported in §3.5.")
     lines.append(f"- **Evaluated in this run:** `{summary['cohort']['predictions_rows']}` PEs "
                  f"(benign `{summary['cohort']['class_counts'].get('0', 0)}`, "
                  f"malware `{summary['cohort']['class_counts'].get('1', 0)}`).")
+    if summary["cohort"].get("predictions_include_leaked_rows"):
+        lines.append(f"- **Overlap among evaluated predictions:** "
+                     f"`{summary['cohort'].get('leaked_rows_among_predictions_protocol_v5', 0)}` rows overlap "
+                     f"`protocol_splits_v5.csv` and "
+                     f"`{summary['cohort'].get('leaked_rows_among_predictions_any_manifest', 0)}` rows overlap any "
+                     "`data_v3` manifest; `data_v3` itself was not modified.")
     lines.append("")
 
     lines.append("### Cohort composition (static PE screening metadata)")
@@ -272,6 +280,41 @@ def main() -> None:
                                        "graph ROC-AUC", "graph accuracy"]))
     lines.append("")
 
+    leak_subsets = summary.get("leakage_subsets", {})
+    if leak_subsets:
+        lines.append("### 3.5 Leakage-audit sensitivity subsets")
+        lines.append("")
+        lines.append("The full DikeDataset cohort contains SHA-256 overlaps with the internal `data_v3` manifests "
+                     "(including `protocol_splits_v5.csv`). Because those hashes may have appeared in training data "
+                     "for both v5 and the baselines, the table below repeats the main metrics after excluding overlaps. "
+                     "The full-cohort results above remain the primary requested evaluation.")
+        lines.append("")
+        leak_rows = []
+        labels = (
+            ("full_cohort", "Full DikeDataset PE cohort"),
+            ("exclude_protocol_v5_overlap", "Exclude protocol_splits_v5 overlap"),
+            ("exclude_any_data_v3_manifest_overlap", "Exclude any data_v3 manifest overlap"),
+        )
+        for key, label in labels:
+            b = leak_subsets.get(key)
+            if not b:
+                continue
+            e = b.get("end_to_end", {}).get("accepted_three_zone", {})
+            g = b.get("graph_model_only", {})
+            leak_rows.append({
+                "subset": label,
+                "n": b.get("n_total", 0),
+                "malware / benign": f"{b.get('n_malware', 0)} / {b.get('n_benign', 0)}",
+                "graph n": g.get("n", 0),
+                "graph ROC-AUC": _fmt(g.get("roc_auc")),
+                "graph TPR / FPR": f"{_pct(g.get('tpr_dz0'))} / {_pct(g.get('fpr_dz0'))}",
+                "accepted TPR / FPR": f"{_pct(e.get('accepted_tpr'))} / {_pct(e.get('accepted_fpr'))}",
+                "coverage": _pct(e.get("coverage_of_all")),
+            })
+        lines.append(_md_table(leak_rows, ["subset", "n", "malware / benign", "graph n", "graph ROC-AUC",
+                                           "graph TPR / FPR", "accepted TPR / FPR", "coverage"]))
+        lines.append("")
+
     # Baselines
     comp_path = args.output_dir / "dike_baseline_comparison.csv"
     paired_path = args.output_dir / "dike_baseline_paired_stats.csv"
@@ -306,7 +349,26 @@ def main() -> None:
         lines.append("")
         lines.append("_Paired AUC differences are model minus v5; negative values mean the baseline has lower AUC. "
                      "McNemar exact tests compare binary predictions at the 0.5 probability boundary "
-                     "(v5 uses `delta_z >= 0`)._")
+                     "(v5 uses `delta_z >= 0`; GNN baselines use raw logit margin `delta_z >= 0`)._")
+        lines.append("")
+        lf_comp_path = args.output_dir / "dike_baseline_comparison_leakfree.csv"
+        if lf_comp_path.exists():
+            lf_comp = pd.read_csv(lf_comp_path)
+            lf_rows = []
+            for _, r in lf_comp.iterrows():
+                lf_rows.append({
+                    "model": r["model"], "n": int(r["n"]),
+                    "ROC-AUC": _fmt(r["roc_auc"]), "PR-AUC": _fmt(r["pr_auc"]),
+                    "accuracy": _pct(r["accuracy"]), "balanced acc": _pct(r["balanced_accuracy"]),
+                    "TPR": _pct(r["tpr"]), "FPR": _pct(r["fpr"]),
+                    "Brier": _fmt(r["brier"]),
+                })
+            lines.append("**Leak-free baseline sensitivity** (same v5 graph-scored cohort, excluding hashes present "
+                         "in any `data_v3/manifests/*.csv`):")
+            lines.append("")
+            lines.append(_md_table(lf_rows, ["model", "n", "ROC-AUC", "PR-AUC", "accuracy",
+                                             "balanced acc", "TPR", "FPR", "Brier"]))
+            lines.append("")
     else:
         lines.append("_Baseline comparison outputs are not present yet._")
     lines.append("")

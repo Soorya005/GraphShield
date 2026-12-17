@@ -244,39 +244,74 @@ def main() -> None:
             )
 
     n_manifest = len(man)
-    n_leak = int(man["leak_in_any_manifest"].sum())
-    n_eval_expected = n_manifest - n_leak
-    if args.tag == "pilot":
-        n_eval_expected = int((man[~man["leak_in_any_manifest"]]["pilot_selected"]).sum())
+    n_leak_any = int(man["leak_in_any_manifest"].sum())
+    n_leak_v5 = int(man["leak_in_protocol_v5"].sum())
 
+    # Attach manifest leakage flags to predictions and determine expected target count.
+    flag_cols = man[["sha256", "leak_in_protocol_v5", "leak_in_any_manifest"]].drop_duplicates("sha256")
+    df = df.merge(flag_cols, on="sha256", how="left")
+    df["leak_in_protocol_v5"] = df["leak_in_protocol_v5"].fillna(False).astype(bool)
+    df["leak_in_any_manifest"] = df["leak_in_any_manifest"].fillna(False).astype(bool)
+
+    allowed = man[man["pilot_selected"]] if args.tag == "pilot" else man
+    expected_all = len(allowed)
+    expected_leakfree = int((~allowed["leak_in_any_manifest"]).sum())
+    predictions_include_leaks = bool(df["leak_in_any_manifest"].any()) if len(df) else False
+    n_eval_expected = expected_all if predictions_include_leaks else expected_leakfree
+
+    def _cohort_block(sub: pd.DataFrame, n_boot: int) -> Dict[str, Any]:
+        sub = sub.copy()
+        sub_pred = sub[sub["decision"] == "PREDICTED"]
+        block: Dict[str, Any] = {
+            "n_total": int(len(sub)),
+            "n_malware": int((sub["label"] == 1).sum()),
+            "n_benign": int((sub["label"] == 0).sum()),
+            "n_predicted": int(len(sub_pred)),
+            "end_to_end": _end_to_end_block(sub, n_boot=n_boot),
+            "abstention_codes_overall": {
+                str(k): int(v) for k, v in Counter(sub["abstention_code"].fillna("PREDICTED")).items()
+            },
+            "graph_model_only": _graph_metrics(sub_pred),
+        }
+        block["graph_model_only_ci95"] = {
+            k: list(v) if v[0] is not None else [None, None]
+            for k, v in _bootstrap_metrics(
+                sub_pred, _graph_metrics, graph_ci_keys, n_boot=n_boot
+            ).items()
+        }
+        return block
+
+    graph_ci_keys = ("roc_auc", "pr_auc", "accuracy_dz0", "balanced_accuracy_dz0", "tpr_dz0", "fpr_dz0", "brier", "ece_10")
+    block_full = _cohort_block(df, n_boot=args.n_boot)
     summary: Dict[str, Any] = {
         "tag": args.tag,
         "predictions_csv": str(pred_path),
         "manifest_csv": str(args.manifest),
         "cohort": {
             "manifest_rows": n_manifest,
-            "manifest_leakage_rows": n_leak,
+            "manifest_leakage_protocol_v5": n_leak_v5,
+            "manifest_leakage_any_manifest": n_leak_any,
+            "manifest_leakage_rows": n_leak_any,
             "evaluation_targets": n_eval_expected,
             "predictions_rows": int(len(df)),
             "class_counts": {str(k): int(v) for k, v in df["label"].value_counts().sort_index().items()},
-            "missing_from_predictions": int(n_eval_expected - len(df)),
+            "missing_from_predictions": int(max(0, n_eval_expected - len(df))),
+            "predictions_include_leaked_rows": predictions_include_leaks,
+            "leaked_rows_among_predictions_protocol_v5": int(df["leak_in_protocol_v5"].sum()),
+            "leaked_rows_among_predictions_any_manifest": int(df["leak_in_any_manifest"].sum()),
         },
-        "end_to_end": _end_to_end_block(df, n_boot=args.n_boot),
-        "abstention_codes_overall": {
-            str(k): int(v) for k, v in Counter(df["abstention_code"].fillna("PREDICTED")).items()
+        "end_to_end": block_full["end_to_end"],
+        "abstention_codes_overall": block_full["abstention_codes_overall"],
+        "graph_model_only": block_full["graph_model_only"],
+        "graph_model_only_ci95": block_full["graph_model_only_ci95"],
+        "leakage_subsets": {
+            "full_cohort": block_full,
+            "exclude_protocol_v5_overlap": _cohort_block(df[~df["leak_in_protocol_v5"]], n_boot=args.n_boot),
+            "exclude_any_data_v3_manifest_overlap": _cohort_block(df[~df["leak_in_any_manifest"]], n_boot=args.n_boot),
         },
     }
 
     pred = df[df["decision"] == "PREDICTED"].copy()
-    summary["graph_model_only"] = _graph_metrics(pred)
-
-    # Bootstrap CIs for graph-model-only overall metrics.
-    graph_ci_keys = ("roc_auc", "pr_auc", "accuracy_dz0", "balanced_accuracy_dz0", "tpr_dz0", "fpr_dz0", "brier", "ece_10")
-    _gm = _graph_metrics
-    summary["graph_model_only_ci95"] = {
-        k: list(v) if v[0] is not None else [None, None]
-        for k, v in _bootstrap_metrics(pred, _gm, graph_ci_keys, n_boot=args.n_boot).items()
-    }
 
     # Per-architecture slices (end-to-end + graph-only).
     per_arch_rows: List[Dict[str, Any]] = []
