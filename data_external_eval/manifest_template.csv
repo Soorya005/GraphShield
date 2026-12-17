@@ -1,0 +1,7 @@
+set,teammate,sha256,filename,label,expected_category,source_url,download_date,vt_detections,family,architecture,file_size,is_packed,is_dll,is_dotnet,decision,verdict,abstention_code,p_malware,delta_z,notes
+A,Teammate 1,<sha256>,7z1900.exe,benign,native_x86,https://www.7-zip.org/a/7z1900.exe,2026-12-17,0,,x86,,False,False,False,,,,,,
+A,Teammate 1,<sha256>,sample.exe,malware,native_x86,https://bazaar.abuse.ch/sample/<hash>/,2026-12-17,42,Agent,x86,,False,False,False,,,,,,
+B,Teammate 2,<sha256>,node.exe,benign,native_x64,https://nodejs.org/en/download,2026-12-17,0,,x64,,False,False,False,,,,,,
+C,Teammate 3,<sha256>,packed_copy.exe,benign,packed,,2026-12-17,0,,x86,,True,False,False,,,,,,
+C,Teammate 3,<sha256>,client.dll,malware,dll,https://bazaar.abuse.ch/sample/<hash>/,2026-12-17,35,,x86,,False,True,False,,,,,,
+C,Teammate 3,<sha256>,invoice.pdf,malware,non_pe,,2026-12-17,28,,n/a,,False,False,False,,,,,,
