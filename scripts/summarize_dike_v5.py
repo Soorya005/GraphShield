@@ -211,16 +211,43 @@ def main() -> None:
     pred_path = args.output_dir / f"dike_v5_{args.tag}_predictions.csv"
     if not pred_path.exists():
         raise SystemExit(f"Predictions CSV not found: {pred_path}")
-    df = pd.read_csv(pred_path)
-    man = pd.read_csv(args.manifest)
-    man["sha256"] = man["sha256"].str.lower()
+    df = pd.read_csv(pred_path, keep_default_na=False)
+    # Restore nullable numeric columns that keep_default_na=False may leave as strings/empty.
+    for col in (
+        "label", "family_confidence", "malice", "file_size", "raw_size_mb",
+        "probability_malware", "probability_benign", "raw_logit_malware",
+        "raw_logit_benign", "delta_z", "threshold_low", "threshold_high",
+        "num_nodes", "num_edges", "edge_node_ratio", "density",
+        "angr_time_s", "featurize_time_s", "model_time_ms", "total_elapsed_s",
+    ):
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col].replace("", np.nan), errors="coerce")
+    for col in ("is_abstention", "is_packed", "is_dll", "is_dotnet", "prescreen_only"):
+        if col in df.columns:
+            df[col] = df[col].map(
+                lambda v: str(v).strip().lower() in ("1", "true", "yes", "y")
+                if not isinstance(v, (bool, np.bool_)) else bool(v)
+            )
+    if "abstention_code" in df.columns:
+        df["abstention_code"] = df["abstention_code"].replace("", np.nan)
+    if "verdict" in df.columns:
+        df["verdict"] = df["verdict"].replace("", np.nan)
+
+    man = pd.read_csv(args.manifest, keep_default_na=False)
+    man["sha256"] = man["sha256"].astype(str).str.lower()
     df["sha256"] = df["sha256"].astype(str).str.lower()
+    for col in ("leak_in_protocol_v5", "leak_in_any_manifest", "pilot_selected"):
+        if col in man.columns:
+            man[col] = man[col].map(
+                lambda v: bool(v) if isinstance(v, (bool, np.bool_))
+                else str(v).strip().lower() in ("1", "true", "yes", "y")
+            )
 
     n_manifest = len(man)
-    n_leak = int(man["leak_in_any_manifest"].astype(bool).sum())
+    n_leak = int(man["leak_in_any_manifest"].sum())
     n_eval_expected = n_manifest - n_leak
     if args.tag == "pilot":
-        n_eval_expected = int((man[~man["leak_in_any_manifest"].astype(bool)]["pilot_selected"].astype(bool)).sum())
+        n_eval_expected = int((man[~man["leak_in_any_manifest"]]["pilot_selected"]).sum())
 
     summary: Dict[str, Any] = {
         "tag": args.tag,

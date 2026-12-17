@@ -50,14 +50,61 @@ ALL_MODELS = ("gbdt_cfg_stats", "gbdt_stats_plus_pool44", "pool_mlp_no_mp", "gcn
 
 
 def _bind_stage_paths() -> None:
+    """Bind read-only WSL stage caches and build a writable stage2 overlay.
+
+    The WSL ``stage2_cache_v5`` copy has fewer files than stage1; GraphDiskDataset
+    builds missing stage-2 graphs from stage1 and writes them into its cache dir.
+    A symlink overlay avoids writing anything into the existing cache copy.
+    """
     stage1 = WSL_DATA_V3 / "stage1_cache_v5"
-    stage2 = WSL_DATA_V3 / "stage2_cache_v5"
+    stage2_src = WSL_DATA_V3 / "stage2_cache_v5"
+    overlay = Path("/home/sungod/v5_public_eval/dikedataset/processed/stage2_cache_v5_train_overlay")
+    overlay.mkdir(parents=True, exist_ok=True)
+    for src in stage2_src.glob("*.pt"):
+        dst = overlay / src.name
+        if not dst.exists():
+            try:
+                dst.symlink_to(src)
+            except OSError:
+                pass
     tv5.STAGE1_V5_DIR = stage1
-    tv5.STAGE2_V5_DIR = stage2
+    tv5.STAGE2_V5_DIR = overlay
     bgf.STAGE1_DIR = stage1
     tp3.STAGE1_DIR = stage1
     tv4.STAGE1_V4_DIR = WSL_DATA_V3 / "stage1_cache_v4"
-    tv4.STAGE2_V4_DIR = stage2
+    tv4.STAGE2_V4_DIR = overlay
+
+
+def _materialize_stage2(records: List[Dict[str, Any]], svd: Any, overlay: Path) -> None:
+    """Build any missing stage-2 .pt files into the writable overlay once."""
+    overlay.mkdir(parents=True, exist_ok=True)
+    seen = set()
+    missing: List[Dict[str, Any]] = []
+    for rec in records:
+        sha = str(rec["sha256"]).lower()
+        if sha in seen:
+            continue
+        seen.add(sha)
+        if not (overlay / f"{sha}.pt").exists():
+            missing.append(rec)
+    if not missing:
+        print(f"[Baseline] Stage2 overlay complete ({len(seen)} records).", flush=True)
+        return
+    print(f"[Baseline] Materializing {len(missing)} missing stage2 graphs -> {overlay}", flush=True)
+    t0 = time.perf_counter()
+    built = 0
+    for i, rec in enumerate(missing, 1):
+        sha = str(rec["sha256"]).lower()
+        data = bgf.build_pyg_data_single(rec, svd)
+        if data is None:
+            continue
+        tmp = overlay / f"{sha}.pt.tmp"
+        torch.save(data, tmp)
+        tmp.replace(overlay / f"{sha}.pt")
+        built += 1
+        if i % 50 == 0 or i == len(missing):
+            print(f"  [Stage2 overlay] {i}/{len(missing)} built ({time.perf_counter()-t0:.1f}s)", flush=True)
+    print(f"[Baseline] Stage2 overlay ready: built={built}", flush=True)
 
 
 def main() -> None:
@@ -89,6 +136,7 @@ def main() -> None:
     tr_capped = tp3._cap_cobaltstrike_recs(tr_capped, 60, seed=args.seed)
     cell_w = tp3._compute_cell_weights_recs(tr_capped)
     svd = joblib.load(tv5.SVD_V5_PATH)
+    _materialize_stage2(tr_capped + va_recs, svd, tv5.STAGE2_V5_DIR)
     device = torch.device("cpu")
 
     meta_path = args.out_dir / "train_metadata.json"

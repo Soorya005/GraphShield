@@ -149,7 +149,7 @@ def build_graph_cache(
             x = torch.from_numpy(np.asarray(feat["x"], dtype=np.float32))
             ei = torch.from_numpy(np.asarray(feat["edge_index"], dtype=np.int64))
             data = Data(x=x, edge_index=ei, y=torch.tensor([int(rec.label)], dtype=torch.long))
-            tmp = pt_path.with_suffix(".pt.tmp")
+            tmp = pt_path.parent / (pt_path.name + ".tmp")
             torch.save(data, tmp)
             tmp.replace(pt_path)
             built += 1

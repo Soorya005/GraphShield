@@ -45,6 +45,17 @@ DEFAULT_MANIFEST = PROJECT_ROOT / "data_v5_public_eval" / "manifests" / "dike_co
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "outputs_v5_public_eval"
 
 
+def _as_bool(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return False
+    if isinstance(value, (int, float, np.integer, np.floating)):
+        return bool(value) and not (isinstance(value, float) and np.isnan(value))
+    text = str(value).strip().lower()
+    return text in ("1", "true", "yes", "y")
+
+
 def _atomic_write_json(path: Path, payload: Dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
@@ -74,11 +85,11 @@ def _row_from_result(
         "architecture": str(pe_info.get("architecture", rec.get("architecture", ""))),
         "arch_key": str(pe_info.get("arch_key", rec.get("arch_key", ""))),
         "toolchain_tag": str((pe_info.get("toolchain") or {}).get("toolchain_tag", rec.get("toolchain_tag", ""))),
-        "is_packed": bool(pe_info.get("is_packed", rec.get("is_packed", False))),
-        "is_dll": bool(pe_info.get("is_dll", rec.get("is_dll", False))),
-        "is_dotnet": bool(pe_info.get("is_dotnet", rec.get("is_dotnet", False))),
-        "file_size": int(rec.get("file_size", 0)),
-        "raw_size_mb": float(rec.get("raw_size_mb", 0.0)),
+        "is_packed": bool(pe_info.get("is_packed", _as_bool(rec.get("is_packed", False)))),
+        "is_dll": bool(pe_info.get("is_dll", _as_bool(rec.get("is_dll", False)))),
+        "is_dotnet": bool(pe_info.get("is_dotnet", _as_bool(rec.get("is_dotnet", False)))),
+        "file_size": int(float(rec.get("file_size", 0) or 0)),
+        "raw_size_mb": float(rec.get("raw_size_mb", 0.0) or 0.0),
         "decision": res.decision,
         "verdict": res.verdict,
         "abstention_code": res.abstention_code,
@@ -128,11 +139,11 @@ def _row_from_extraction_failure(
         "architecture": str(rec.get("architecture", "")),
         "arch_key": str(rec.get("arch_key", "")),
         "toolchain_tag": str(rec.get("toolchain_tag", "")),
-        "is_packed": bool(rec.get("is_packed", False)),
-        "is_dll": bool(rec.get("is_dll", False)),
-        "is_dotnet": bool(rec.get("is_dotnet", False)),
-        "file_size": int(rec.get("file_size", 0)),
-        "raw_size_mb": float(rec.get("raw_size_mb", 0.0)),
+        "is_packed": _as_bool(rec.get("is_packed", False)),
+        "is_dll": _as_bool(rec.get("is_dll", False)),
+        "is_dotnet": _as_bool(rec.get("is_dotnet", False)),
+        "file_size": int(float(rec.get("file_size", 0) or 0)),
+        "raw_size_mb": float(rec.get("raw_size_mb", 0.0) or 0.0),
         "decision": "ABSTAINED",
         "verdict": None,
         "abstention_code": code,
@@ -281,17 +292,34 @@ def main() -> None:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     out_jsonl = args.output_dir / f"dike_v5_{args.tag}_predictions.jsonl"
     if args.no_resume and out_jsonl.exists():
-        backup = out_jsonl.with_suffix(f".jsonl.bak_{time.strftime('%Y%m%d_%H%M%S')}")
+        backup = out_jsonl.parent / f"{out_jsonl.name}.bak_{time.strftime('%Y%m%d_%H%M%S')}"
         out_jsonl.rename(backup)
         print(f"[Eval] Backed up previous predictions to {backup}", flush=True)
 
     completed = _load_completed(out_jsonl)
-    df = pd.read_csv(args.manifest)
-    df["sha256"] = df["sha256"].astype(str).str.lower()
+    df = pd.read_csv(
+        args.manifest,
+        keep_default_na=False,
+        dtype={
+            "sha256": str,
+            "class": str,
+            "raw_path": str,
+            "architecture": str,
+            "arch_key": str,
+            "prescreen_abstention_code": str,
+            "family_primary": str,
+            "packed_reason": str,
+            "toolchain_tag": str,
+        },
+    )
+    df["sha256"] = df["sha256"].astype(str).str.strip().str.lower()
+    for col in ("leak_in_protocol_v5", "leak_in_any_manifest", "pilot_selected"):
+        if col in df.columns:
+            df[col] = df[col].map(_as_bool)
     if not args.include_leaks:
-        df = df[~df["leak_in_any_manifest"].astype(bool)].copy()
+        df = df[~df["leak_in_any_manifest"]].copy()
     if args.pilot_only:
-        df = df[df["pilot_selected"].astype(bool)].copy()
+        df = df[df["pilot_selected"]].copy()
     if args.limit is not None:
         df = df.head(args.limit).copy()
 
@@ -351,6 +379,13 @@ def main() -> None:
             )
             write_row(row)
 
+        def _prescreen_code(rec: Dict[str, Any]) -> str:
+            code = rec.get("prescreen_abstention_code", "")
+            if code is None:
+                return ""
+            text = str(code).strip()
+            return "" if text.lower() in ("", "nan", "none") else text
+
         def finish_future(rec: Dict[str, Any], feat: Dict[str, Any]) -> None:
             raw_path = data_root / str(rec["raw_path"])
             if feat.get("error_code"):
@@ -366,9 +401,23 @@ def main() -> None:
                 write_row(row)
                 return
             t_inf = time.perf_counter()
-            res = pipe.analyze_binary(
-                str(raw_path), arm="reduced", provided_graph=(feat["x"], feat["edge_index"])
-            )
+            try:
+                res = pipe.analyze_binary(
+                    str(raw_path), arm="reduced", provided_graph=(feat["x"], feat["edge_index"])
+                )
+            except Exception as exc:
+                row = _row_from_extraction_failure(
+                    rec,
+                    code="PIPELINE_ERROR",
+                    reason=f"Inference pipeline exception: {type(exc).__name__}: {exc}",
+                    cfg_source=str(feat.get("cfg_source", "live")),
+                    angr_time_s=float(feat.get("angr_time_s", 0.0)),
+                    featurize_time_s=float(feat.get("featurize_time_s", 0.0)),
+                    total_elapsed_s=float(feat.get("total_extract_featurize_s", 0.0))
+                    + (time.perf_counter() - t_inf),
+                )
+                write_row(row)
+                return
             env_elapsed = time.perf_counter() - t_inf
             row = _row_from_result(
                 rec, res, prescreen_only=False,
@@ -382,7 +431,7 @@ def main() -> None:
         # Pre-screen rows are handled immediately; extraction rows use a bounded thread pool.
         extract_records: List[Dict[str, Any]] = []
         for rec in todo:
-            if str(rec.get("prescreen_abstention_code", "") or "").strip():
+            if _prescreen_code(rec):
                 run_prescreen(rec)
             else:
                 extract_records.append(rec)

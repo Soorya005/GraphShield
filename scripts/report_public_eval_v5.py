@@ -41,9 +41,23 @@ def _pct(v: Optional[float], digits: int = 1) -> str:
 def _ci(pair: Any, pct: bool = False, digits: int = 4) -> str:
     if not pair or pair[0] is None or pair[1] is None:
         return "—"
+    try:
+        if pd.isna(pair[0]) or pd.isna(pair[1]):
+            return "—"
+    except (TypeError, ValueError):
+        pass
     if pct:
         return f"[{_pct(pair[0], 1)}, {_pct(pair[1], 1)}]"
     return f"[{_fmt(pair[0], digits)}, {_fmt(pair[1], digits)}]"
+
+
+def _int0(value: Any) -> int:
+    try:
+        if value is None or pd.isna(value):
+            return 0
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
 
 
 def _md_table(rows: List[Dict[str, Any]], headers: List[str]) -> str:
@@ -200,7 +214,7 @@ def main() -> None:
             "benign abstention": _pct(r["benign_abstention_rate"]),
             "accepted TPR": _pct(r["accepted_tpr"]),
             "accepted FPR": _pct(r["accepted_fpr"]),
-            "graph n": int(r.get("graph_n", 0)),
+            "graph n": _int0(r.get("graph_n", 0)),
             "graph ROC-AUC": _fmt(r.get("graph_roc_auc")),
             "graph TPR / FPR": f"{_pct(r.get('graph_tpr_dz0'))} / {_pct(r.get('graph_fpr_dz0'))}",
         })
@@ -234,7 +248,7 @@ def main() -> None:
             "size": r["size_bucket"], "n": int(r["n_total"]),
             "malware / benign": f"{int(r['n_malware'])} / {int(r['n_benign'])}",
             "abstention": _pct(r["abstention_rate"]),
-            "graph n": int(r.get("graph_n", 0)) if not pd.isna(r.get("graph_n", None)) else 0,
+            "graph n": _int0(r.get("graph_n", 0)),
             "graph ROC-AUC": _fmt(r.get("graph_roc_auc")),
             "graph TPR / FPR": f"{_pct(r.get('graph_tpr_dz0'))} / {_pct(r.get('graph_fpr_dz0'))}",
         })
