@@ -92,7 +92,7 @@ The evaluator requires at minimum `sha256, label, class, raw_path` (`label` is `
 
 ## How to run
 
-Prerequisites on each laptop: WSL2 (Ubuntu), Python 3.10 venv with `pip install -r requirements.txt`, repo checked out at the frozen commit, and `models_v5/` present. Samples and outputs live on WSL ext4, **not** `/mnt/c`.
+Prerequisites on each laptop: WSL2 (Ubuntu 22.04), Python 3.10 venv with `pip install -r requirements.txt`, repo checked out at the frozen commit, and `models_v5/` present. Samples and outputs live on WSL ext4, **not** `/mnt/c`. Full step-by-step environment setup (WSL packages, venv, tested versions, verification, troubleshooting) is in [`SETUP_AND_RUN.md`](SETUP_AND_RUN.md).
 
 Folder layout:
 
