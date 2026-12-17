@@ -1,7 +1,7 @@
-set,teammate,sha256,filename,label,class,raw_path,expected_category,source_url,download_date,vt_detections,family,architecture,file_size,expected_behavior,decision,verdict,abstention_code,probability_malware,delta_z,notes
-A,Teammate 1,<sha256>,7z1900.exe,0,benign,raw/7z1900.exe,native_x86,https://www.7-zip.org/a/7z1900.exe,2026-12-17,0,,x86,,,,,,,,,
-A,Teammate 1,<sha256>,sample.exe,1,malware,raw/sample.exe,native_x86,https://bazaar.abuse.ch/sample/<hash>/,2026-12-17,42,Agent,x86,,,,,,,,,
-B,Teammate 2,<sha256>,node.exe,0,benign,raw/node.exe,native_x64,https://nodejs.org/en/download,2026-12-17,0,,x64,,,,,,,,,
-C,Teammate 3,<sha256>,packed_copy.exe,0,benign,raw/packed_copy.exe,packed,,2026-12-17,0,,x86,,ABSTAINED PACKED,,,,,,
-C,Teammate 3,<sha256>,client.dll,1,malware,raw/client.dll,dll,https://bazaar.abuse.ch/sample/<hash>/,2026-12-17,35,,x86,,ABSTAINED DLL,,,,,,
-C,Teammate 3,<sha256>,invoice.pdf,1,malware,raw/invoice.pdf,non_pe,,2026-12-17,28,,n/a,,ABSTAINED UNSUPPORTED_FORMAT,,,,,,
+set,teammate,sha256,filename,label,class,raw_path,expected_category,source_url,download_date,vt_detections,family,architecture,file_size,prescreen_abstention_code,expected_behavior,decision,verdict,abstention_code,probability_malware,delta_z,notes
+A,Teammate 1,<sha256>,7z1900.exe,0,benign,raw/7z1900.exe,native_x86,https://www.7-zip.org/a/7z1900.exe,2026-12-17,0,,x86,,SCORED (BENIGN/REVIEW),,,,,,,
+A,Teammate 1,<sha256>,agent_01.exe,1,malware,raw/agent_01.exe,native_x86,https://bazaar.abuse.ch/sample/<hash>/,2026-12-17,42,Agent,x86,,SCORED (MALWARE/REVIEW),,,,,,,
+B,Teammate 2,<sha256>,node.exe,0,benign,raw/node.exe,native_x64,https://nodejs.org/en/download,2026-12-17,0,,x64,,SCORED (BENIGN/REVIEW),,,,,,,
+B,Teammate 2,<sha256>,lumma_01.exe,1,malware,raw/lumma_01.exe,native_x64,https://bazaar.abuse.ch/sample/<hash>/,2026-12-17,38,Lumma,x64,,SCORED (MALWARE/REVIEW),,,,,,,
+C,Teammate 3,<sha256>,rg.exe,0,benign,raw/rg.exe,native_x64,https://github.com/BurntSushi/ripgrep/releases,2026-12-17,0,,x64,,SCORED (BENIGN/REVIEW),,,,,,,
+C,Teammate 3,<sha256>,qakbot_01.exe,1,malware,raw/qakbot_01.exe,native_x86,https://bazaar.abuse.ch/sample/<hash>/,2026-12-17,45,QakBot,x86,,SCORED (MALWARE/REVIEW),,,,,,,
