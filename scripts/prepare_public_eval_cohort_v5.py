@@ -162,7 +162,10 @@ def main() -> None:
     data_root = args.data_root.expanduser()
     ds_root = data_root / "dikedataset"
     raw_root = ds_root / "raw"
-    label_rows = load_label_rows(ds_root / "repo" / "labels")
+    labels_dir = ds_root / "labels"
+    if not (labels_dir / "malware.csv").exists():
+        labels_dir = ds_root / "repo" / "labels"
+    label_rows = load_label_rows(labels_dir)
     known = collect_known_hashes()
     v5_hashes = known["v5_hashes"]
     any_hashes = known["any_manifest_hashes"]

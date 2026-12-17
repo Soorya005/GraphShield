@@ -132,7 +132,7 @@ def main() -> None:
     lines.append("")
     lines.append("_Note: all production pre-screening gates are applied before angr. "
                  "The DikeDataset malware subset is reported as single-architecture (x86); "
-                 "per-architecture results are shown in §3.3._")
+                 "per-architecture results are shown in §3.1._")
     lines.append("")
 
     e2e = summary["end_to_end"]
