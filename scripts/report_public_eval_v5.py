@@ -138,8 +138,12 @@ def main() -> None:
         })
     lines.append(_md_table(rows, ["class", "n", "arch", "prescreen_codes"]))
     lines.append("")
+    mal_arch = cohort.get("arch_by_class", {}).get("malware", {})
+    mal_n = sum(int(v) for v in mal_arch.values())
+    mal_x86 = int(mal_arch.get("x86", 0))
     lines.append("_Note: all production pre-screening gates are applied before angr. "
-                 "The DikeDataset malware subset is reported as single-architecture (x86); "
+                 f"The DikeDataset malware subset is overwhelmingly x86 "
+                 f"({mal_x86:,}/{mal_n:,} PE files; only {int(mal_arch.get('x64', 0))} x64); "
                  "per-architecture results are shown in §3.1._")
     lines.append("")
 
