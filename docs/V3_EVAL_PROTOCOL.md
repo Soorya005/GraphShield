@@ -51,3 +51,12 @@ In [protocol_splits_v3.csv](file:///c:/Users/SOORYA/projects/major%20project/mal
   1. **Accepted FPR $\le 2.0\%$** (`FP_malware_zone / (FP_malware_zone + TN_benign_zone) <= 0.02`), and
   2. **Accepted TPR $\ge 95.0\%$** (`TP_malware_zone / (TP_malware_zone + FN_benign_zone) >= 0.95`).
 - **Single-shot holdout reporting:** `canonical_test`, `holdout_x64_benign_fpr`, `holdout_v2_third_party`, `holdout_v3_toolchain`, `holdout_v4_third_party`, `sealed_benign`, `sealed_malware`, and `DikeDataset` (full and leak-free cohorts) are **reported once** for the locked OOF-selected operating point(s) and are **never** inspected or used to choose `(low, high)`.
+
+---
+
+## 5. Seed-Disagreement Acceptance Rule
+- **Decision rule:** A scored sample is **accepted** (`BENIGN` or `MALWARE`) only when:
+  1. Ensemble `mean_dz` is outside the per-architecture thresholds (`mean_dz < low` or `mean_dz >= high`, plus active `REVIEW_TOOLCHAIN_TAGS` routing), **AND**
+  2. Cross-seed logit spread `seed_spread = max(dz_43, dz_44, dz_45) - min(dz_43, dz_44, dz_45)` satisfies `seed_spread < spread_cutoff`; otherwise the sample is routed to `REVIEW`.
+- **Cross-fitted OOF selection:** `(mal_fnr, ben_fpr, spread_cutoff)` are selected **strictly on 5-fold cross-fitted OOF CV** per architecture (`x86`, `x64`), maximizing cross-fitted OOF accepted coverage subject to `accepted FPR <= 2.0%` and `accepted TPR >= 95.0%`.
+- **Cluster CIs & single-shot holdouts:** Accepted FPR and TPR are reported with 1,000-resample cluster-bootstrap 95% CIs (benign clustered by `vendor_group` with all MSYS2 binaries consolidated into one cluster `suite:msys2_git_cygwin`; malware clustered by `family`). `DikeDataset`, `canonical_test`, and `sealed` are reported once and never used for selection.
