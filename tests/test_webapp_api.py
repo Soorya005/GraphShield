@@ -88,7 +88,7 @@ def test_non_pe_source_upload():
         f"--{boundary}",
         'Content-Disposition: form-data; name="arm"',
         "",
-        "original",
+        "reduced",
         f"--{boundary}--",
         "",
     ]

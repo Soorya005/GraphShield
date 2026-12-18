@@ -1,6 +1,7 @@
 """Lightweight unit tests for Phase 3 v2 bundle, triage routing, and shared featurization."""
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -8,7 +9,9 @@ import struct
 import numpy as np
 import pytest
 
-from src.web.bundle import VersionedBundle, extract_and_featurize, sanitize_filename
+from src.models.abstention import StaticPEInspector
+from src.models.explainer import ExplanationResult
+from src.web.bundle import REVIEW_TOOLCHAIN_TAGS, VersionedBundle, extract_and_featurize, sanitize_filename
 from src.web.config import WebAppConfig
 from src.web.pipeline import WebAnalysisPipeline
 
@@ -75,7 +78,11 @@ def test_three_way_triage_and_toolchain_routing():
     v, r = bundle.triage_from_logits(-2.0, "x86", "gcc_mingw")
     assert v == "REVIEW" and len(r) == 1
 
+    assert "nsis_inno" not in REVIEW_TOOLCHAIN_TAGS
     v, r = bundle.triage_from_logits(-3.5, "x64", "nsis_inno")
+    assert v == "BENIGN" and r == []
+
+    v, r = bundle.triage_from_logits(-3.5, "x64", "go_buildinfo")
     assert v == "REVIEW" and len(r) == 1
 
     v, r = bundle.triage_from_logits(0.2, "x64", "msvc_rich")
@@ -123,11 +130,12 @@ def test_abstention_gates(tmp_path: Path):
     assert r1.sha256 == r_inst.sha256
 
     cfg_pe = _make_minimal_pe(tmp_path, machine=0x8664, is_dll=False, name="cached_demo.bin")
-    demo_cfg_dir = Path("outputs/demo_cfgs")
-    demo_cfg_dir.mkdir(parents=True, exist_ok=True)
-    demo_cfg_path = demo_cfg_dir / "cached_demo_cfg_reduced.json"
+    sha = hashlib.sha256(cfg_pe.read_bytes()).hexdigest().lower()
+    sha_cfg_dir = Path("data_v3/reduced/benign")
+    sha_cfg_dir.mkdir(parents=True, exist_ok=True)
+    sha_cfg_path = sha_cfg_dir / f"{sha}_cfg_reduced.json"
     try:
-        demo_cfg_path.write_text(json.dumps(_sample_cfg()), encoding="utf-8")
+        sha_cfg_path.write_text(json.dumps(_sample_cfg()), encoding="utf-8")
         first = pipe.analyze_binary(str(cfg_pe))
         second = pipe.analyze_binary(str(cfg_pe))
         assert not first.cache_hit and second.cache_hit
@@ -141,7 +149,7 @@ def test_abstention_gates(tmp_path: Path):
         assert blk is not None and blk["address"] == "0x401000" and blk["mnemonics"] == ["push", "mov", "call"]
         assert pipe.get_block_detail("missing_scan", 0) is None
     finally:
-        demo_cfg_path.unlink(missing_ok=True)
+        sha_cfg_path.unlink(missing_ok=True)
 
 
 def test_fastapi_endpoints_in_process(tmp_path: Path):
@@ -152,13 +160,21 @@ def test_fastapi_endpoints_in_process(tmp_path: Path):
     h = client.get("/api/health").json()
     assert h["status"] == "healthy" and h["version"] == "5.0.0"
     assert h["ensemble_sizes"]["reduced_arm"] == 3
+    assert "original_arm" not in h["loaded_models"]
+
+    # Client validation errors must return 400/404, not 500
+    assert client.post("/api/analyze", data={"arm": "reduced"}).status_code == 400
+    assert client.post("/api/analyze", data={"sample_id": "nonexistent_id", "arm": "reduced"}).status_code == 404
+    assert client.post("/api/explain", data={"sample_id": "nonexistent_id", "arm": "reduced"}).status_code == 404
+    assert client.post("/api/analyze", data={"arm": "original"}).status_code == 400
 
     cfg_pe = _make_minimal_pe(tmp_path, machine=0x8664, is_dll=False, name="api_demo.bin")
-    demo_cfg_dir = Path("outputs/demo_cfgs")
-    demo_cfg_dir.mkdir(parents=True, exist_ok=True)
-    demo_cfg_path = demo_cfg_dir / "api_demo_cfg_reduced.json"
+    sha = hashlib.sha256(cfg_pe.read_bytes()).hexdigest().lower()
+    sha_cfg_dir = Path("data_v3/reduced/benign")
+    sha_cfg_dir.mkdir(parents=True, exist_ok=True)
+    sha_cfg_path = sha_cfg_dir / f"{sha}_cfg_reduced.json"
     try:
-        demo_cfg_path.write_text(json.dumps(_sample_cfg()), encoding="utf-8")
+        sha_cfg_path.write_text(json.dumps(_sample_cfg()), encoding="utf-8")
         r = client.post(
             "/api/analyze",
             files={"file": ("api_demo.bin", cfg_pe.read_bytes(), "application/octet-stream")},
@@ -171,5 +187,71 @@ def test_fastapi_endpoints_in_process(tmp_path: Path):
         b = client.get(f"/api/block/{body['scan_id']}/{nid}")
         assert b.status_code == 200 and b.json()["node_id"] == nid
         assert client.get(f"/api/block/{body['scan_id']}/99999").status_code == 404
+
+        exp = client.post(
+            "/api/explain",
+            files={"file": ("api_demo.bin", cfg_pe.read_bytes(), "application/octet-stream")},
+            data={"arm": "reduced"},
+        )
+        assert exp.status_code == 200
+        assert exp.json()["prediction_label"] in ("BENIGN", "MALWARE")
     finally:
-        demo_cfg_path.unlink(missing_ok=True)
+        sha_cfg_path.unlink(missing_ok=True)
+
+
+def test_security_regressions_cache_oversize_and_explain(tmp_path: Path, monkeypatch):
+    from fastapi.testclient import TestClient
+    import src.web.app as app_mod
+
+    pipe = app_mod.pipeline
+
+    # 1. Filename spoof matching demo stem (cmd.exe / putty.exe) must NOT hit cached CFGs
+    spoof = _make_minimal_pe(tmp_path, machine=0x8664, is_dll=False, name="cmd.exe")
+    spoof.write_bytes(spoof.read_bytes() + b"unseen_spoof_bytes_12345")
+    cached_cfg, _ = pipe._find_cached_cfg(spoof)
+    assert cached_cfg is None
+
+    # 2. Oversized PE short-circuits before reading raw bytes and abstains as TOO_LARGE
+    big_pe = _make_minimal_pe(tmp_path, machine=0x8664, is_dll=False, name="huge.exe")
+    with open(big_pe, "r+b") as fh:
+        fh.truncate(16 * 1024 * 1024)
+    with monkeypatch.context() as m:
+        m.setattr(big_pe.__class__, "read_bytes", lambda self: (_ for _ in ()).throw(AssertionError("read_bytes called")))
+        pe_info = StaticPEInspector.inspect_pe(str(big_pe), max_raw_pe_size_mb=15.0)
+        assert pe_info["is_pe"] and pe_info["too_large"]
+        ab_an = pipe.analyze_binary(str(big_pe))
+        assert ab_an.is_abstention and ab_an.abstention_code == "TOO_LARGE"
+        ab_ex = pipe.explain_binary(str(big_pe))
+        assert ab_ex["is_abstention"] and ab_ex["abstention_code"] == "TOO_LARGE"
+
+    # Upload stream cap returns 413
+    monkeypatch.setattr(app_mod.config.server, "max_upload_size_mb", 0.001)
+    client = TestClient(app_mod.app)
+    resp = client.post(
+        "/api/analyze",
+        files={"file": ("over.exe", b"MZ" + b"\x00" * 4096, "application/octet-stream")},
+        data={"arm": "reduced"},
+    )
+    assert resp.status_code == 413
+
+    # 3. ExplanationResult.to_dict() emits MALWARE when predicted_class == "MALWARE",
+    #    and explain_binary enforces DLL/.NET gates before angr
+    er = ExplanationResult(
+        sample_name="m.exe", predicted_class="MALWARE", target_confidence=0.9,
+        structural_importance_pct=50.0, token_importance_pct=50.0,
+        top_features=[], subgraph_nodes=[], subgraph_edges=[],
+        fidelity_score=0.1, explanation_summary="test", elapsed_time_s=0.1,
+        total_nodes_in_full_cfg=4, total_edges_in_full_cfg=3,
+    )
+    assert er.to_dict()["prediction_label"] == "MALWARE"
+    dll_pe = _make_minimal_pe(tmp_path, machine=0x8664, is_dll=True)
+    exp_dll = pipe.explain_binary(str(dll_pe))
+    assert exp_dll["is_abstention"] and exp_dll["abstention_code"] == "DLL"
+
+    # 4. _result_cache caps at SCAN_CACHE_MAX (32) and evicts LRU entries
+    pipe._result_cache.clear()
+    for idx in range(35):
+        pipe._put_result_cache((f"sha_{idx}", "reduced_arm", "v5.0.0"), ab_an)
+    assert len(pipe._result_cache) == 32
+    assert ("sha_0", "reduced_arm", "v5.0.0") not in pipe._result_cache
+    assert ("sha_34", "reduced_arm", "v5.0.0") in pipe._result_cache

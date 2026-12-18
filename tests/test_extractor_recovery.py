@@ -13,13 +13,9 @@ Verifies:
 
 import csv
 import json
-import os
-import shutil
 import sys
-import tempfile
 from pathlib import Path
 
-# Add project root to sys.path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
@@ -32,139 +28,139 @@ from scripts.extract_dataset import (
 )
 
 
-def test_1_manifest_loading_and_integrity():
-    """Verify loading real manifest.csv preserves all 1,213 records and columns."""
-    manifest_path = PROJECT_ROOT / 'data' / 'processed' / 'manifest.csv'
-    assert manifest_path.is_file(), "manifest.csv must exist"
+def _sample_row(filename: str = "sample1.exe", label: int = 0, status: str = "success") -> dict:
+    return {
+        "filename": filename, "label": label, "family": "benign", "official_split": "train",
+        "status": status, "failure_reason": "", "num_nodes": "10", "num_edges": "12",
+        "extraction_time_s": "1.0", "self_loop_count": "0", "self_loop_hooked": "0",
+        "self_loop_regular": "0", "num_connected_components": "1", "largest_component_fraction": "1.0",
+        "entry_point_reachability": "1.0", "hooked_node_count": "0", "duplicate_address_count": "0",
+        "sha256": "abc123",
+    }
+
+
+def test_1_manifest_loading_and_integrity(tmp_path: Path):
+    """Verify loading a manifest.csv preserves all records and MANIFEST_COLUMNS."""
+    manifest_path = tmp_path / "manifest.csv"
+    seed = {
+        ("ActivateApplication.exe", 0): _sample_row("ActivateApplication.exe", 0, "success"),
+        ("malware.exe", 1): _sample_row("malware.exe", 1, "failure"),
+    }
+    save_manifest_atomic(manifest_path, seed)
+    assert manifest_path.is_file()
 
     records = load_existing_manifest(manifest_path)
-    assert len(records) == 1213, f"Expected 1213 records, got {len(records)}"
-
-    # Check that each record has all MANIFEST_COLUMNS
+    assert len(records) == 2
     for key, row in records.items():
-        assert 'filename' in row and 'label' in row and 'status' in row
         for col in MANIFEST_COLUMNS:
             assert col in row, f"Missing column {col} in row {key}"
 
-    print("[PASS] Test 1: Real manifest.csv loaded successfully (1,213 unique records, all columns present).")
+
+def test_2_skip_cached_success(tmp_path: Path):
+    """Verify is_valid_cfg accepts valid CFG JSON and rejects missing/empty CFGs."""
+    valid_cfg = tmp_path / "valid_cfg.json"
+    valid_cfg.write_text(
+        json.dumps({"nodes": [{"address": "0x401000"}], "edges": []}),
+        encoding="utf-8",
+    )
+    assert is_valid_cfg(valid_cfg)
+    assert not is_valid_cfg(tmp_path / "missing_cfg.json")
 
 
-def test_2_skip_cached_success():
-    """Verify that an existing SUCCESS record with a valid CFG is identified as valid."""
-    manifest_path = PROJECT_ROOT / 'data' / 'processed' / 'manifest.csv'
-    records = load_existing_manifest(manifest_path)
-
-    # Pick a known benign sample
-    key = ('ActivateApplication.exe', 0)
-    assert key in records, f"{key} should be in manifest"
-    row = records[key]
-    assert row['status'] == 'success'
-
-    cfg_path = PROJECT_ROOT / 'data' / 'processed' / 'benign' / 'ActivateApplication_cfg.json'
-    assert is_valid_cfg(cfg_path), f"CFG at {cfg_path} should be valid"
-
-    print("[PASS] Test 2: Valid CFG check correctly verifies existing success artifact.")
-
-
-def test_3_missing_source_file_graceful_handling():
+def test_3_missing_source_file_graceful_handling(tmp_path: Path):
     """Verify that a missing or quarantined file does not crash process_file."""
-    with tempfile.TemporaryDirectory() as tmpdir:
-        tmp_output = Path(tmpdir)
-        missing_item = {
-            'path': Path('C:/Users/SOORYA/Downloads/non_existent_quarantined_sample_12345.exe'),
-            'label': 1,
-            'family': 'VirusShare',
-            'official_split': 'train',
-        }
-
-        # Calling process_file on a non-existent file must NEVER raise an exception
-        row = process_file(missing_item, tmp_output, timeout=10, max_file_size_mb=5.0)
-
-        assert row['status'] == 'failure', f"Expected status 'failure', got {row['status']}"
-        assert 'missing' in row['failure_reason'].lower() or 'access error' in row['failure_reason'].lower(), \
-            f"Expected informative failure reason, got '{row['failure_reason']}'"
-        assert row['filename'] == 'non_existent_quarantined_sample_12345.exe'
-
-    print("[PASS] Test 3: Missing source file handled safely without crashing (status=failure logged).")
+    missing_item = {
+        "path": tmp_path / "non_existent_quarantined_sample_12345.exe",
+        "label": 1,
+        "family": "VirusShare",
+        "official_split": "train",
+    }
+    row = process_file(missing_item, tmp_path / "out", timeout=10, max_file_size_mb=5.0)
+    assert row["status"] == "failure"
+    assert "missing" in row["failure_reason"].lower() or "access error" in row["failure_reason"].lower()
+    assert row["filename"] == "non_existent_quarantined_sample_12345.exe"
 
 
-def test_4_pipeline_continues_after_failure():
+def test_4_pipeline_continues_after_failure(tmp_path: Path, monkeypatch):
     """Verify that the extraction loop continues to subsequent samples after a failure."""
-    with tempfile.TemporaryDirectory() as tmpdir:
-        tmp_output = Path(tmpdir)
-        missing_item = {
-            'path': Path('C:/Users/SOORYA/Downloads/missing_sample_a.exe'),
-            'label': 1,
-            'family': 'VirusShare',
-            'official_split': 'train',
-        }
-        # Use an existing benign executable for the second item
-        real_file = Path(r'C:\Users\SOORYA\Downloads\Dataset (1)\Dataset\Benign\Benign train\csgo.exe')
-        assert real_file.is_file(), "csgo.exe should exist for testing"
-        real_item = {
-            'path': real_file,
-            'label': 0,
-            'family': 'benign',
-            'official_split': 'train',
-        }
+    import scripts.extract_dataset as ed
 
-        manifest = {}
-        for item in [missing_item, real_item]:
-            row = process_file(item, tmp_output, timeout=60, max_file_size_mb=10.0)
-            key = (item['path'].name, item['label'])
-            manifest[key] = row
+    missing_item = {
+        "path": tmp_path / "missing_sample_a.exe",
+        "label": 1,
+        "family": "VirusShare",
+        "official_split": "train",
+    }
+    real_file = tmp_path / "dummy_benign.exe"
+    real_file.write_bytes(b"MZ" + b"\x00" * 128)
+    real_item = {
+        "path": real_file,
+        "label": 0,
+        "family": "benign",
+        "official_split": "train",
+    }
 
-        assert len(manifest) == 2
-        assert manifest[('missing_sample_a.exe', 1)]['status'] == 'failure'
-        assert manifest[('csgo.exe', 0)]['status'] in ('success', 'timeout', 'skip_size_cap', 'skip_non_pe')
+    class _FakeFuture:
+        def __init__(self, fn, *args):
+            self._res = fn(*args)
 
-    print("[PASS] Test 4: Pipeline smoothly processes next sample after a failure.")
+        def result(self, timeout=None):
+            return self._res
+
+    class _FakeExecutor:
+        def __init__(self, max_workers=1):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def submit(self, fn, file_path_str, output_path_str):
+            def _mock_worker(fp, op):
+                Path(op).write_text(json.dumps({"nodes": [{"address": "0x1"}], "edges": []}), encoding="utf-8")
+                return {
+                    "status": "success",
+                    "data": {
+                        "num_nodes": 1,
+                        "num_edges": 0,
+                        "quality": {"connected_components": 1, "largest_component_fraction": 1.0,
+                                    "entry_point_reachability": 1.0, "hooked_node_count": 0,
+                                    "duplicate_address_count": 0, "self_loop_count": 0},
+                        "validation": {"self_loops_hooked": 0, "self_loops_regular": 0},
+                    },
+                }
+            return _FakeFuture(_mock_worker, file_path_str, output_path_str)
+
+    monkeypatch.setattr(ed, "ProcessPoolExecutor", _FakeExecutor)
+
+    out_dir = tmp_path / "out"
+    manifest = {}
+    for item in [missing_item, real_item]:
+        row = process_file(item, out_dir, timeout=60, max_file_size_mb=10.0)
+        manifest[(item["path"].name, item["label"])] = row
+
+    assert len(manifest) == 2
+    assert manifest[("missing_sample_a.exe", 1)]["status"] == "failure"
+    assert manifest[("dummy_benign.exe", 0)]["status"] == "success"
 
 
-def test_5_atomic_manifest_write_and_no_duplicates():
+def test_5_atomic_manifest_write_and_no_duplicates(tmp_path: Path):
     """Verify atomic write works and updating an existing key replaces rather than duplicating."""
-    with tempfile.TemporaryDirectory() as tmpdir:
-        tmp_manifest = Path(tmpdir) / 'manifest.csv'
+    tmp_manifest = tmp_path / "manifest.csv"
+    data = {
+        ("sample1.exe", 0): _sample_row("sample1.exe", 0, "failure"),
+        ("sample2.exe", 1): _sample_row("sample2.exe", 1, "success"),
+    }
+    save_manifest_atomic(tmp_manifest, data)
+    assert tmp_manifest.is_file()
 
-        # Seed manifest with 2 rows
-        data = {
-            ('sample1.exe', 0): {
-                'filename': 'sample1.exe', 'label': 0, 'family': 'benign', 'official_split': 'train',
-                'status': 'failure', 'failure_reason': 'test fail', 'num_nodes': '', 'num_edges': '',
-                'extraction_time_s': '1.0', 'self_loop_count': '', 'self_loop_hooked': '',
-                'self_loop_regular': '', 'num_connected_components': '', 'largest_component_fraction': '',
-                'entry_point_reachability': '', 'hooked_node_count': '', 'duplicate_address_count': '', 'sha256': '',
-            },
-            ('sample2.exe', 1): {
-                'filename': 'sample2.exe', 'label': 1, 'family': 'Zbot', 'official_split': 'test',
-                'status': 'success', 'failure_reason': '', 'num_nodes': '10', 'num_edges': '12',
-                'extraction_time_s': '2.0', 'self_loop_count': '0', 'self_loop_hooked': '0',
-                'self_loop_regular': '0', 'num_connected_components': '1', 'largest_component_fraction': '1.0',
-                'entry_point_reachability': '1.0', 'hooked_node_count': '0', 'duplicate_address_count': '0', 'sha256': 'abc',
-            },
-        }
-        save_manifest_atomic(tmp_manifest, data)
-        assert tmp_manifest.is_file()
+    data[("sample1.exe", 0)]["status"] = "success"
+    data[("sample1.exe", 0)]["num_nodes"] = "50"
+    save_manifest_atomic(tmp_manifest, data)
 
-        # Retry sample1.exe and change its status to success
-        data[('sample1.exe', 0)]['status'] = 'success'
-        data[('sample1.exe', 0)]['num_nodes'] = '50'
-        save_manifest_atomic(tmp_manifest, data)
-
-        # Reload from disk and verify exactly 2 rows exist, no duplicate sample1.exe
-        reloaded = load_existing_manifest(tmp_manifest)
-        assert len(reloaded) == 2, f"Expected 2 rows, found {len(reloaded)}"
-        assert reloaded[('sample1.exe', 0)]['status'] == 'success'
-        assert reloaded[('sample1.exe', 0)]['num_nodes'] == '50'
-
-    print("[PASS] Test 5: Atomic manifest save and duplicate prevention verified.")
-
-
-if __name__ == '__main__':
-    print("Running GraphShield Extractor Recovery Test Suite...")
-    test_1_manifest_loading_and_integrity()
-    test_2_skip_cached_success()
-    test_3_missing_source_file_graceful_handling()
-    test_4_pipeline_continues_after_failure()
-    test_5_atomic_manifest_write_and_no_duplicates()
-    print("\nALL 5 RECOVERY TESTS PASSED!")
+    reloaded = load_existing_manifest(tmp_manifest)
+    assert len(reloaded) == 2
+    assert reloaded[("sample1.exe", 0)]["status"] == "success"
+    assert reloaded[("sample1.exe", 0)]["num_nodes"] == "50"
