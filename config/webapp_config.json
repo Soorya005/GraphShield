@@ -20,27 +20,7 @@
         "models_v5/temperature_scaler_v3_seed44.pt",
         "models_v5/temperature_scaler_v3_seed45.pt"
       ],
-      "svd_path": "models_v5/fitted_svd_32_v5.joblib",
-      "in_channels": 44,
-      "hidden_dim": 64,
-      "num_classes": 2,
-      "bundle_version": "v5.0.0"
-    },
-    "original_arm": {
-      "name": "GraphShield v5 (3-Seed Fold-0 Ensemble, Unreduced CFG)",
-      "checkpoint_path": "models_v5/best_production_graphshield_v3_seed44.pt",
-      "checkpoint_paths": [
-        "models_v5/best_production_graphshield_v3_seed43.pt",
-        "models_v5/best_production_graphshield_v3_seed44.pt",
-        "models_v5/best_production_graphshield_v3_seed45.pt"
-      ],
-      "scaler_path": "models_v5/temperature_scaler_v3_seed44.pt",
-      "scaler_paths": [
-        "models_v5/temperature_scaler_v3_seed43.pt",
-        "models_v5/temperature_scaler_v3_seed44.pt",
-        "models_v5/temperature_scaler_v3_seed45.pt"
-      ],
-      "svd_path": "models_v5/fitted_svd_32_v5.joblib",
+      "svd_path": "models_v5/fitted_svd_32_v5_components.npz",
       "in_channels": 44,
       "hidden_dim": 64,
       "num_classes": 2,

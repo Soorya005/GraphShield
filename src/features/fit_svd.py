@@ -59,7 +59,7 @@ Public API
 from __future__ import annotations
 
 import os
-from typing import Iterable, List, Optional, Tuple
+from typing import Any, Iterable, List, Optional, Tuple
 
 import joblib
 import numpy as np
@@ -215,23 +215,28 @@ def fit_svd(
 # Loading
 # -------------------------------------------------------------------------
 
-def load_svd(svd_path: str) -> Tuple[HashingVectorizer, TruncatedSVD]:
+class _NpzSVD:
+    """Pickle-free TruncatedSVD projection backed by saved components_."""
+
+    def __init__(self, components: np.ndarray):
+        self.components_ = np.asarray(components, dtype=np.float64)
+
+    def transform(self, X: sp.csr_matrix) -> np.ndarray:
+        return X @ self.components_.T
+
+
+def load_svd(svd_path: str) -> Tuple[HashingVectorizer, Any]:
     """
-    Load a previously fitted TruncatedSVD and reconstruct the stateless
-    HashingVectorizer.
-
-    Parameters
-    ----------
-    svd_path : str
-        Path produced by fit_svd().
-
-    Returns
-    -------
-    (HashingVectorizer, TruncatedSVD)
+    Load a previously fitted TruncatedSVD (.joblib or components .npz) and
+    reconstruct the stateless HashingVectorizer.
     """
     if not os.path.exists(svd_path):
         raise FileNotFoundError(f"Fitted SVD not found: {svd_path}")
-    svd: TruncatedSVD = joblib.load(svd_path)
+    if svd_path.endswith(".npz"):
+        with np.load(svd_path) as data:
+            svd: Any = _NpzSVD(data["components_"])
+    else:
+        svd = joblib.load(svd_path)
     vectorizer = _make_vectorizer()  # stateless; always identical
     return vectorizer, svd
 
