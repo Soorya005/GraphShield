@@ -24,7 +24,7 @@
       "in_channels": 44,
       "hidden_dim": 64,
       "num_classes": 2,
-      "bundle_version": "v5.0.0"
+      "bundle_version": "v5.1.0"
     }
   },
   "inference": {
@@ -36,10 +36,34 @@
     "angr_timeout_x64_s": 120,
     "memory_cap_mb": 4096,
     "thresholds_by_arch": {
-      "x86": { "low": -1.3534, "high": 2.7996 },
+      "x86": { "low": -1.3534, "high": 3.3894 },
       "x64": { "low": -3.0552, "high": 2.9423 }
+    },
+    "spread_cutoffs_by_arch": {
+      "x86": null,
+      "x64": 2.5
     }
   },
+  "threshold_history": [
+    {
+      "version": "v5.0.0",
+      "rule": "pooled 3-seed OOF CV (mal_fnr=0.05, ben_fpr=0.02)",
+      "thresholds_by_arch": {
+        "x86": { "low": -1.3534, "high": 2.7996 },
+        "x64": { "low": -3.0552, "high": 2.9423 }
+      },
+      "spread_cutoffs_by_arch": { "x86": null, "x64": null }
+    },
+    {
+      "version": "v5.1.0",
+      "rule": "5-fold cross-fitted 3-seed OOF CV (accepted FPR <= 2%, accepted TPR >= 95%, max coverage per arch)",
+      "thresholds_by_arch": {
+        "x86": { "low": -1.3534, "high": 3.3894 },
+        "x64": { "low": -3.0552, "high": 2.9423 }
+      },
+      "spread_cutoffs_by_arch": { "x86": null, "x64": 2.5 }
+    }
+  ],
   "screening": {
     "abstain_on_managed_dotnet": true,
     "abstain_on_mixed_mode_cli": true,
@@ -57,9 +81,10 @@
     "show_unseen_family_notice": true
   },
   "notices": {
-    "unseen_family_notice": "Protocol v5 Uniform Bundle: 3-seed Fold-0 ensemble trained on 3,380 uniform CFGs (OOF AUC 0.930, Matched v3 AUC 0.961). OOF-calibrated 3-zone raw-logit thresholds + toolchain routing send uncertain/Go/MinGW/NSIS binaries to REVIEW.",
+    "unseen_family_notice": "Protocol v5.1 Uniform Bundle: 3-seed Fold-0 ensemble trained on 3,380 uniform CFGs. Cross-fitted OOF 3-zone thresholds (x86 high +3.3894; x64 seed spread < 2.5) + toolchain routing send uncertain/Go/MinGW binaries to REVIEW.",
+    "x64_confidence_notice": "x64 verdicts are lower-confidence (OOF AUC 0.893 vs 0.971 for x86; accepted coverage 20.5% with cross-seed spread < 2.5 and wide cluster CIs).",
     "dotnet_abstention_notice": "Binary relies on the MSCOREE CLR execution runtime. angr control-flow graphs contain only 2-node stub thunks that do not represent execution semantics.",
     "ood_graph_notice": "Graph scale (N nodes) exceeds standard training distribution. Logits may extrapolate.",
-    "checkpoint_lineage_note": "Production bundle v5.0.0 runs the 3-seed Fold-0 ensemble (models_v5/best_production_graphshield_v3_seed{43,44,45}.pt + fitted_svd_32_v5.joblib) trained on protocol_splits_v5.csv (--cap-ms-os 280). thresholds_by_arch were fit strictly on pooled 3-seed OOF CV raw_logit_diff; all holdout_* and sealed_* sets remain untouched."
+    "checkpoint_lineage_note": "Production bundle v5.1.0 runs the 3-seed Fold-0 ensemble (models_v5/best_production_graphshield_v3_seed{43,44,45}.pt + fitted_svd_32_v5_components.npz) trained on protocol_splits_v5.csv (--cap-ms-os 280). v5.1.0 thresholds and x64 spread cutoff (< 2.5) were selected strictly on 5-fold cross-fitted 3-seed OOF CV."
   }
 }

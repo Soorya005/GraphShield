@@ -123,6 +123,7 @@ class WebAnalysisPipeline:
                     scaler_paths=scaler_paths,
                     svd_path=svd_path,
                     thresholds_by_arch=self.config.inference.thresholds_by_arch,
+                    spread_cutoffs_by_arch=self.config.inference.spread_cutoffs_by_arch,
                     version=m_cfg.bundle_version,
                     device=device,
                     hidden_dim=m_cfg.hidden_dim,
@@ -511,10 +512,16 @@ class WebAnalysisPipeline:
             delta_z=delta_z,
             arch_key=arch_key,
             toolchain_tag=toolchain_info.get("toolchain_tag"),
+            seed_delta_zs=pred["seed_delta_zs"],
         )
         confidence = p_malware if verdict == "MALWARE" else (p_benign if verdict == "BENIGN" else max(p_malware, p_benign))
         if review_reasons:
             warnings.extend(review_reasons)
+        if arch_key == "x64":
+            warnings.append(
+                self.config.notices.get("x64_confidence_notice")
+                or "x64 verdicts are lower-confidence (requires cross-seed spread < 2.5)."
+            )
 
         viz = build_cfg_explainability(
             raw_nodes=raw_nodes,

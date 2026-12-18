@@ -45,9 +45,12 @@ class InferenceConfig:
     memory_cap_mb: int = 4096
     thresholds_by_arch: Dict[str, Dict[str, float]] = field(
         default_factory=lambda: {
-            "x86": {"low": -1.3534, "high": 2.7996},
+            "x86": {"low": -1.3534, "high": 3.3894},
             "x64": {"low": -3.0552, "high": 2.9423},
         }
+    )
+    spread_cutoffs_by_arch: Dict[str, Optional[float]] = field(
+        default_factory=lambda: {"x86": None, "x64": 2.5}
     )
 
 

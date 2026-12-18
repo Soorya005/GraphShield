@@ -25,7 +25,7 @@ from .pipeline import AnalysisResult, WebAnalysisPipeline
 app = FastAPI(
     title="GraphShield Malware Analysis Service",
     description="Control-Flow Graph Neural Network Detection with Calibrated 3-Zone Triage",
-    version="5.0.0",
+    version="5.1.0",
 )
 
 app.add_middleware(
@@ -60,12 +60,13 @@ def health_check():
     return {
         "status": "healthy",
         "service": "GraphShield",
-        "version": "5.0.0",
+        "version": "5.1.0",
         "loaded_models": loaded_arms,
         "ensemble_sizes": {k: len(b.ensemble_models) for k, b in pipeline.bundles.items()},
         "device": config.inference.device,
         "tau_threshold": config.inference.decision_threshold_tau,
         "thresholds_by_arch": config.inference.thresholds_by_arch,
+        "spread_cutoffs_by_arch": config.inference.spread_cutoffs_by_arch,
     }
 
 

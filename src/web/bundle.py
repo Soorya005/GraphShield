@@ -34,11 +34,15 @@ from src.models.improved_graphsage import ImprovedGraphShield
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
 DEFAULT_THRESHOLDS_BY_ARCH: Dict[str, Dict[str, float]] = {
-    # Derived strictly from pooled 3-seed v5 OOF raw_logit_diff (seeds 43, 44, 45):
-    # low  = min(0, mal_q0.05)  -> caps OOF malware miss rate <= 5%
-    # high = max(0, ben_q0.98)  -> caps OOF benign FP rate <= 2%
-    "x86": {"low": -1.3534, "high": 2.7996},
+    # Selected strictly on 5-fold cross-fitted 3-seed v5 OOF (seeds 43, 44, 45)
+    # under accepted FPR <= 2% and accepted TPR >= 95% (wide x64 CIs).
+    "x86": {"low": -1.3534, "high": 3.3894},
     "x64": {"low": -3.0552, "high": 2.9423},
+}
+
+DEFAULT_SPREAD_CUTOFFS_BY_ARCH: Dict[str, Optional[float]] = {
+    "x86": None,
+    "x64": 2.5,
 }
 
 REVIEW_TOOLCHAIN_TAGS = {
@@ -67,6 +71,9 @@ class VersionedBundle:
     hasher: Any
     thresholds_by_arch: Dict[str, Dict[str, float]] = field(
         default_factory=lambda: dict(DEFAULT_THRESHOLDS_BY_ARCH)
+    )
+    spread_cutoffs_by_arch: Dict[str, Optional[float]] = field(
+        default_factory=lambda: dict(DEFAULT_SPREAD_CUTOFFS_BY_ARCH)
     )
     device: str = "cpu"
     ensemble_models: List[nn.Module] = field(default_factory=list)
@@ -102,7 +109,8 @@ class VersionedBundle:
         scaler_path: Optional[Path],
         svd_path: Path,
         thresholds_by_arch: Optional[Dict[str, Dict[str, float]]] = None,
-        version: str = "v2.0.0",
+        spread_cutoffs_by_arch: Optional[Dict[str, Optional[float]]] = None,
+        version: str = "v5.1.0",
         device: str = "cpu",
         hidden_dim: int = 64,
     ) -> VersionedBundle:
@@ -111,6 +119,7 @@ class VersionedBundle:
             scaler_paths=[scaler_path] if scaler_path is not None else [],
             svd_path=svd_path,
             thresholds_by_arch=thresholds_by_arch,
+            spread_cutoffs_by_arch=spread_cutoffs_by_arch,
             version=version,
             device=device,
             hidden_dim=hidden_dim,
@@ -123,7 +132,8 @@ class VersionedBundle:
         scaler_paths: List[Optional[Path]],
         svd_path: Path,
         thresholds_by_arch: Optional[Dict[str, Dict[str, float]]] = None,
-        version: str = "v5.0.0",
+        spread_cutoffs_by_arch: Optional[Dict[str, Optional[float]]] = None,
+        version: str = "v5.1.0",
         device: str = "cpu",
         hidden_dim: int = 64,
     ) -> VersionedBundle:
@@ -145,6 +155,11 @@ class VersionedBundle:
             svd=svd,
             hasher=hasher,
             thresholds_by_arch=thresholds_by_arch or dict(DEFAULT_THRESHOLDS_BY_ARCH),
+            spread_cutoffs_by_arch=(
+                spread_cutoffs_by_arch
+                if spread_cutoffs_by_arch is not None
+                else dict(DEFAULT_SPREAD_CUTOFFS_BY_ARCH)
+            ),
             device=device,
             ensemble_models=models,
             ensemble_scalers=scalers,
@@ -155,8 +170,9 @@ class VersionedBundle:
         delta_z: float,
         arch_key: str,
         toolchain_tag: Optional[str] = None,
+        seed_delta_zs: Optional[List[float]] = None,
     ) -> Tuple[str, List[str]]:
-        """3-way triage (BENIGN / REVIEW / MALWARE) using per-arch OOF raw logits + routing info."""
+        """3-way triage (BENIGN / REVIEW / MALWARE) using per-arch OOF logits, toolchain & seed-spread gates."""
         thr = self.thresholds_by_arch.get(arch_key, self.thresholds_by_arch["x64"])
         low, high = float(thr["low"]), float(thr["high"])
         reasons: List[str] = []
@@ -173,6 +189,13 @@ class VersionedBundle:
             reasons.append(f"Toolchain review flag: {REVIEW_TOOLCHAIN_TAGS[toolchain_tag]}")
             if verdict == "BENIGN":
                 verdict = "REVIEW"
+
+        if verdict in ("BENIGN", "MALWARE") and seed_delta_zs and len(seed_delta_zs) >= 2:
+            spread = float(max(seed_delta_zs) - min(seed_delta_zs))
+            sc = self.spread_cutoffs_by_arch.get(arch_key)
+            if sc is not None and spread >= float(sc):
+                verdict = "REVIEW"
+                reasons.append(f"Cross-seed logit spread ({spread:.3f} >= {float(sc):.3f} for {arch_key})")
 
         return verdict, reasons
 

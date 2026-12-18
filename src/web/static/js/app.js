@@ -358,10 +358,14 @@ function renderAnalysisResult(data, activeSampleId = null) {
 
   updateThresholdGauge(data);
 
-  // Warnings box
+  // Warnings box (always surface x64 lower-confidence note in UI)
   const warnBox = document.getElementById("warnings-box");
-  if (data.warnings && data.warnings.length > 0) {
-    warnBox.innerHTML = data.warnings.map(w => `<div>&bull; ${escapeHtml(w)}</div>`).join("");
+  const allWarnings = [...(data.warnings || [])];
+  if (!data.is_abstention && pe.arch_key === "x64" && !allWarnings.some(w => w.includes("lower-confidence"))) {
+    allWarnings.push("x64 verdicts are lower-confidence (OOF AUC 0.893 vs 0.971 for x86; requires cross-seed spread < 2.5).");
+  }
+  if (allWarnings.length > 0) {
+    warnBox.innerHTML = allWarnings.map(w => `<div>&bull; ${escapeHtml(w)}</div>`).join("");
     warnBox.classList.remove("hidden");
   } else {
     warnBox.classList.add("hidden");
