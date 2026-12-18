@@ -1,0 +1,36 @@
+{
+  "n_staged": 532,
+  "extraction_status": {
+    "TIMEOUT": 296,
+    "SUCCESS": 235,
+    "ANGR_CRASH": 1
+  },
+  "n_success": 235,
+  "n_unique_vendors_success": 157,
+  "partition_counts_success": {
+    "v6_cv": 172,
+    "external_test_v6": 63
+  },
+  "arch_counts_success": {
+    "x64": 168,
+    "x86": 67
+  },
+  "toolchain_counts_success": {
+    "msvc_rich": 117,
+    "gcc_mingw": 74,
+    "rust_msvc": 15,
+    "non_rich_other": 15,
+    "go_buildinfo": 5,
+    "msys2_dll": 5,
+    "delphi_fpc": 2,
+    "qt_cpp": 1,
+    "rust_gnu": 1
+  },
+  "older_or_other_linker_success": 113,
+  "x64_third_party_non_gorust_success": 149,
+  "disjointness_checks": {
+    "v5_sha_overlap": 0,
+    "v5_vendor_overlap": 0,
+    "v6_cv_vs_external_cluster_overlap": 0
+  }
+}

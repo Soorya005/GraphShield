@@ -1,0 +1,446 @@
+{
+  "decision_2_oof_routing": {
+    "oof_toolchain_counts": {
+      "gcc_mingw": {
+        "benign": 162,
+        "malware": 120,
+        "total": 282
+      },
+      "msys2_dll": {
+        "benign": 29,
+        "malware": 0,
+        "total": 29
+      },
+      "go_buildinfo": {
+        "benign": 16,
+        "malware": 45,
+        "total": 61
+      }
+    },
+    "v5_thresholds": {
+      "benign_to_review": {
+        "overall": {
+          "n": 2841,
+          "benign_count": 1085,
+          "review_count": 1192,
+          "malware_count": 564,
+          "coverage": 0.5804,
+          "review_rate": 0.4196,
+          "fp": 23,
+          "fn": 35,
+          "accepted_fpr": 0.0214,
+          "accepted_tpr": 0.9392
+        },
+        "x86": {
+          "n": 1487,
+          "benign_count": 705,
+          "review_count": 371,
+          "malware_count": 411,
+          "coverage": 0.7505,
+          "review_rate": 0.2495,
+          "fp": 14,
+          "fn": 16,
+          "accepted_fpr": 0.0199,
+          "accepted_tpr": 0.9613
+        },
+        "x64": {
+          "n": 1354,
+          "benign_count": 380,
+          "review_count": 821,
+          "malware_count": 153,
+          "coverage": 0.3936,
+          "review_rate": 0.6064,
+          "fp": 9,
+          "fn": 19,
+          "accepted_fpr": 0.0243,
+          "accepted_tpr": 0.8834
+        }
+      },
+      "malware_to_review": {
+        "overall": {
+          "n": 2841,
+          "benign_count": 1179,
+          "review_count": 1144,
+          "malware_count": 518,
+          "coverage": 0.5973,
+          "review_rate": 0.4027,
+          "fp": 20,
+          "fn": 44,
+          "accepted_fpr": 0.0173,
+          "accepted_tpr": 0.9188
+        },
+        "x86": {
+          "n": 1487,
+          "benign_count": 734,
+          "review_count": 347,
+          "malware_count": 406,
+          "coverage": 0.7666,
+          "review_rate": 0.2334,
+          "fp": 13,
+          "fn": 23,
+          "accepted_fpr": 0.018,
+          "accepted_tpr": 0.9447
+        },
+        "x64": {
+          "n": 1354,
+          "benign_count": 445,
+          "review_count": 797,
+          "malware_count": 112,
+          "coverage": 0.4114,
+          "review_rate": 0.5886,
+          "fp": 7,
+          "fn": 21,
+          "accepted_fpr": 0.0162,
+          "accepted_tpr": 0.8333
+        }
+      },
+      "any_to_review": {
+        "overall": {
+          "n": 2841,
+          "benign_count": 1085,
+          "review_count": 1238,
+          "malware_count": 518,
+          "coverage": 0.5642,
+          "review_rate": 0.4358,
+          "fp": 20,
+          "fn": 35,
+          "accepted_fpr": 0.0187,
+          "accepted_tpr": 0.9343
+        },
+        "x86": {
+          "n": 1487,
+          "benign_count": 705,
+          "review_count": 376,
+          "malware_count": 406,
+          "coverage": 0.7471,
+          "review_rate": 0.2529,
+          "fp": 13,
+          "fn": 16,
+          "accepted_fpr": 0.0185,
+          "accepted_tpr": 0.9609
+        },
+        "x64": {
+          "n": 1354,
+          "benign_count": 380,
+          "review_count": 862,
+          "malware_count": 112,
+          "coverage": 0.3634,
+          "review_rate": 0.6366,
+          "fp": 7,
+          "fn": 19,
+          "accepted_fpr": 0.019,
+          "accepted_tpr": 0.8468
+        }
+      }
+    },
+    "v5_1_thresholds_plus_x64_spread2_5": {
+      "benign_to_review": {
+        "overall": {
+          "n": 2841,
+          "benign_count": 892,
+          "review_count": 1503,
+          "malware_count": 446,
+          "coverage": 0.471,
+          "review_rate": 0.529,
+          "fp": 11,
+          "fn": 19,
+          "accepted_fpr": 0.0124,
+          "accepted_tpr": 0.9581
+        },
+        "x86": {
+          "n": 1487,
+          "benign_count": 705,
+          "review_count": 421,
+          "malware_count": 361,
+          "coverage": 0.7169,
+          "review_rate": 0.2831,
+          "fp": 8,
+          "fn": 16,
+          "accepted_fpr": 0.0115,
+          "accepted_tpr": 0.9566
+        },
+        "x64": {
+          "n": 1354,
+          "benign_count": 187,
+          "review_count": 1082,
+          "malware_count": 85,
+          "coverage": 0.2009,
+          "review_rate": 0.7991,
+          "fp": 3,
+          "fn": 3,
+          "accepted_fpr": 0.016,
+          "accepted_tpr": 0.9647
+        }
+      },
+      "malware_to_review": {
+        "overall": {
+          "n": 2841,
+          "benign_count": 932,
+          "review_count": 1486,
+          "malware_count": 423,
+          "coverage": 0.4769,
+          "review_rate": 0.5231,
+          "fp": 11,
+          "fn": 27,
+          "accepted_fpr": 0.012,
+          "accepted_tpr": 0.9385
+        },
+        "x86": {
+          "n": 1487,
+          "benign_count": 734,
+          "review_count": 396,
+          "malware_count": 357,
+          "coverage": 0.7337,
+          "review_rate": 0.2663,
+          "fp": 8,
+          "fn": 23,
+          "accepted_fpr": 0.0111,
+          "accepted_tpr": 0.9382
+        },
+        "x64": {
+          "n": 1354,
+          "benign_count": 198,
+          "review_count": 1090,
+          "malware_count": 66,
+          "coverage": 0.195,
+          "review_rate": 0.805,
+          "fp": 3,
+          "fn": 4,
+          "accepted_fpr": 0.0152,
+          "accepted_tpr": 0.9403
+        }
+      },
+      "any_to_review": {
+        "overall": {
+          "n": 2841,
+          "benign_count": 892,
+          "review_count": 1526,
+          "malware_count": 423,
+          "coverage": 0.4629,
+          "review_rate": 0.5371,
+          "fp": 11,
+          "fn": 19,
+          "accepted_fpr": 0.0124,
+          "accepted_tpr": 0.9559
+        },
+        "x86": {
+          "n": 1487,
+          "benign_count": 705,
+          "review_count": 425,
+          "malware_count": 357,
+          "coverage": 0.7142,
+          "review_rate": 0.2858,
+          "fp": 8,
+          "fn": 16,
+          "accepted_fpr": 0.0115,
+          "accepted_tpr": 0.9562
+        },
+        "x64": {
+          "n": 1354,
+          "benign_count": 187,
+          "review_count": 1101,
+          "malware_count": 66,
+          "coverage": 0.1869,
+          "review_rate": 0.8131,
+          "fp": 3,
+          "fn": 3,
+          "accepted_fpr": 0.016,
+          "accepted_tpr": 0.9545
+        }
+      }
+    }
+  },
+  "decision_4a_dike_strata": {
+    "full_scored": {
+      "overall": {
+        "n_benign": 776,
+        "n_malware": 3286,
+        "roc_auc": 0.9931,
+        "ci95": [
+          0.9905,
+          0.9953
+        ]
+      },
+      "by_linker": {
+        "older_or_other": {
+          "n_benign": 743,
+          "n_malware": 3286,
+          "roc_auc": 0.9938,
+          "ci95": [
+            0.9917,
+            0.9958
+          ]
+        },
+        "14.x": {
+          "n_benign": 33,
+          "n_malware": 0,
+          "roc_auc": null,
+          "ci95": null
+        }
+      },
+      "by_node_bin": {
+        "<=1000": {
+          "n_benign": 111,
+          "n_malware": 1143,
+          "roc_auc": 0.9981,
+          "ci95": [
+            0.9957,
+            0.9997
+          ]
+        },
+        "1001-5000": {
+          "n_benign": 461,
+          "n_malware": 1190,
+          "roc_auc": 0.991,
+          "ci95": [
+            0.9845,
+            0.9963
+          ]
+        },
+        "5001-20000": {
+          "n_benign": 163,
+          "n_malware": 929,
+          "roc_auc": 0.9988,
+          "ci95": [
+            0.9977,
+            0.9997
+          ]
+        },
+        ">20000": {
+          "n_benign": 41,
+          "n_malware": 24,
+          "roc_auc": 0.9929,
+          "ci95": [
+            0.9756,
+            1.0
+          ]
+        }
+      },
+      "by_family_primary_vs_all_benign": {
+        "generic": {
+          "n_benign": 776,
+          "n_malware": 609,
+          "roc_auc": 0.9886,
+          "ci95": [
+            0.9838,
+            0.9924
+          ]
+        },
+        "trojan": {
+          "n_benign": 776,
+          "n_malware": 2675,
+          "roc_auc": 0.9941,
+          "ci95": [
+            0.9916,
+            0.9961
+          ]
+        },
+        "worm": {
+          "n_benign": 776,
+          "n_malware": 2,
+          "roc_auc": 0.9942,
+          "ci95": [
+            0.9845,
+            1.0
+          ]
+        }
+      }
+    },
+    "leakfree_sha256_scored": {
+      "overall": {
+        "n_benign": 534,
+        "n_malware": 2895,
+        "roc_auc": 0.9968,
+        "ci95": [
+          0.9943,
+          0.9985
+        ]
+      },
+      "by_linker": {
+        "older_or_other": {
+          "n_benign": 513,
+          "n_malware": 2895,
+          "roc_auc": 0.9977,
+          "ci95": [
+            0.9963,
+            0.9988
+          ]
+        },
+        "14.x": {
+          "n_benign": 21,
+          "n_malware": 0,
+          "roc_auc": null,
+          "ci95": null
+        }
+      },
+      "by_node_bin": {
+        "<=1000": {
+          "n_benign": 83,
+          "n_malware": 998,
+          "roc_auc": 0.9985,
+          "ci95": [
+            0.9965,
+            0.9998
+          ]
+        },
+        "1001-5000": {
+          "n_benign": 355,
+          "n_malware": 1082,
+          "roc_auc": 0.9984,
+          "ci95": [
+            0.9956,
+            1.0
+          ]
+        },
+        "5001-20000": {
+          "n_benign": 81,
+          "n_malware": 793,
+          "roc_auc": 0.9999,
+          "ci95": [
+            0.9995,
+            1.0
+          ]
+        },
+        ">20000": {
+          "n_benign": 15,
+          "n_malware": 22,
+          "roc_auc": 0.997,
+          "ci95": [
+            0.9818,
+            1.0
+          ]
+        }
+      },
+      "by_family_primary_vs_all_benign": {
+        "generic": {
+          "n_benign": 534,
+          "n_malware": 503,
+          "roc_auc": 0.9944,
+          "ci95": [
+            0.9914,
+            0.9969
+          ]
+        },
+        "trojan": {
+          "n_benign": 534,
+          "n_malware": 2392,
+          "roc_auc": 0.9973,
+          "ci95": [
+            0.9949,
+            0.999
+          ]
+        }
+      }
+    },
+    "family_overlap_note": {
+      "dike_family_primary_values": [
+        "generic",
+        "trojan",
+        "worm"
+      ],
+      "v5_cv_family_count": 296,
+      "exact_string_overlap": [],
+      "note": "DikeDataset only provides coarse VirusTotal-derived soft category labels (trojan/generic/worm), not specific malware family names, so a true family-disjoint split against v5 CV families cannot be constructed from Dike metadata beyond SHA-256 exclusion."
+    }
+  }
+}

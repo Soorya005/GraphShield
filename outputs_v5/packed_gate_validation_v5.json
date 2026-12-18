@@ -1,0 +1,1191 @@
+{
+  "protocol_note": "Validation only (pre-registered in V3_EVAL_PROTOCOL.md \u00a76). Gate was investigated/adjusted after observing DikeDataset; validation strictly uses non-Dike sets.",
+  "elapsed_s": 514.8,
+  "raw_pe_cohorts": {
+    "v5_cv": {
+      "benign": {
+        "n": 1310,
+        "baseline_packed": 0,
+        "candA_exec_only_packed": 0,
+        "candB_exec_or_sec_packed": 0,
+        "known_packer_section_count": 0,
+        "known_packer_retained_candA": 0,
+        "newly_admitted_total_candA": 0,
+        "newly_admitted_gnn_eligible_candA": 0,
+        "newly_admitted_gnn_eligible_candB": 0
+      },
+      "malware": {
+        "n": 17,
+        "baseline_packed": 0,
+        "candA_exec_only_packed": 0,
+        "candB_exec_or_sec_packed": 0,
+        "known_packer_section_count": 0,
+        "known_packer_retained_candA": 0,
+        "newly_admitted_total_candA": 0,
+        "newly_admitted_gnn_eligible_candA": 0,
+        "newly_admitted_gnn_eligible_candB": 0
+      }
+    },
+    "v5_holdouts_and_sealed": {
+      "benign": {
+        "n": 477,
+        "baseline_packed": 1,
+        "candA_exec_only_packed": 0,
+        "candB_exec_or_sec_packed": 1,
+        "known_packer_section_count": 0,
+        "known_packer_retained_candA": 0,
+        "newly_admitted_total_candA": 1,
+        "newly_admitted_gnn_eligible_candA": 1,
+        "newly_admitted_gnn_eligible_candB": 0
+      },
+      "malware": {
+        "n": 4,
+        "baseline_packed": 0,
+        "candA_exec_only_packed": 0,
+        "candB_exec_or_sec_packed": 0,
+        "known_packer_section_count": 0,
+        "known_packer_retained_candA": 0,
+        "newly_admitted_total_candA": 0,
+        "newly_admitted_gnn_eligible_candA": 0,
+        "newly_admitted_gnn_eligible_candB": 0
+      }
+    },
+    "data_v3_raw_unsplit": {
+      "benign": {
+        "n": 3213,
+        "baseline_packed": 14,
+        "candA_exec_only_packed": 9,
+        "candB_exec_or_sec_packed": 10,
+        "known_packer_section_count": 0,
+        "known_packer_retained_candA": 0,
+        "newly_admitted_total_candA": 5,
+        "newly_admitted_gnn_eligible_candA": 4,
+        "newly_admitted_gnn_eligible_candB": 3
+      },
+      "malware": {
+        "n": 113,
+        "baseline_packed": 31,
+        "candA_exec_only_packed": 28,
+        "candB_exec_or_sec_packed": 28,
+        "known_packer_section_count": 13,
+        "known_packer_retained_candA": 13,
+        "newly_admitted_total_candA": 3,
+        "newly_admitted_gnn_eligible_candA": 2,
+        "newly_admitted_gnn_eligible_candB": 2
+      }
+    }
+  },
+  "newly_admitted_candA_gnn_outcomes": [
+    {
+      "sha256": "1cca1a31b90baf08e95fe819c3d41179a5dd121ac2cba389f572283db4d8c7d3",
+      "cohort": "data_v3_raw_unsplit",
+      "split": "unsplit_benign",
+      "label": 0,
+      "arch_key": "x86",
+      "max_non_rsrc_ent": 7.99,
+      "status": "CFG_ERROR",
+      "error_code": "TIMEOUT",
+      "error_reason": "angr CFGFast exceeded 60s timeout."
+    },
+    {
+      "sha256": "4baf5fc8dc5119dd1c5424227c5161345852f322d18ce9aa0063bed8161e458c",
+      "cohort": "data_v3_raw_unsplit",
+      "split": "unsplit_benign",
+      "label": 0,
+      "arch_key": "x64",
+      "toolchain_tag": null,
+      "max_non_rsrc_ent": 7.744,
+      "candB_would_block": false,
+      "status": "PREDICTED",
+      "num_nodes": 10603,
+      "num_edges": 17609,
+      "delta_z": -2.6668,
+      "seed_spread": 3.8947,
+      "prob_malware": 0.1551,
+      "verdict": "REVIEW",
+      "review_reasons": [
+        "Borderline raw logit diff (-2.667 in [-3.055, 2.942))"
+      ]
+    },
+    {
+      "sha256": "c7500509567b44889b449d64f467b77bb7cf3f7ce10ce2073ba8b93b420b58d1",
+      "cohort": "v5_holdouts_and_sealed",
+      "split": "holdout_x64_benign_fpr",
+      "label": 0,
+      "arch_key": "x64",
+      "toolchain_tag": null,
+      "max_non_rsrc_ent": 7.996,
+      "candB_would_block": true,
+      "status": "PREDICTED",
+      "num_nodes": 15,
+      "num_edges": 13,
+      "delta_z": -0.756,
+      "seed_spread": 1.6946,
+      "prob_malware": 0.3675,
+      "verdict": "REVIEW",
+      "review_reasons": [
+        "Borderline raw logit diff (-0.756 in [-3.055, 2.942))"
+      ]
+    },
+    {
+      "sha256": "610a45e36adf96ea52eb5b10856b45260cc5edc2204513a02b1250b3457f85b9",
+      "cohort": "data_v3_raw_unsplit",
+      "split": "unsplit_benign",
+      "label": 0,
+      "arch_key": "x86",
+      "toolchain_tag": null,
+      "max_non_rsrc_ent": 7.846,
+      "candB_would_block": true,
+      "status": "PREDICTED",
+      "num_nodes": 22897,
+      "num_edges": 37243,
+      "delta_z": 0.0485,
+      "seed_spread": 4.0761,
+      "prob_malware": 0.5505,
+      "verdict": "REVIEW",
+      "review_reasons": [
+        "Borderline raw logit diff (0.049 in [-1.353, 3.389))"
+      ]
+    },
+    {
+      "sha256": "7267a3ed235f72498bff751c6fc330c26b15999278ccf7dec8810072237eff92",
+      "cohort": "data_v3_raw_unsplit",
+      "split": "unsplit_benign",
+      "label": 0,
+      "arch_key": "x64",
+      "toolchain_tag": null,
+      "max_non_rsrc_ent": 7.744,
+      "candB_would_block": false,
+      "status": "PREDICTED",
+      "num_nodes": 10589,
+      "num_edges": 17585,
+      "delta_z": -2.6462,
+      "seed_spread": 3.802,
+      "prob_malware": 0.1548,
+      "verdict": "REVIEW",
+      "review_reasons": [
+        "Borderline raw logit diff (-2.646 in [-3.055, 2.942))"
+      ]
+    },
+    {
+      "sha256": "834d1dbfab8330ea5f1844f6e905ed0ac19d1033ee9a9f1122ad2051c56783dc",
+      "cohort": "data_v3_raw_unsplit",
+      "split": "unsplit_malware",
+      "label": 1,
+      "arch_key": "x86",
+      "toolchain_tag": null,
+      "max_non_rsrc_ent": 8.0,
+      "candB_would_block": false,
+      "status": "PREDICTED",
+      "num_nodes": 653,
+      "num_edges": 1021,
+      "delta_z": 2.8229,
+      "seed_spread": 3.8785,
+      "prob_malware": 0.8607,
+      "verdict": "REVIEW",
+      "review_reasons": [
+        "Borderline raw logit diff (2.823 in [-1.353, 3.389))"
+      ]
+    },
+    {
+      "sha256": "f9b12ae35695159a523ac9c2067f6e816ea2468602c4b87bd1568637ede40200",
+      "cohort": "data_v3_raw_unsplit",
+      "split": "unsplit_malware",
+      "label": 1,
+      "arch_key": "x64",
+      "max_non_rsrc_ent": 7.998,
+      "status": "CFG_ERROR",
+      "error_code": "TIMEOUT",
+      "error_reason": "angr CFGFast exceeded 120s timeout."
+    }
+  ],
+  "upx_benchmark": {
+    "n_candidates": 100,
+    "n_pack_ok": 96,
+    "baseline_packed": 96,
+    "candA_packed": 96,
+    "candB_packed": 96,
+    "misses_candA": [],
+    "misses_candB": []
+  },
+  "upx_section_rename": {
+    "n_tested": 10,
+    "baseline_packed": 10,
+    "candA_packed": 10,
+    "candB_packed": 10,
+    "rows": [
+      {
+        "sha256": "0b73d09bfc15dedf5d4f2b71d031af462773ef1e873a550263d36ceb1f1d8869",
+        "renamed": [
+          "UPX0->.text",
+          "UPX1->.rdata",
+          "UPX2->.data"
+        ],
+        "baseline_packed": true,
+        "candA_packed": true,
+        "candB_packed": true,
+        "high_ent_exec": true,
+        "max_non_rsrc": 7.879
+      },
+      {
+        "sha256": "fcdc933a3bed480dd1b905eb5d15dd19a60c2e141eb3d04f44c9f0480136512b",
+        "renamed": [
+          "UPX0->.text",
+          "UPX1->.rdata",
+          "UPX2->.data"
+        ],
+        "baseline_packed": true,
+        "candA_packed": true,
+        "candB_packed": true,
+        "high_ent_exec": true,
+        "max_non_rsrc": 7.898
+      },
+      {
+        "sha256": "e0de6f13eeaa0b6978b64f1aa37f77b6d69d0c772d37e8cbc7e6b3fd9c236383",
+        "renamed": [
+          "UPX0->.text",
+          "UPX1->.rdata"
+        ],
+        "baseline_packed": true,
+        "candA_packed": true,
+        "candB_packed": true,
+        "high_ent_exec": true,
+        "max_non_rsrc": 7.875
+      },
+      {
+        "sha256": "3a66b1c4f11915698a4bca6038c9c08dcf291d28eb615979ab80eb70a829eca5",
+        "renamed": [
+          "UPX0->.text",
+          "UPX1->.rdata"
+        ],
+        "baseline_packed": true,
+        "candA_packed": true,
+        "candB_packed": true,
+        "high_ent_exec": true,
+        "max_non_rsrc": 7.892
+      },
+      {
+        "sha256": "8e338d764a6fb39b71df5c773aba2115ee9b3eb5122189e7a7d4d621e98c1f04",
+        "renamed": [
+          "UPX0->.text",
+          "UPX1->.rdata"
+        ],
+        "baseline_packed": true,
+        "candA_packed": true,
+        "candB_packed": true,
+        "high_ent_exec": true,
+        "max_non_rsrc": 7.889
+      },
+      {
+        "sha256": "99d2bd3b0a8b77e6fd8912f45d5c43caa8f714104fd772d5de2d219fe735555a",
+        "renamed": [
+          "UPX0->.text",
+          "UPX1->.rdata"
+        ],
+        "baseline_packed": true,
+        "candA_packed": true,
+        "candB_packed": true,
+        "high_ent_exec": true,
+        "max_non_rsrc": 7.86
+      },
+      {
+        "sha256": "c505e8e9d5eb338aacec06a89a9c4005d1cb29a9a42850d073cea653ad7aded6",
+        "renamed": [
+          "UPX0->.text",
+          "UPX1->.rdata"
+        ],
+        "baseline_packed": true,
+        "candA_packed": true,
+        "candB_packed": true,
+        "high_ent_exec": true,
+        "max_non_rsrc": 7.566
+      },
+      {
+        "sha256": "4af42e7619f9d80717f2327017589bc8fdcab4acf6f429c377414ec1da91fbda",
+        "renamed": [
+          "UPX0->.text",
+          "UPX1->.rdata"
+        ],
+        "baseline_packed": true,
+        "candA_packed": true,
+        "candB_packed": true,
+        "high_ent_exec": true,
+        "max_non_rsrc": 7.24
+      },
+      {
+        "sha256": "1c895c5064386ac71d185a3c251ee8f864debbd315670a9c3927eb5631fa1991",
+        "renamed": [
+          "UPX0->.text",
+          "UPX1->.rdata"
+        ],
+        "baseline_packed": true,
+        "candA_packed": true,
+        "candB_packed": true,
+        "high_ent_exec": true,
+        "max_non_rsrc": 7.443
+      },
+      {
+        "sha256": "1784280b2f580422b964a98038bb91a0b30d3919e86622412aebdd89d4e3ae34",
+        "renamed": [
+          "UPX0->.text",
+          "UPX1->.rdata"
+        ],
+        "baseline_packed": true,
+        "candA_packed": true,
+        "candB_packed": true,
+        "high_ent_exec": true,
+        "max_non_rsrc": 7.773
+      }
+    ]
+  },
+  "manual_inspection_10_from_52_overtrigger": [
+    {
+      "sha256": "ac2cdf65911c1c3a8243a09fd02daeba02350af57caaabd9a79d56f12da98e24",
+      "family_primary": "trojan",
+      "toolchain_tag": "msvc_rich",
+      "file_size": 430080,
+      "entry_point_rva": "0x00001660",
+      "entry_point_section": ".text",
+      "entry_point_section_flags": "RX",
+      "sections": [
+        {
+          "name": ".text",
+          "virtual_size": 35592,
+          "raw_size": 36864,
+          "entropy": 6.141,
+          "flags": "RX",
+          "characteristics": "0x60000020"
+        },
+        {
+          "name": ".rdata",
+          "virtual_size": 357880,
+          "raw_size": 360448,
+          "entropy": 7.905,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".data",
+          "virtual_size": 14300,
+          "raw_size": 12288,
+          "entropy": 0.711,
+          "flags": "RW",
+          "characteristics": "0xc0000040"
+        },
+        {
+          "name": ".rsrc",
+          "virtual_size": 402192,
+          "raw_size": 16384,
+          "entropy": 5.625,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        }
+      ],
+      "n_import_dlls": 4,
+      "n_import_funcs": 64,
+      "imports": [
+        {
+          "dll": "KERNEL32.dll",
+          "n_funcs": 56,
+          "sample_funcs": [
+            "GetSystemTime",
+            "SetEvent",
+            "CreateFileA",
+            "GetModuleHandleA",
+            "VirtualFree"
+          ]
+        },
+        {
+          "dll": "USER32.dll",
+          "n_funcs": 6,
+          "sample_funcs": [
+            "EnableWindow",
+            "SetFocus",
+            "LoadStringA",
+            "LoadIconA",
+            "ShowWindow"
+          ]
+        },
+        {
+          "dll": "WINMM.dll",
+          "n_funcs": 1,
+          "sample_funcs": [
+            "waveInClose"
+          ]
+        },
+        {
+          "dll": "MSACM32.dll",
+          "n_funcs": 1,
+          "sample_funcs": [
+            "acmFilterEnumW"
+          ]
+        }
+      ]
+    },
+    {
+      "sha256": "b979d5a8b312e5c8cf6c36c108c2260fd6e0e868f6094dc78ab29cd19b3ee947",
+      "family_primary": "trojan",
+      "toolchain_tag": "msvc_rich",
+      "file_size": 405504,
+      "entry_point_rva": "0x000015b8",
+      "entry_point_section": ".text",
+      "entry_point_section_flags": "RX",
+      "sections": [
+        {
+          "name": ".text",
+          "virtual_size": 11750,
+          "raw_size": 12288,
+          "entropy": 6.383,
+          "flags": "RX",
+          "characteristics": "0x60000020"
+        },
+        {
+          "name": ".rdata",
+          "virtual_size": 25116,
+          "raw_size": 28672,
+          "entropy": 3.462,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".data",
+          "virtual_size": 259004,
+          "raw_size": 258048,
+          "entropy": 7.921,
+          "flags": "RW",
+          "characteristics": "0xc0000040"
+        },
+        {
+          "name": ".rsrc",
+          "virtual_size": 515316,
+          "raw_size": 102400,
+          "entropy": 7.886,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        }
+      ],
+      "n_import_dlls": 2,
+      "n_import_funcs": 41,
+      "imports": [
+        {
+          "dll": "KERNEL32.dll",
+          "n_funcs": 37,
+          "sample_funcs": [
+            "GetLastError",
+            "WriteFile",
+            "GetProcAddress",
+            "VirtualAlloc",
+            "GetModuleHandleA"
+          ]
+        },
+        {
+          "dll": "USER32.dll",
+          "n_funcs": 4,
+          "sample_funcs": [
+            "SetFocus",
+            "EnableWindow",
+            "ShowWindow",
+            "GetFocus"
+          ]
+        }
+      ]
+    },
+    {
+      "sha256": "33f57af6df4ebb7e2921dd65ae90a77a8c9319b2878005b349418b3a42eaa566",
+      "family_primary": "trojan",
+      "toolchain_tag": "msvc_rich",
+      "file_size": 438272,
+      "entry_point_rva": "0x00001670",
+      "entry_point_section": ".text",
+      "entry_point_section_flags": "RX",
+      "sections": [
+        {
+          "name": ".text",
+          "virtual_size": 36402,
+          "raw_size": 36864,
+          "entropy": 6.23,
+          "flags": "RX",
+          "characteristics": "0x60000020"
+        },
+        {
+          "name": ".rdata",
+          "virtual_size": 17486,
+          "raw_size": 20480,
+          "entropy": 3.89,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".data",
+          "virtual_size": 369660,
+          "raw_size": 364544,
+          "entropy": 7.736,
+          "flags": "RW",
+          "characteristics": "0xc0000040"
+        },
+        {
+          "name": ".rsrc",
+          "virtual_size": 385718,
+          "raw_size": 12288,
+          "entropy": 5.159,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        }
+      ],
+      "n_import_dlls": 5,
+      "n_import_funcs": 66,
+      "imports": [
+        {
+          "dll": "KERNEL32.dll",
+          "n_funcs": 56,
+          "sample_funcs": [
+            "VirtualFree",
+            "WriteFile",
+            "SetEvent",
+            "CreateThread",
+            "LoadLibraryA"
+          ]
+        },
+        {
+          "dll": "USER32.dll",
+          "n_funcs": 7,
+          "sample_funcs": [
+            "EnableWindow",
+            "ShowWindow",
+            "SetFocus",
+            "GetClientRect",
+            "SendMessageA"
+          ]
+        },
+        {
+          "dll": "WININET.dll",
+          "n_funcs": 1,
+          "sample_funcs": [
+            "HttpOpenRequestA"
+          ]
+        },
+        {
+          "dll": "MSVFW32.dll",
+          "n_funcs": 1,
+          "sample_funcs": [
+            "DrawDibSetPalette"
+          ]
+        },
+        {
+          "dll": "WINMM.dll",
+          "n_funcs": 1,
+          "sample_funcs": [
+            "joyGetDevCapsA"
+          ]
+        }
+      ]
+    },
+    {
+      "sha256": "7e2461adffb978745ac28679dbf712813b6bb2adfc96bdb56246da3b3383f2bc",
+      "family_primary": "trojan",
+      "toolchain_tag": "msvc_rich",
+      "file_size": 417792,
+      "entry_point_rva": "0x00001898",
+      "entry_point_section": ".text",
+      "entry_point_section_flags": "RX",
+      "sections": [
+        {
+          "name": ".text",
+          "virtual_size": 14350,
+          "raw_size": 16384,
+          "entropy": 6.074,
+          "flags": "RX",
+          "characteristics": "0x60000020"
+        },
+        {
+          "name": ".rdata",
+          "virtual_size": 262238,
+          "raw_size": 266240,
+          "entropy": 7.208,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".data",
+          "virtual_size": 477756,
+          "raw_size": 114688,
+          "entropy": 7.816,
+          "flags": "RW",
+          "characteristics": "0xc0000040"
+        },
+        {
+          "name": ".rsrc",
+          "virtual_size": 14000,
+          "raw_size": 16384,
+          "entropy": 4.439,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        }
+      ],
+      "n_import_dlls": 3,
+      "n_import_funcs": 50,
+      "imports": [
+        {
+          "dll": "KERNEL32.dll",
+          "n_funcs": 47,
+          "sample_funcs": [
+            "GetTickCount",
+            "GetProcAddress",
+            "SetEvent",
+            "CloseHandle",
+            "CreateFileA"
+          ]
+        },
+        {
+          "dll": "USER32.dll",
+          "n_funcs": 1,
+          "sample_funcs": [
+            "LoadStringA"
+          ]
+        },
+        {
+          "dll": "WINMM.dll",
+          "n_funcs": 2,
+          "sample_funcs": [
+            "mixerClose",
+            "mixerGetID"
+          ]
+        }
+      ]
+    },
+    {
+      "sha256": "9ab43d2a2ac91300d330b4adc50c9620664eb8f9b86f7891598e7699c843fcba",
+      "family_primary": "trojan",
+      "toolchain_tag": "msvc_rich",
+      "file_size": 405504,
+      "entry_point_rva": "0x000015b8",
+      "entry_point_section": ".text",
+      "entry_point_section_flags": "RX",
+      "sections": [
+        {
+          "name": ".text",
+          "virtual_size": 11750,
+          "raw_size": 12288,
+          "entropy": 6.382,
+          "flags": "RX",
+          "characteristics": "0x60000020"
+        },
+        {
+          "name": ".rdata",
+          "virtual_size": 25116,
+          "raw_size": 28672,
+          "entropy": 3.476,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".data",
+          "virtual_size": 259004,
+          "raw_size": 258048,
+          "entropy": 7.922,
+          "flags": "RW",
+          "characteristics": "0xc0000040"
+        },
+        {
+          "name": ".rsrc",
+          "virtual_size": 515316,
+          "raw_size": 102400,
+          "entropy": 7.886,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        }
+      ],
+      "n_import_dlls": 2,
+      "n_import_funcs": 41,
+      "imports": [
+        {
+          "dll": "KERNEL32.dll",
+          "n_funcs": 37,
+          "sample_funcs": [
+            "GetLastError",
+            "WriteFile",
+            "GetProcAddress",
+            "VirtualAlloc",
+            "GetModuleHandleA"
+          ]
+        },
+        {
+          "dll": "USER32.dll",
+          "n_funcs": 4,
+          "sample_funcs": [
+            "SetFocus",
+            "EnableWindow",
+            "ShowWindow",
+            "GetFocus"
+          ]
+        }
+      ]
+    },
+    {
+      "sha256": "4f860771d4788aca2dcbf96a93957e9282623de3d1d4c7dc8d5ba025ae957e1c",
+      "family_primary": "trojan",
+      "toolchain_tag": "msvc_rich",
+      "file_size": 405504,
+      "entry_point_rva": "0x000015b8",
+      "entry_point_section": ".text",
+      "entry_point_section_flags": "RX",
+      "sections": [
+        {
+          "name": ".text",
+          "virtual_size": 11750,
+          "raw_size": 12288,
+          "entropy": 6.379,
+          "flags": "RX",
+          "characteristics": "0x60000020"
+        },
+        {
+          "name": ".rdata",
+          "virtual_size": 25098,
+          "raw_size": 28672,
+          "entropy": 3.451,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".data",
+          "virtual_size": 259004,
+          "raw_size": 258048,
+          "entropy": 7.922,
+          "flags": "RW",
+          "characteristics": "0xc0000040"
+        },
+        {
+          "name": ".rsrc",
+          "virtual_size": 515316,
+          "raw_size": 102400,
+          "entropy": 7.886,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        }
+      ],
+      "n_import_dlls": 2,
+      "n_import_funcs": 40,
+      "imports": [
+        {
+          "dll": "KERNEL32.dll",
+          "n_funcs": 37,
+          "sample_funcs": [
+            "GetLastError",
+            "GetProcAddress",
+            "VirtualAlloc",
+            "GetModuleHandleA",
+            "VirtualFree"
+          ]
+        },
+        {
+          "dll": "USER32.dll",
+          "n_funcs": 3,
+          "sample_funcs": [
+            "EnableWindow",
+            "LoadIconA",
+            "GetDesktopWindow"
+          ]
+        }
+      ]
+    },
+    {
+      "sha256": "7cceb92fb1a8ee17efc6129e491c75248bd9f2f27ec8e98c1e1b6d5bdd0d461b",
+      "family_primary": "trojan",
+      "toolchain_tag": "non_rich_other",
+      "file_size": 160768,
+      "entry_point_rva": "0x00003fee",
+      "entry_point_section": ".text",
+      "entry_point_section_flags": "RX",
+      "sections": [
+        {
+          "name": ".text",
+          "virtual_size": 22563,
+          "raw_size": 23040,
+          "entropy": 6.307,
+          "flags": "RX",
+          "characteristics": "0x60000020"
+        },
+        {
+          "name": ".ain",
+          "virtual_size": 100,
+          "raw_size": 512,
+          "entropy": 0.508,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".Miry",
+          "virtual_size": 2124,
+          "raw_size": 2560,
+          "entropy": 4.808,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".Sulk",
+          "virtual_size": 555,
+          "raw_size": 1024,
+          "entropy": 2.809,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".data",
+          "virtual_size": 99302,
+          "raw_size": 26112,
+          "entropy": 6.62,
+          "flags": "RW",
+          "characteristics": "0xc0000040"
+        },
+        {
+          "name": ".odma",
+          "virtual_size": 103153,
+          "raw_size": 103424,
+          "entropy": 7.993,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".rsrc",
+          "virtual_size": 16,
+          "raw_size": 512,
+          "entropy": 0.02,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".reloc",
+          "virtual_size": 2324,
+          "raw_size": 2560,
+          "entropy": 6.421,
+          "flags": "R",
+          "characteristics": "0x42000040"
+        }
+      ],
+      "n_import_dlls": 4,
+      "n_import_funcs": 98,
+      "imports": [
+        {
+          "dll": "USER32.dll",
+          "n_funcs": 51,
+          "sample_funcs": [
+            "SetScrollInfo",
+            "GetUpdateRect",
+            "SetWindowRgn",
+            "WaitMessage",
+            "SetTimer"
+          ]
+        },
+        {
+          "dll": "GDI32.dll",
+          "n_funcs": 22,
+          "sample_funcs": [
+            "PtVisible",
+            "GetRgnBox",
+            "CreateICW",
+            "GetCurrentObject",
+            "LPtoDP"
+          ]
+        },
+        {
+          "dll": "SHLWAPI.dll",
+          "n_funcs": 1,
+          "sample_funcs": [
+            "StrCmpIW"
+          ]
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "n_funcs": 24,
+          "sample_funcs": [
+            "GetLongPathNameW",
+            "DuplicateHandle",
+            "IsBadReadPtr",
+            "LoadResource",
+            "EnumSystemLocalesA"
+          ]
+        }
+      ]
+    },
+    {
+      "sha256": "7570f7d61d674f405cf8b96fbb163460982a94835cc8e3b70e9e3d132d229d81",
+      "family_primary": "trojan",
+      "toolchain_tag": "msvc_rich",
+      "file_size": 430080,
+      "entry_point_rva": "0x00001660",
+      "entry_point_section": ".text",
+      "entry_point_section_flags": "RX",
+      "sections": [
+        {
+          "name": ".text",
+          "virtual_size": 35592,
+          "raw_size": 36864,
+          "entropy": 6.141,
+          "flags": "RX",
+          "characteristics": "0x60000020"
+        },
+        {
+          "name": ".rdata",
+          "virtual_size": 357910,
+          "raw_size": 360448,
+          "entropy": 7.906,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".data",
+          "virtual_size": 14300,
+          "raw_size": 12288,
+          "entropy": 0.714,
+          "flags": "RW",
+          "characteristics": "0xc0000040"
+        },
+        {
+          "name": ".rsrc",
+          "virtual_size": 402192,
+          "raw_size": 16384,
+          "entropy": 5.623,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        }
+      ],
+      "n_import_dlls": 4,
+      "n_import_funcs": 65,
+      "imports": [
+        {
+          "dll": "KERNEL32.dll",
+          "n_funcs": 56,
+          "sample_funcs": [
+            "GetSystemTime",
+            "SetEvent",
+            "CreateFileA",
+            "GetModuleHandleA",
+            "VirtualFree"
+          ]
+        },
+        {
+          "dll": "USER32.dll",
+          "n_funcs": 7,
+          "sample_funcs": [
+            "EnableWindow",
+            "SetFocus",
+            "LoadStringA",
+            "GetActiveWindow",
+            "LoadIconA"
+          ]
+        },
+        {
+          "dll": "WINMM.dll",
+          "n_funcs": 1,
+          "sample_funcs": [
+            "waveInClose"
+          ]
+        },
+        {
+          "dll": "MSACM32.dll",
+          "n_funcs": 1,
+          "sample_funcs": [
+            "acmFilterEnumW"
+          ]
+        }
+      ]
+    },
+    {
+      "sha256": "c72fb17841bc00173f9e5b9dd1ef67dac35d2f6bf3a17bad74f8705f69432312",
+      "family_primary": "trojan",
+      "toolchain_tag": "msvc_rich",
+      "file_size": 393216,
+      "entry_point_rva": "0x00001598",
+      "entry_point_section": ".text",
+      "entry_point_section_flags": "RX",
+      "sections": [
+        {
+          "name": ".text",
+          "virtual_size": 11718,
+          "raw_size": 12288,
+          "entropy": 6.366,
+          "flags": "RX",
+          "characteristics": "0x60000020"
+        },
+        {
+          "name": ".rdata",
+          "virtual_size": 308750,
+          "raw_size": 311296,
+          "entropy": 7.922,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".data",
+          "virtual_size": 55484,
+          "raw_size": 57344,
+          "entropy": 6.847,
+          "flags": "RW",
+          "characteristics": "0xc0000040"
+        },
+        {
+          "name": ".rsrc",
+          "virtual_size": 437026,
+          "raw_size": 8192,
+          "entropy": 5.963,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        }
+      ],
+      "n_import_dlls": 3,
+      "n_import_funcs": 44,
+      "imports": [
+        {
+          "dll": "KERNEL32.dll",
+          "n_funcs": 40,
+          "sample_funcs": [
+            "SizeofResource",
+            "GetModuleHandleA",
+            "VirtualFree",
+            "InterlockedExchange",
+            "GetProcAddress"
+          ]
+        },
+        {
+          "dll": "USER32.dll",
+          "n_funcs": 3,
+          "sample_funcs": [
+            "GetActiveWindow",
+            "ShowWindow",
+            "SetActiveWindow"
+          ]
+        },
+        {
+          "dll": "WINMM.dll",
+          "n_funcs": 1,
+          "sample_funcs": [
+            "waveInClose"
+          ]
+        }
+      ]
+    },
+    {
+      "sha256": "05c582a2cb4ce4f42ffb9f705add2d261a7097f6de0be3c7858f424777f7b6c5",
+      "family_primary": "trojan",
+      "toolchain_tag": "non_rich_other",
+      "file_size": 159744,
+      "entry_point_rva": "0x00003f38",
+      "entry_point_section": ".text",
+      "entry_point_section_flags": "RX",
+      "sections": [
+        {
+          "name": ".text",
+          "virtual_size": 22172,
+          "raw_size": 22528,
+          "entropy": 6.299,
+          "flags": "RX",
+          "characteristics": "0x60000020"
+        },
+        {
+          "name": ".Obis",
+          "virtual_size": 100,
+          "raw_size": 512,
+          "entropy": 0.498,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".bis",
+          "virtual_size": 2240,
+          "raw_size": 2560,
+          "entropy": 4.962,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".oypac",
+          "virtual_size": 726,
+          "raw_size": 1024,
+          "entropy": 3.51,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".data",
+          "virtual_size": 103494,
+          "raw_size": 25600,
+          "entropy": 6.644,
+          "flags": "RW",
+          "characteristics": "0xc0000040"
+        },
+        {
+          "name": ".Coni",
+          "virtual_size": 103140,
+          "raw_size": 103424,
+          "entropy": 7.993,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".rsrc",
+          "virtual_size": 16,
+          "raw_size": 512,
+          "entropy": 0.02,
+          "flags": "R",
+          "characteristics": "0x40000040"
+        },
+        {
+          "name": ".reloc",
+          "virtual_size": 2340,
+          "raw_size": 2560,
+          "entropy": 6.456,
+          "flags": "R",
+          "characteristics": "0x42000040"
+        }
+      ],
+      "n_import_dlls": 4,
+      "n_import_funcs": 101,
+      "imports": [
+        {
+          "dll": "GDI32.dll",
+          "n_funcs": 20,
+          "sample_funcs": [
+            "TextOutA",
+            "GetROP2",
+            "CombineRgn",
+            "SetBrushOrgEx",
+            "PtVisible"
+          ]
+        },
+        {
+          "dll": "COMCTL32.dll",
+          "n_funcs": 6,
+          "sample_funcs": [
+            "ImageList_LoadImageW",
+            "ImageList_ReplaceIcon",
+            "ImageList_GetImageCount",
+            "ImageList_GetIcon",
+            "CreateStatusWindowW"
+          ]
+        },
+        {
+          "dll": "USER32.dll",
+          "n_funcs": 50,
+          "sample_funcs": [
+            "GetPropW",
+            "CopyImage",
+            "CharNextA",
+            "DrawTextW",
+            "GetWindowTextW"
+          ]
+        },
+        {
+          "dll": "KERNEL32.dll",
+          "n_funcs": 25,
+          "sample_funcs": [
+            "CreateThread",
+            "OpenEventA",
+            "IsDBCSLeadByteEx",
+            "CreateWaitableTimerA",
+            "EnumResourceNamesA"
+          ]
+        }
+      ]
+    }
+  ]
+}
