@@ -69,7 +69,7 @@ def test_three_way_triage_and_toolchain_routing():
     cfg = WebAppConfig.load()
     pipe = WebAnalysisPipeline(cfg)
     bundle = pipe.bundles["reduced_arm"]
-    assert bundle.version == "v5.0.0"
+    assert bundle.version == "v5.1.0"
     assert len(bundle.ensemble_models) == 3
 
     v, r = bundle.triage_from_logits(-2.0, "x86", "msvc_rich")
@@ -88,8 +88,21 @@ def test_three_way_triage_and_toolchain_routing():
     v, r = bundle.triage_from_logits(0.2, "x64", "msvc_rich")
     assert v == "REVIEW"
 
-    v, r = bundle.triage_from_logits(3.5, "x64", "msvc_rich")
+    # v5.1 x86 high = +3.3894 (no spread gate for x86)
+    v, r = bundle.triage_from_logits(3.0, "x86", "msvc_rich", seed_delta_zs=[1.0, 3.0, 5.0])
+    assert v == "REVIEW"
+    v, r = bundle.triage_from_logits(3.5, "x86", "msvc_rich", seed_delta_zs=[1.0, 3.5, 6.0])
     assert v == "MALWARE"
+
+    # v5.1 x64 spread gate (< 2.5 required for accepted BENIGN/MALWARE)
+    v, r = bundle.triage_from_logits(-4.0, "x64", "msvc_rich", seed_delta_zs=[-4.2, -4.0, -3.8])
+    assert v == "BENIGN" and r == []
+    v, r = bundle.triage_from_logits(-4.0, "x64", "msvc_rich", seed_delta_zs=[-5.5, -4.0, -2.5])
+    assert v == "REVIEW" and any("Cross-seed logit spread" in msg for msg in r)
+    v, r = bundle.triage_from_logits(3.5, "x64", "msvc_rich", seed_delta_zs=[3.0, 3.5, 4.0])
+    assert v == "MALWARE" and r == []
+    v, r = bundle.triage_from_logits(3.5, "x64", "msvc_rich", seed_delta_zs=[2.0, 3.5, 5.0])
+    assert v == "REVIEW" and any("Cross-seed logit spread" in msg for msg in r)
 
 
 def test_abstention_gates(tmp_path: Path):
@@ -158,8 +171,9 @@ def test_fastapi_endpoints_in_process(tmp_path: Path):
 
     client = TestClient(app)
     h = client.get("/api/health").json()
-    assert h["status"] == "healthy" and h["version"] == "5.0.0"
+    assert h["status"] == "healthy" and h["version"] == "5.1.0"
     assert h["ensemble_sizes"]["reduced_arm"] == 3
+    assert h["spread_cutoffs_by_arch"] == {"x86": None, "x64": 2.5}
     assert "original_arm" not in h["loaded_models"]
 
     # Client validation errors must return 400/404, not 500
@@ -182,7 +196,8 @@ def test_fastapi_endpoints_in_process(tmp_path: Path):
         )
         assert r.status_code == 200
         body = r.json()
-        assert body["decision"] == "PREDICTED" and body["bundle_version"] == "v5.0.0"
+        assert body["decision"] == "PREDICTED" and body["bundle_version"] == "v5.1.0"
+        assert any("lower-confidence" in w for w in body["warnings"])
         nid = body["top_attended_blocks"][0]["node_id"]
         b = client.get(f"/api/block/{body['scan_id']}/{nid}")
         assert b.status_code == 200 and b.json()["node_id"] == nid

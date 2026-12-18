@@ -1,24 +1,8 @@
 """
-Regression test: live extract_and_featurize() vs cached stage2_cache_v2 features
-for pinned 2026-11-28 (CFGFast normalize=True, data_references=True) binaries.
+Regression test: live extract_and_featurize() vs cached stage2_cache_v5 features
+for pinned 2026-12-13 (CFGFast normalize=True, data_references=True) binaries.
 
 Skips cleanly when angr != 9.2.213 or local raw/cache artifacts are unavailable.
-
-KNOWN EXTRACTION-DRIFT NOTE (Protocol v2 cache):
-The v2 cache combines three CFGFast parameter regimes, so non-(norm=T, dr=T) batches
-drift when re-extracted with live bundle.py (CFGFast(normalize=True, data_references=True)):
-  - 2026-10-30/31 batch (normalize=True, data_references=False; n=3,069):
-      be662e359ff0 (891 vs 893 nodes, |Δdz|=0.709),
-      0d199ee5adc2 (1027 vs 1035 nodes, |Δdz|=0.231),
-      5c45e20e9c49 (5995 vs 6078 nodes, |Δdz|=0.071),
-      a460078cc5e9 (925 vs 929 nodes, |Δdz|=0.054),
-      107206c062ba (TIMEOUT at 60s x86 cap).
-  - 2026-10-31_night batch (normalize=False, resolve_indirect_jumps=False; n=595 malware):
-      ddf2542dc5ac (2662 vs 2557, |Δdz|=3.713),
-      e98dccc92e17 (6393 vs 6874, |Δdz|=2.184),
-      5c859ca16583 (61 vs 45, |Δdz|=7.554; flips cached +7.22 to live -0.34),
-      652863391698 (15553 vs 15994, |Δdz|=5.522),
-      92cbccda50de (9216 vs 10003, |Δdz|=2.750).
 """
 from __future__ import annotations
 
@@ -57,6 +41,17 @@ def _resolve_raw(rel_sub: str, sha: str) -> Path | None:
     return None
 
 
+def _resolve_cached_pt(sha: str) -> Path | None:
+    for base in [
+        PROJECT_ROOT / "data_v3/stage2_cache_v5",
+        Path("/home/sungod/graphshield_v3/data_v3/stage2_cache_v5"),
+    ]:
+        cand = base / f"{sha}.pt"
+        if cand.exists():
+            return cand
+    return None
+
+
 def test_live_vs_cached_parity_matching_batch():
     cfg = WebAppConfig.load()
     mc = cfg.models["reduced_arm"]
@@ -69,9 +64,9 @@ def test_live_vs_cached_parity_matching_batch():
     bundle = VersionedBundle.load_v2(model_p, scaler_p, svd_p)
     checked = 0
     for arch, sha, rel_sub in MATCHING_BATCH_CASES:
-        pt_p = PROJECT_ROOT / f"data_v3/stage2_cache_v2/{sha}.pt"
+        pt_p = _resolve_cached_pt(sha)
         raw_p = _resolve_raw(rel_sub, sha)
-        if not (pt_p.exists() and raw_p is not None):
+        if pt_p is None or raw_p is None:
             continue
 
         cached = torch.load(pt_p, weights_only=False)
@@ -95,4 +90,4 @@ def test_live_vs_cached_parity_matching_batch():
         checked += 1
 
     if checked == 0:
-        pytest.skip("No matching raw PE + stage2_cache_v2 artifacts found in current environment")
+        pytest.skip("No matching raw PE + stage2_cache_v5 artifacts found in current environment")
