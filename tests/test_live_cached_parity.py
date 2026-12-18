@@ -25,8 +25,8 @@ from src.web.config import WebAppConfig
 MATCHING_BATCH_CASES = [
     ("x86", "948b9c1a31060cf0298d444dee6975ceee7c4d3745f741cda3940a99c5b207ea", "benign/windows_winsxs"),
     ("x86", "4abb8179e34a5914a15eddc8b9b3b1c39c80f4dc89b19413b244f38b4e28e04a", "benign/windows_winsxs"),
-    ("x64", "a10ce6f6148fd961a1cb2963d15f369418eab5708d49aa4dc83653afae418412", "benign/third_party_program_files_x64"),
-    ("x64", "7e63d356856632d4a08933a32b5e9a42d97b1b0539e28723b0135e295532b0af", "benign/third_party_program_files_x64"),
+    ("x64", "a10ce6f6148fd961a1cb2963d15f369418eab5708d49aa4dc83653afae418412", "benign/windows_winsxs"),
+    ("x64", "7e63d356856632d4a08933a32b5e9a42d97b1b0539e28723b0135e295532b0af", "benign/windows_winsxs"),
 ]
 
 
