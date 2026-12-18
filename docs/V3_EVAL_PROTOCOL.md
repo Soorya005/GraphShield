@@ -63,9 +63,12 @@ In [protocol_splits_v3.csv](file:///c:/Users/SOORYA/projects/major%20project/mal
 
 ---
 
-## 6. Candidate `PACKED` Pre-Screen Gate Validation Criteria (Validation Only, No Deployment)
-- **Disclosure (post-Dike motivation):** Investigation of narrowing the entropy-only `PACKED` gate in [`src/models/abstention.py`](../src/models/abstention.py) was motivated after observing DikeDataset (`outputs_v5/dike_packed_gate_audit_100.json`), where `52/100` audited entropy-only `PACKED` malware triggered solely via `max_sec_entropy >= 7.5` on non-executable sections (`.data`/`.rdata`) despite `.text` entropy `< 7.0`, entry point in `.text`, and normal imports.
-- **Scope & zero-deployment lock:** This validation **never** modifies deployed thresholds or `src/models/abstention.py` (`packed_reason` / `max_sec_entropy` stays unchanged) and **never** uses DikeDataset to select, tune, or pass/fail the gate.
+## 6. Candidate `PACKED` Pre-Screen Gate Validation Criteria (`validated candidate, adjusted after observing Dike, not deployed`)
+- **Status & disclosure:** The `Candidate A (exec_only)` narrowing in [`src/models/abstention.py`](../src/models/abstention.py) is a **validated candidate, adjusted after observing Dike, not deployed** (`src/models/abstention.py` remains unchanged, keeping `max_sec_entropy >= 7.5` active). Investigation followed observing DikeDataset (`outputs_v5/dike_packed_gate_audit_100.json`), where `52/100` audited entropy-only `PACKED` malware triggered solely via `max_sec_entropy >= 7.5` on non-executable sections (`.data`/`.rdata`/custom data sections) despite `.text` entropy `< 7.0`, entry point in `.text`, and normal imports.
+- **Validation limits (must be stated alongside pass results):**
+  1. Only **`7`** newly admitted raw `data_v3` files exited the baseline `PACKED` gate under `exec_only` (`5` benign [`4` `REVIEW`, `1` `TIMEOUT`] and `2` malware [`1` `REVIEW`, `1` `TIMEOUT`]).
+  2. There is **no independent test set of malware with encrypted/compressed payloads in non-executable sections**.
+  3. The known-packer retention check (`13/13` known-packer-section PEs on `data_v3/raw/malware`) is **not an independent test** because those binaries come from the existing development/raw pool rather than an unseen packer corpus.
 - **Non-Dike validation cohorts:**
   1. `v5` CV (`data_v3/manifests/protocol_splits_v5.csv` CV binaries on disk),
   2. `v5` development holdouts & sealed (`holdout_x64_benign_fpr`, `holdout_v2_third_party`, `holdout_v3_toolchain`, `holdout_v4_third_party`, `sealed_benign`, `sealed_malware`),

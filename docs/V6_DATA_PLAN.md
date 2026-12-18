@@ -1,4 +1,10 @@
-# GraphShield `v6` Data Expansion & Untouched External Test Plan (Draft — No Downloads Yet)
+# GraphShield `v6` Data Expansion & Untouched External Test Plan (`v6` Training Paused)
+
+> [!IMPORTANT]
+> **Training Policy (`MV-v3` Rule) & Key/Download Lock:**
+> - **No `v6` training yet.** **Benign-only expansion is withdrawn for the same reason as MV-v3** ([`.github/copilot-instructions.md`](../.github/copilot-instructions.md#L70-L71)): adding benign-only third-party, older-linker, or toolchain binaries without matched malware deepens class×source/compiler/era confounding rather than improving genuine malware separation.
+> - **Matched malware prerequisite:** `v6` retraining requires matched **non-`CobaltStrike` `x64` malware** AND **matched `MinGW`/`Go`/`Rust` malware** alongside the `v6` benign cohorts. **Do not request or download any malware without explicit user "go" and a newly supplied API key** (the old WSL2 `.abusech_key*` files are deleted).
+> - **Completed `v6` benign staging & size bias ([v6_benign_manifest.csv](../data_v3/manifests/v6_benign_manifest.csv)):** `532` SHA-256 verified EXEs (`388` vendors) yielded `235` uniform CFGs (`172` `v6_cv`, `63` `external_test_v6`; `168` `x64`, `113` `older_or_other`, `79` MinGW/MSYS2, `16` Rust, `5` Go) and `296` `TIMEOUT`s (`219/235` successes `<= 3 MB`, vs `235/296` timeouts `> 3 MB`). Future toolchain benign pulls must prioritize `<= 3 MB` binaries rather than raising `60s`/`120s` timeouts.
 
 **Purpose:** Fix the two primary generalization gaps exposed by the `v5` cross-fitted OOF audit and DikeDataset evaluation:
 1. **`x64` discrimination & coverage:** `x64` OOF ROC-AUC (`0.893` vs `0.971` for `x86`) fails the `accepted FPR <= 2%` and `accepted TPR >= 95%` targets at useful coverage (`8.5%` without spread gating, `20.5%` with `seed_spread < 2.5` and wide cluster CIs).
@@ -15,7 +21,7 @@ All binaries must be **native unpacked Windows x86/x64 EXEs** (`<= 15 MB`), neve
 | **`x64` third-party benign** | **`+250`–`+350`** | Official vendor releases, Scoop `Main`/`Extras`, Winget, verified OSS releases (native C/C++ `x64` EXEs; exclude MS OS/VS, `.NET`, DLLs, installers) | `<= 4` EXEs per `vendor_group`, `>= 80` vendors |
 | **`older_or_other` linker benign** | **`+300`** | Official pre-VS2015 MSVC (`linker 8.x–12.x`, VS2005–2013) & signed/checksum-verified historical releases (no unverified random scrapes unless explicitly tagged) | `<= 4` EXEs per `vendor_group`, `>= 100` vendors |
 | **`MinGW` / `Rust` / `Go` benign** | **`+320`** (`+120` MinGW/MSYS2, `+100` Rust, `+100` Go) | GitHub Releases (with SHA-256 checksums) & MSYS2 packages; prioritize `< 5 MB` / modular CLI binaries so `60s`/`120s` `angr` timeouts do not bias coverage | `<= 3` EXEs per `vendor_group`, `>= 100` vendors (MSYS2 kept as 1 cluster) |
-| **Non-`CobaltStrike` `x64` malware** | **`+400`–`+500`** | MalwareBazaar `2023–2026` unpacked native `x64` EXEs (excluding `CobaltStrike` / `'Cobalt Strike'` and all `v5` CV/holdout SHAs) | `<= 10` EXEs per `family`, `>= 60` families |
+| **Non-`CobaltStrike` `x64` & `MinGW`/`Go`/`Rust` malware** | **`+400`–`+500` `x64` + matched `MinGW`/`Go`/`Rust`** | MalwareBazaar `2023–2026` unpacked native `x64` and `MinGW`/`Go`/`Rust` EXEs (excluding `CobaltStrike` / `'Cobalt Strike'` and all `v5` CV/holdout SHAs; strictly blocked until user supplies new key + `"go"`) | `<= 10` EXEs per `family`, `>= 60` families |
 
 ---
 
