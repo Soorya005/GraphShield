@@ -108,7 +108,7 @@ class StaticPEInspector:
     """Inspects raw PE binary headers to detect managed .NET code or structural issues."""
 
     @staticmethod
-    def inspect_pe(binary_path: Union[str, Path]) -> Dict[str, Any]:
+    def inspect_pe(binary_path: Union[str, Path], max_raw_pe_size_mb: Optional[float] = None) -> Dict[str, Any]:
         """
         Inspect PE headers for CLR directories, native code, and mixed-mode indicators.
         
@@ -163,6 +163,24 @@ class StaticPEInspector:
                 "is_mixed_mode": False,
                 "architecture": "Unknown",
                 "file_size": file_size,
+            }
+
+        raw_size_mb = round(file_size / (1024.0 * 1024.0), 3)
+        if max_raw_pe_size_mb is not None and file_size > max_raw_pe_size_mb * 1024.0 * 1024.0:
+            return {
+                "is_pe": True,
+                "too_large": True,
+                "file_size": file_size,
+                "raw_size_mb": raw_size_mb,
+                "architecture": "Skipped (>size cap)",
+                "arch_key": "unsupported",
+                "is_dotnet": False,
+                "is_mixed_mode": False,
+                "is_dll": False,
+                "is_installer": False,
+                "is_frozen_script": False,
+                "is_packed": False,
+                "toolchain": {},
             }
 
         try:

@@ -11,7 +11,7 @@ import os
 import shutil
 import tempfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -190,36 +190,64 @@ def list_demo_samples():
     return valid_samples
 
 
+def _resolve_upload_or_sample(
+    file: Optional[UploadFile],
+    sample_id: Optional[str],
+    prefix: str,
+) -> Tuple[str, Optional[str]]:
+    """Stream an upload up to max_upload_size_mb or resolve a demo sample_id."""
+    if file is not None and file.filename:
+        max_bytes = int(config.server.max_upload_size_mb * 1024 * 1024)
+        temp_dir = tempfile.mkdtemp(prefix=prefix)
+        target_path = os.path.join(temp_dir, sanitize_filename(file.filename))
+        total = 0
+        try:
+            with open(target_path, "wb") as buffer:
+                while True:
+                    chunk = file.file.read(65536)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > max_bytes:
+                        raise HTTPException(
+                            status_code=413,
+                            detail=f"Uploaded file exceeds {config.server.max_upload_size_mb} MB limit.",
+                        )
+                    buffer.write(chunk)
+        except Exception:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+            raise
+        return target_path, temp_dir
+    if sample_id:
+        samples = {s["id"]: s["path"] for s in list_demo_samples()}
+        if sample_id not in samples:
+            raise HTTPException(status_code=404, detail=f"Sample '{sample_id}' not found.")
+        return samples[sample_id], None
+    raise HTTPException(status_code=400, detail="Must provide either an uploaded file or a sample_id.")
+
+
+def _validate_arm(arm: Optional[str]) -> str:
+    chosen = arm or config.inference.default_arm
+    arm_key = chosen if chosen.endswith("_arm") else f"{chosen}_arm"
+    if arm_key not in pipeline.bundles:
+        raise HTTPException(status_code=400, detail=f"Unsupported arm '{chosen}'.")
+    return chosen
+
+
 @app.post("/api/analyze")
 async def analyze_file(
     file: Optional[UploadFile] = File(None),
     sample_id: Optional[str] = Form(None),
     arm: Optional[str] = Form("reduced"),
 ):
-    arm = arm or "reduced"
-
-    # Resolve target file
     temp_dir = None
-    target_path = None
     try:
-        if file is not None and file.filename:
-            temp_dir = tempfile.mkdtemp(prefix="graphshield_upload_")
-            safe_name = sanitize_filename(file.filename)
-            target_path = os.path.join(temp_dir, safe_name)
-            with open(target_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
-        elif sample_id:
-            samples = {s["id"]: s["path"] for s in list_demo_samples()}
-            if sample_id not in samples:
-                raise HTTPException(status_code=404, detail=f"Sample '{sample_id}' not found.")
-            target_path = samples[sample_id]
-        else:
-            raise HTTPException(status_code=400, detail="Must provide either an uploaded file or a sample_id.")
-
-        # Run pipeline
-        res = pipeline.analyze_binary(target_path, arm=arm)
+        chosen_arm = _validate_arm(arm)
+        target_path, temp_dir = _resolve_upload_or_sample(file, sample_id, "graphshield_upload_")
+        res = pipeline.analyze_binary(target_path, arm=chosen_arm)
         return res.__dict__
-
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
     finally:
@@ -233,28 +261,13 @@ async def explain_file(
     sample_id: Optional[str] = Form(None),
     arm: Optional[str] = Form("reduced"),
 ):
-    arm = arm or "reduced"
-
     temp_dir = None
-    target_path = None
     try:
-        if file is not None and file.filename:
-            temp_dir = tempfile.mkdtemp(prefix="graphshield_explain_")
-            safe_name = sanitize_filename(file.filename)
-            target_path = os.path.join(temp_dir, safe_name)
-            with open(target_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
-        elif sample_id:
-            samples = {s["id"]: s["path"] for s in list_demo_samples()}
-            if sample_id not in samples:
-                raise HTTPException(status_code=404, detail=f"Sample '{sample_id}' not found.")
-            target_path = samples[sample_id]
-        else:
-            raise HTTPException(status_code=400, detail="Must provide either an uploaded file or a sample_id.")
-
-        explanation = pipeline.explain_binary(target_path, arm=arm)
-        return explanation
-
+        chosen_arm = _validate_arm(arm)
+        target_path, temp_dir = _resolve_upload_or_sample(file, sample_id, "graphshield_explain_")
+        return pipeline.explain_binary(target_path, arm=chosen_arm)
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
     finally:

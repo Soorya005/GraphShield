@@ -19,7 +19,6 @@ import tempfile
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
-import joblib
 import numpy as np
 import torch
 import torch.nn as nn
@@ -27,7 +26,7 @@ import torch.nn.functional as F
 
 from src.cfg.reducer import compress_cfg
 from src.features.cfg_parser import parse_cfg_dict
-from src.features.fit_svd import _make_vectorizer, transform_tokens
+from src.features.fit_svd import load_svd, transform_tokens
 from src.features.structural_features import compute_structural_features
 from src.features.text_features import graph_tokens
 from src.models.improved_graphsage import ImprovedGraphShield
@@ -43,7 +42,6 @@ DEFAULT_THRESHOLDS_BY_ARCH: Dict[str, Dict[str, float]] = {
 }
 
 REVIEW_TOOLCHAIN_TAGS = {
-    "nsis_inno": "Installer stub signature (NSIS/Inno)",
     "gcc_mingw": "GNU/MinGW toolchain signature",
     "msys2_dll": "MSYS2 POSIX runtime import (msys-2.0.dll)",
     "go_buildinfo": "Go toolchain signature (go buildinfo)",
@@ -139,8 +137,7 @@ class VersionedBundle:
             models.append(m)
             scalers.append(sc)
 
-        svd = joblib.load(svd_path)
-        hasher = _make_vectorizer()
+        hasher, svd = load_svd(str(svd_path))
         return cls(
             version=version,
             model=models[0],
@@ -256,12 +253,42 @@ def sanitize_filename(name: str) -> str:
 _ANGR_WORKER_CODE = """
 import json, sys
 file_path, out_json, mem_mb = sys.argv[1], sys.argv[2], int(sys.argv[3])
-try:
-    import resource
-    lim = mem_mb * 1024 * 1024
-    resource.setrlimit(resource.RLIMIT_AS, (lim, lim))
-except Exception:
-    pass
+if sys.platform == "win32":
+    try:
+        import ctypes, ctypes.wintypes as wt
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.CreateJobObjectW.restype = wt.HANDLE
+        k32.GetCurrentProcess.restype = wt.HANDLE
+        k32.SetInformationJobObject.argtypes = [wt.HANDLE, ctypes.c_int, ctypes.c_void_p, wt.DWORD]
+        k32.AssignProcessToJobObject.argtypes = [wt.HANDLE, wt.HANDLE]
+        class _JOB_BASIC(ctypes.Structure):
+            _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                        ("LimitFlags", wt.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                        ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wt.DWORD),
+                        ("Affinity", ctypes.c_size_t), ("PriorityClass", wt.DWORD), ("SchedulingClass", wt.DWORD)]
+        class _IO_COUNTERS(ctypes.Structure):
+            _fields_ = [("r", ctypes.c_uint64), ("w", ctypes.c_uint64), ("o", ctypes.c_uint64),
+                        ("rt", ctypes.c_uint64), ("wt", ctypes.c_uint64), ("ot", ctypes.c_uint64)]
+        class _JOB_EXT(ctypes.Structure):
+            _fields_ = [("BasicLimitInformation", _JOB_BASIC), ("IoInfo", _IO_COUNTERS),
+                        ("ProcessMemoryLimit", ctypes.c_size_t), ("JobMemoryLimit", ctypes.c_size_t),
+                        ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+        _job = k32.CreateJobObjectW(None, None)
+        if _job:
+            _info = _JOB_EXT()
+            _info.BasicLimitInformation.LimitFlags = 0x100
+            _info.ProcessMemoryLimit = mem_mb * 1024 * 1024
+            if k32.SetInformationJobObject(_job, 9, ctypes.byref(_info), ctypes.sizeof(_info)):
+                k32.AssignProcessToJobObject(_job, k32.GetCurrentProcess())
+    except Exception:
+        pass
+else:
+    try:
+        import resource
+        lim = mem_mb * 1024 * 1024
+        resource.setrlimit(resource.RLIMIT_AS, (lim, lim))
+    except Exception:
+        pass
 import angr
 from angr.analyses.cfg.cfg_fast import CFGFast
 

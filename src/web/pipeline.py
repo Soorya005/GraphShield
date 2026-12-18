@@ -92,7 +92,7 @@ class WebAnalysisPipeline:
         self.bundles: Dict[str, VersionedBundle] = {}
         self.loaded_models: Dict[str, torch.nn.Module] = {}
         self.explainers: Dict[str, GraphShieldExplainer] = {}
-        self._result_cache: Dict[Tuple[str, str, str], AnalysisResult] = {}
+        self._result_cache: OrderedDict[Tuple[str, str, str], Tuple[float, AnalysisResult]] = OrderedDict()
         self._scan_cache: OrderedDict[str, Dict[str, Any]] = OrderedDict()
         self._scan_cache_lock = threading.Lock()
         self._job_lock = threading.Lock()
@@ -253,28 +253,49 @@ class WebAnalysisPipeline:
             stages_completed=stages_completed or ["pe_check"],
         )
 
-    def _find_cached_cfg(self, file_path: Path) -> Tuple[Optional[dict], bool]:
-        """Look up pre-extracted CFG JSON by sha256 or filename stem in data_v3 / outputs."""
-        sha = hashlib.sha256(file_path.read_bytes()).hexdigest().lower() if file_path.exists() else ""
-        stem = file_path.stem
+    @staticmethod
+    def _sha256_file(file_path: Path) -> str:
+        h = hashlib.sha256()
+        with open(file_path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(65536), b""):
+                h.update(chunk)
+        return h.hexdigest().lower()
 
-        candidates: List[Tuple[Path, bool]] = []
-        if sha:
-            candidates.extend([
-                (PROJECT_ROOT / "data_v3" / "reduced" / "benign" / f"{sha}_cfg_reduced.json", True),
-                (PROJECT_ROOT / "data_v3" / "reduced" / "malware" / f"{sha}_cfg_reduced.json", True),
-                (PROJECT_ROOT / "data_v3" / "processed" / "cfgs_pcc" / f"{sha}.json", True),
-                (PROJECT_ROOT / "data_v3" / "processed" / "benign" / f"{sha}_cfg.json", False),
-                (PROJECT_ROOT / "data_v3" / "processed" / "malware" / f"{sha}_cfg.json", False),
-            ])
-        candidates.extend([
-            (PROJECT_ROOT / "outputs" / "demo_cfgs" / f"{stem}_cfg_reduced.json", True),
-        ])
-        if "syswow64" not in str(file_path).lower():
-            candidates.extend([
-                (PROJECT_ROOT / "outputs" / "recent_malware_test" / "cfgs" / f"{stem}_reduced_cfg.json", True),
-                (PROJECT_ROOT / "outputs" / "recent_malware_test" / "cfgs" / f"{stem}_orig_cfg.json", False),
-            ])
+    def _get_result_cache(self, cache_key: Tuple[str, str, str]) -> Optional[AnalysisResult]:
+        now = time.monotonic()
+        expired = [k for k, (ts, _) in self._result_cache.items() if (now - ts) > SCAN_CACHE_TTL_S]
+        for k in expired:
+            self._result_cache.pop(k, None)
+        entry = self._result_cache.get(cache_key)
+        if entry is None:
+            return None
+        self._result_cache.move_to_end(cache_key)
+        self._result_cache[cache_key] = (now, entry[1])
+        return entry[1]
+
+    def _put_result_cache(self, cache_key: Tuple[str, str, str], res: AnalysisResult) -> None:
+        now = time.monotonic()
+        expired = [k for k, (ts, _) in self._result_cache.items() if (now - ts) > SCAN_CACHE_TTL_S]
+        for k in expired:
+            self._result_cache.pop(k, None)
+        self._result_cache[cache_key] = (now, res)
+        self._result_cache.move_to_end(cache_key)
+        while len(self._result_cache) > SCAN_CACHE_MAX:
+            self._result_cache.popitem(last=False)
+
+    def _find_cached_cfg(self, file_path: Path, sha256: str = "") -> Tuple[Optional[dict], bool]:
+        """Look up pre-extracted CFG JSON by exact SHA-256 hash in data_v3."""
+        sha = sha256.lower() if sha256 else (self._sha256_file(file_path) if file_path.exists() else "")
+        if not sha:
+            return None, False
+
+        candidates: List[Tuple[Path, bool]] = [
+            (PROJECT_ROOT / "data_v3" / "reduced" / "benign" / f"{sha}_cfg_reduced.json", True),
+            (PROJECT_ROOT / "data_v3" / "reduced" / "malware" / f"{sha}_cfg_reduced.json", True),
+            (PROJECT_ROOT / "data_v3" / "processed" / "cfgs_pcc" / f"{sha}.json", True),
+            (PROJECT_ROOT / "data_v3" / "processed" / "benign" / f"{sha}_cfg.json", False),
+            (PROJECT_ROOT / "data_v3" / "processed" / "malware" / f"{sha}_cfg.json", False),
+        ]
         for p, is_red in candidates:
             if p.exists():
                 try:
@@ -283,6 +304,75 @@ class WebAnalysisPipeline:
                 except Exception:
                     pass
         return None, False
+
+    def _prescreen_binary(
+        self, p: Path, arm: str, t0: float, sha256: str
+    ) -> Tuple[Dict[str, Any], Optional[AnalysisResult]]:
+        """Run StaticPEInspector + early abstention gates shared by analyze and explain."""
+        filename = p.name
+        scr = self.config.screening
+        pe_info = StaticPEInspector.inspect_pe(str(p), max_raw_pe_size_mb=scr.max_raw_pe_size_mb)
+        if not pe_info.get("is_pe", False):
+            return pe_info, self._abstain_result(
+                filename=filename, arm=arm, code="UNSUPPORTED_FORMAT",
+                reason=f"Invalid PE binary: {pe_info.get('error', 'Missing MZ header')}.",
+                pe_info=pe_info, t0=t0, sha256=sha256,
+            )
+
+        raw_size_mb = float(pe_info.get("raw_size_mb") or (pe_info.get("file_size", 0) / (1024.0 * 1024.0)))
+        if raw_size_mb > scr.max_raw_pe_size_mb:
+            return pe_info, self._abstain_result(
+                filename=filename, arm=arm, code="TOO_LARGE",
+                reason=f"Binary raw size ({raw_size_mb:.1f} MB) exceeds {scr.max_raw_pe_size_mb:.0f} MB pre-check limit; skipping angr extraction.",
+                pe_info=pe_info, t0=t0, sha256=sha256,
+            )
+        if pe_info.get("is_installer", False) and scr.abstain_on_installer:
+            return pe_info, self._abstain_result(
+                filename=filename, arm=arm, code="INSTALLER",
+                reason=f"Installer wrapper ({pe_info.get('installer_type')}) detected — payload not analyzed directly.",
+                pe_info=pe_info, t0=t0, sha256=sha256,
+            )
+        if pe_info.get("is_frozen_script", False) and scr.abstain_on_frozen_script:
+            return pe_info, self._abstain_result(
+                filename=filename, arm=arm, code="FROZEN_SCRIPT",
+                reason=f"Frozen script wrapper ({pe_info.get('frozen_script_type')}) detected — bootloader CFG is uninformative.",
+                pe_info=pe_info, t0=t0, sha256=sha256,
+            )
+
+        is_dotnet = bool(pe_info.get("is_dotnet", False))
+        is_mixed_mode = bool(pe_info.get("is_mixed_mode", False))
+        if is_dotnet and not is_mixed_mode and scr.abstain_on_managed_dotnet:
+            return pe_info, self._abstain_result(
+                filename=filename, arm=arm, code="DOTNET",
+                reason=self.config.notices.get("dotnet_abstention_notice") or "Managed .NET CLR assembly.",
+                pe_info=pe_info, t0=t0, sha256=sha256,
+            )
+        if is_mixed_mode and scr.abstain_on_mixed_mode_cli:
+            return pe_info, self._abstain_result(
+                filename=filename, arm=arm, code="MIXED_MODE_CLI",
+                reason="Mixed-mode C++/CLI binary contains managed IL alongside native code.",
+                pe_info=pe_info, t0=t0, sha256=sha256,
+            )
+        if pe_info.get("is_dll", False) and scr.abstain_on_dll:
+            return pe_info, self._abstain_result(
+                filename=filename, arm=arm, code="DLL",
+                reason="Dynamic-Link Library (DLL) excluded from executable-only training/evaluation scope.",
+                pe_info=pe_info, t0=t0, sha256=sha256,
+            )
+        arch_key = str(pe_info.get("arch_key", "unsupported"))
+        if arch_key not in ("x86", "x64") and scr.abstain_on_unsupported_arch:
+            return pe_info, self._abstain_result(
+                filename=filename, arm=arm, code="UNSUPPORTED_ARCH",
+                reason=f"Unsupported architecture ({pe_info.get('architecture')}); only x86 and x64 are supported.",
+                pe_info=pe_info, t0=t0, sha256=sha256,
+            )
+        if pe_info.get("is_packed", False) and scr.abstain_on_packed:
+            return pe_info, self._abstain_result(
+                filename=filename, arm=arm, code="PACKED",
+                reason=f"Packed/high-entropy binary detected ({pe_info.get('packed_reason')}).",
+                pe_info=pe_info, t0=t0, sha256=sha256,
+            )
+        return pe_info, None
 
     def analyze_binary(
         self,
@@ -311,7 +401,7 @@ class WebAnalysisPipeline:
         sha256 = ""
         if p.exists():
             try:
-                sha256 = hashlib.sha256(p.read_bytes()).hexdigest().lower()
+                sha256 = self._sha256_file(p)
             except OSError as exc:
                 return self._abstain_result(
                     filename=filename, arm=arm, code="UNSUPPORTED_FORMAT",
@@ -319,9 +409,9 @@ class WebAnalysisPipeline:
                     pe_info={"is_pe": False, "error": str(exc)}, t0=t0,
                 )
         cache_key = (sha256, model_arm_key, bundle.version)
-        if provided_graph is None and sha256 and cache_key in self._result_cache:
-            cached_res = self._result_cache[cache_key]
-            if (not cached_res.scan_id) or self._touch_scan_cache(cached_res.scan_id):
+        if provided_graph is None and sha256:
+            cached_res = self._get_result_cache(cache_key)
+            if cached_res is not None and ((not cached_res.scan_id) or self._touch_scan_cache(cached_res.scan_id)):
                 from dataclasses import replace
                 return replace(
                     cached_res,
@@ -332,67 +422,12 @@ class WebAnalysisPipeline:
                 )
 
         # 1. Static PE Pre-Screening (INFO + early abstention gates)
-        pe_info = StaticPEInspector.inspect_pe(str(p))
-        if not pe_info.get("is_pe", False):
-            return self._abstain_result(
-                filename=filename, arm=arm, code="UNSUPPORTED_FORMAT",
-                reason=f"Invalid PE binary: {pe_info.get('error', 'Missing MZ header')}.",
-                pe_info=pe_info, t0=t0, sha256=sha256,
-            )
-
-        raw_size_mb = float(pe_info.get("raw_size_mb") or (pe_info.get("file_size", 0) / (1024.0 * 1024.0)))
-        if raw_size_mb > self.config.screening.max_raw_pe_size_mb:
-            return self._abstain_result(
-                filename=filename, arm=arm, code="TOO_LARGE",
-                reason=f"Binary raw size ({raw_size_mb:.1f} MB) exceeds {self.config.screening.max_raw_pe_size_mb:.0f} MB pre-check limit; skipping angr extraction.",
-                pe_info=pe_info, t0=t0, sha256=sha256,
-            )
-        if pe_info.get("is_installer", False) and self.config.screening.abstain_on_installer:
-            return self._abstain_result(
-                filename=filename, arm=arm, code="INSTALLER",
-                reason=f"Installer wrapper ({pe_info.get('installer_type')}) detected — payload not analyzed directly.",
-                pe_info=pe_info, t0=t0, sha256=sha256,
-            )
-        if pe_info.get("is_frozen_script", False) and self.config.screening.abstain_on_frozen_script:
-            return self._abstain_result(
-                filename=filename, arm=arm, code="FROZEN_SCRIPT",
-                reason=f"Frozen script wrapper ({pe_info.get('frozen_script_type')}) detected — bootloader CFG is uninformative.",
-                pe_info=pe_info, t0=t0, sha256=sha256,
-            )
-
+        pe_info, abstain_res = self._prescreen_binary(p, arm=arm, t0=t0, sha256=sha256)
+        if abstain_res is not None:
+            return abstain_res
         is_dotnet = bool(pe_info.get("is_dotnet", False))
         is_mixed_mode = bool(pe_info.get("is_mixed_mode", False))
-        if is_dotnet and not is_mixed_mode and self.config.screening.abstain_on_managed_dotnet:
-            return self._abstain_result(
-                filename=filename, arm=arm, code="DOTNET",
-                reason=self.config.notices.get("dotnet_abstention_notice") or "Managed .NET CLR assembly.",
-                pe_info=pe_info, t0=t0, sha256=sha256,
-            )
-        if is_mixed_mode and self.config.screening.abstain_on_mixed_mode_cli:
-            return self._abstain_result(
-                filename=filename, arm=arm, code="MIXED_MODE_CLI",
-                reason="Mixed-mode C++/CLI binary contains managed IL alongside native code.",
-                pe_info=pe_info, t0=t0, sha256=sha256,
-            )
-        if pe_info.get("is_dll", False) and self.config.screening.abstain_on_dll:
-            return self._abstain_result(
-                filename=filename, arm=arm, code="DLL",
-                reason="Dynamic-Link Library (DLL) excluded from executable-only training/evaluation scope.",
-                pe_info=pe_info, t0=t0, sha256=sha256,
-            )
         arch_key = str(pe_info.get("arch_key", "unsupported"))
-        if arch_key not in ("x86", "x64") and self.config.screening.abstain_on_unsupported_arch:
-            return self._abstain_result(
-                filename=filename, arm=arm, code="UNSUPPORTED_ARCH",
-                reason=f"Unsupported architecture ({pe_info.get('architecture')}); only x86 and x64 are supported.",
-                pe_info=pe_info, t0=t0, sha256=sha256,
-            )
-        if pe_info.get("is_packed", False) and self.config.screening.abstain_on_packed:
-            return self._abstain_result(
-                filename=filename, arm=arm, code="PACKED",
-                reason=f"Packed/high-entropy binary detected ({pe_info.get('packed_reason')}).",
-                pe_info=pe_info, t0=t0, sha256=sha256,
-            )
 
         # 2. Shared CFG Acquisition & Featurization
         angr_time_s, featurize_time_s = 0.0, 0.0
@@ -401,7 +436,7 @@ class WebAnalysisPipeline:
         if provided_graph is not None:
             x, edge_index = provided_graph
         else:
-            cached_cfg, is_red = self._find_cached_cfg(p)
+            cached_cfg, is_red = self._find_cached_cfg(p, sha256=sha256)
             timeout_s = (
                 self.config.inference.angr_timeout_x86_s
                 if arch_key == "x86"
@@ -411,7 +446,7 @@ class WebAnalysisPipeline:
                 bundle,
                 cfg_dict=cached_cfg,
                 file_path=str(p),
-                reduce_pcc=("reduced" in arm),
+                reduce_pcc=True,
                 is_already_reduced=is_red,
                 timeout_s=timeout_s,
                 memory_cap_mb=self.config.inference.memory_cap_mb,
@@ -539,7 +574,7 @@ class WebAnalysisPipeline:
             cfg_graph=viz["cfg_graph"],
         )
         if provided_graph is None and sha256:
-            self._result_cache[cache_key] = res
+            self._put_result_cache(cache_key, res)
         return res
 
     def get_explainer(self, arm: str) -> GraphShieldExplainer:
@@ -552,6 +587,7 @@ class WebAnalysisPipeline:
 
     def explain_binary(self, file_path: str, arm: Optional[str] = None) -> Dict[str, Any]:
         with self._job_lock:
+            t0 = time.perf_counter()
             arm = arm or self.config.inference.default_arm
             p = Path(file_path)
             model_arm_key = f"{arm}_arm" if not arm.endswith("_arm") else arm
@@ -559,17 +595,45 @@ class WebAnalysisPipeline:
             if bundle is None:
                 raise RuntimeError(f"Model bundle '{model_arm_key}' not loaded.")
 
-            pe_info = StaticPEInspector.inspect_pe(str(p))
-            if not pe_info.get("is_pe", False):
-                return {"error": "Invalid PE binary.", "is_abstention": True, "abstention_code": "UNSUPPORTED_FORMAT"}
+            sha256 = self._sha256_file(p) if p.exists() else ""
+            pe_info, abstain_res = self._prescreen_binary(p, arm=arm, t0=t0, sha256=sha256)
+            if abstain_res is not None:
+                return {
+                    "error": abstain_res.abstention_reason,
+                    "is_abstention": True,
+                    "abstention_code": abstain_res.abstention_code,
+                }
 
-            cached_cfg, is_red = self._find_cached_cfg(p)
+            arch_key = str(pe_info.get("arch_key", "unsupported"))
+            timeout_s = (
+                self.config.inference.angr_timeout_x86_s
+                if arch_key == "x86"
+                else self.config.inference.angr_timeout_x64_s
+            )
+            cached_cfg, is_red = self._find_cached_cfg(p, sha256=sha256)
             feat_res = extract_and_featurize(
-                bundle, cfg_dict=cached_cfg, file_path=str(p),
-                reduce_pcc=("reduced" in arm), is_already_reduced=is_red,
+                bundle,
+                cfg_dict=cached_cfg,
+                file_path=str(p),
+                reduce_pcc=True,
+                is_already_reduced=is_red,
+                timeout_s=timeout_s,
+                memory_cap_mb=self.config.inference.memory_cap_mb,
+                max_nodes_abstain=self.config.screening.max_nodes_abstain,
             )
             if feat_res.get("error_code"):
                 return {"error": feat_res["error_reason"], "is_abstention": True, "abstention_code": feat_res["error_code"]}
+
+            fatal_reason, fatal_explanation, _ = self.screener.screen(
+                num_nodes=int(feat_res["x"].shape[0]),
+                num_edges=int(feat_res["edge_index"].shape[1]),
+                is_dotnet=bool(pe_info.get("is_dotnet", False)),
+                is_mixed_mode=bool(pe_info.get("is_mixed_mode", False)),
+                is_pe=True,
+            )
+            if fatal_reason is not None:
+                code = "ZERO_NODES" if fatal_reason == AbstentionReason.EMPTY_CFG else fatal_reason.name
+                return {"error": fatal_explanation or code, "is_abstention": True, "abstention_code": code}
 
             explainer = self.get_explainer(arm)
             res = explainer.explain(

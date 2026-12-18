@@ -126,7 +126,7 @@ class ExplanationResult:
     total_edges_in_full_cfg: int
 
     def to_dict(self) -> Dict[str, Any]:
-        pred_label = "MALWARE" if self.predicted_class == 1 else "BENIGN"
+        pred_label = "MALWARE" if self.predicted_class in (1, "MALWARE") else "BENIGN"
         top_feats = [
             {
                 "index": f.index,
