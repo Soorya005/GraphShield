@@ -60,3 +60,19 @@ In [protocol_splits_v3.csv](file:///c:/Users/SOORYA/projects/major%20project/mal
   2. Cross-seed logit spread `seed_spread = max(dz_43, dz_44, dz_45) - min(dz_43, dz_44, dz_45)` satisfies `seed_spread < spread_cutoff`; otherwise the sample is routed to `REVIEW`.
 - **Cross-fitted OOF selection:** `(mal_fnr, ben_fpr, spread_cutoff)` are selected **strictly on 5-fold cross-fitted OOF CV** per architecture (`x86`, `x64`), maximizing cross-fitted OOF accepted coverage subject to `accepted FPR <= 2.0%` and `accepted TPR >= 95.0%`.
 - **Cluster CIs & single-shot holdouts:** Accepted FPR and TPR are reported with 1,000-resample cluster-bootstrap 95% CIs (benign clustered by `vendor_group` with all MSYS2 binaries consolidated into one cluster `suite:msys2_git_cygwin`; malware clustered by `family`). `DikeDataset`, `canonical_test`, and `sealed` are reported once and never used for selection.
+
+---
+
+## 6. Candidate `PACKED` Pre-Screen Gate Validation Criteria (Validation Only, No Deployment)
+- **Disclosure (post-Dike motivation):** Investigation of narrowing the entropy-only `PACKED` gate in [`src/models/abstention.py`](../src/models/abstention.py) was motivated after observing DikeDataset (`outputs_v5/dike_packed_gate_audit_100.json`), where `52/100` audited entropy-only `PACKED` malware triggered solely via `max_sec_entropy >= 7.5` on non-executable sections (`.data`/`.rdata`) despite `.text` entropy `< 7.0`, entry point in `.text`, and normal imports.
+- **Scope & zero-deployment lock:** This validation **never** modifies deployed thresholds or `src/models/abstention.py` (`packed_reason` / `max_sec_entropy` stays unchanged) and **never** uses DikeDataset to select, tune, or pass/fail the gate.
+- **Non-Dike validation cohorts:**
+  1. `v5` CV (`data_v3/manifests/protocol_splits_v5.csv` CV binaries on disk),
+  2. `v5` development holdouts & sealed (`holdout_x64_benign_fpr`, `holdout_v2_third_party`, `holdout_v3_toolchain`, `holdout_v4_third_party`, `sealed_benign`, `sealed_malware`),
+  3. UPX-packed benign benchmark (`upx -9` on clean holdout benign PEs, cf. [`scripts/run_upx_benign_test_v2.py`](../scripts/run_upx_benign_test_v2.py)), and
+  4. UPX section-rename adversarial benchmark (`UPX0`/`UPX1`/`UPX2` renamed to `.text`/`.rdata`/`.data`, cf. [`scripts/run_upx_section_rename_v2.py`](../scripts/run_upx_section_rename_v2.py)).
+- **Pre-registered success criteria (evaluated strictly on the 4 non-Dike cohorts above):**
+  1. **No loss of UPX detection:** `100%` `PACKED` detection retained on the UPX-packed benign benchmark (`0` newly missed packed PEs).
+  2. **No loss on UPX section-rename set:** `100%` (`10/10`) `PACKED` detection retained when `UPX*` section names are overwritten.
+  3. **No loss of known-packer detection:** Zero regression on any PE with known-packer section markers (`upx`, `aspack`, `mpress`, `.enigma`, `themida`, `.vmp`) or executable high entropy (`>= 7.2`).
+  4. **Fewer false-`PACKED` benign abstentions:** Fewer benign PEs flagged `PACKED` (`new_benign_packed < old_benign_packed`, or `0` newly introduced false-`PACKED` benign abstentions across non-Dike cohorts), with full `v5.1.0` GNN predictions (`BENIGN` / `REVIEW` / `MALWARE`, `delta_z`, `seed_spread`) reported on every newly admitted binary.
