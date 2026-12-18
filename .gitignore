@@ -54,6 +54,7 @@ htmlcov/
 /models_v4/
 !/models_v5/
 *.npz
+!/models_v5/*.npz
 *.bin
 *.mdb
 src.zip
