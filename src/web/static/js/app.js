@@ -261,10 +261,12 @@ function updateThresholdGauge(data) {
   const pHigh = pct(high);
 
   document.getElementById("label-zone-benign").textContent = `Benign < ${low.toFixed(2)}`;
-  document.getElementById("label-zone-review").textContent = `Review [${low.toFixed(2)}, +${high.toFixed(2)})`;
+  document.getElementById("label-zone-review").textContent = low === high
+    ? `Direct (\u0394z = ${low.toFixed(2)})`
+    : `Review [${low.toFixed(2)}, +${high.toFixed(2)})`;
   document.getElementById("label-zone-malware").textContent = `Malware \u2265 +${high.toFixed(2)}`;
-  document.getElementById("tick-low").textContent = `low: ${low.toFixed(3)}`;
-  document.getElementById("tick-high").textContent = `high: +${high.toFixed(3)}`;
+  document.getElementById("tick-low").textContent = low === high ? "direct" : `low: ${low.toFixed(3)}`;
+  document.getElementById("tick-high").textContent = low === high ? `cutoff: ${high.toFixed(3)}` : `high: +${high.toFixed(3)}`;
 
   document.getElementById("bar-zone-benign").style.width = `${pLow}%`;
   document.getElementById("bar-zone-review").style.width = `${Math.max(0, pHigh - pLow)}%`;
@@ -578,14 +580,48 @@ function finishScanModal() {
   modal.classList.remove("flex");
 }
 
+function renderAnalysisError(label, message) {
+  currentScan = null;
+  selectedNodeId = null;
+  hoveredNodeId = null;
+  activeNodes = [];
+  activeEdges = [];
+  nodeById = new Map();
+
+  document.getElementById("active-filename").textContent = label || "Upload failed";
+  document.getElementById("active-arch-pill").textContent = "Error";
+  document.getElementById("active-latency-pill").classList.add("hidden");
+  document.getElementById("verdict-text").textContent = "ERROR";
+  document.getElementById("verdict-badge").className = "px-3.5 py-2 rounded-xl border border-rose-500/50 bg-rose-500/15 text-rose-300 font-bold text-xs tracking-wider uppercase flex items-center gap-2";
+  document.getElementById("verdict-dot").className = "w-2.5 h-2.5 rounded-full bg-rose-500";
+  document.getElementById("verdict-subtitle").textContent = message;
+
+  updateThresholdGauge({ is_abstention: true });
+  document.getElementById("warnings-box").classList.add("hidden");
+  document.getElementById("pe-signals-grid").innerHTML = "";
+  document.getElementById("abstained-overlay").classList.remove("hidden");
+  document.getElementById("abstained-code-badge").textContent = "Upload / Request Error";
+  document.getElementById("abstained-reason").textContent = message;
+  document.getElementById("full-count-badge").textContent = "(0)";
+  document.getElementById("hotspot-count-badge").textContent = "(0)";
+  document.getElementById("top-blocks-list").innerHTML = `
+    <div class="p-4 rounded-xl bg-obsidian-850 border border-rose-500/30 text-xs text-rose-300 text-center">
+      ${escapeHtml(message)}
+    </div>`;
+  document.getElementById("gnn-explainer-box").classList.add("hidden");
+  renderEmptyDisasm();
+}
+
 async function analyzeTarget({ sampleId = null, file = null }) {
   const arm = document.getElementById("arm-select").value || "reduced";
+  const mode = (document.getElementById("triage-mode-select")?.value) || "direct";
   const label = file ? file.name : sampleId;
   currentTarget = { sampleId, file, arm };
   startScanModal(label);
 
   const formData = new FormData();
   formData.append("arm", arm);
+  formData.append("mode", mode);
   if (file) formData.append("file", file);
   else formData.append("sample_id", sampleId);
 
@@ -598,8 +634,7 @@ async function analyzeTarget({ sampleId = null, file = null }) {
     const data = await resp.json();
     renderAnalysisResult(data, sampleId);
   } catch (err) {
-    document.getElementById("verdict-text").textContent = "ERROR";
-    document.getElementById("verdict-subtitle").textContent = err.message;
+    renderAnalysisError(label, err.message);
   } finally {
     finishScanModal();
   }
@@ -860,6 +895,12 @@ window.addEventListener("drop", e => {
 
 window.addEventListener("resize", resizeCanvas);
 window.addEventListener("DOMContentLoaded", () => {
+  const modeSel = document.getElementById("triage-mode-select");
+  if (modeSel) {
+    modeSel.addEventListener("change", () => {
+      if (currentTarget) analyzeTarget(currentTarget);
+    });
+  }
   resizeCanvas();
   initSamples();
   requestAnimationFrame(renderLoop);

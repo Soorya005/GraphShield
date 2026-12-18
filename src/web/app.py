@@ -235,17 +235,26 @@ def _validate_arm(arm: Optional[str]) -> str:
     return chosen
 
 
+def _validate_triage_mode(mode: Optional[str]) -> str:
+    chosen = mode or "calibrated"
+    if chosen not in ("calibrated", "direct"):
+        raise HTTPException(status_code=400, detail=f"Unsupported mode '{chosen}'; use 'calibrated' or 'direct'.")
+    return chosen
+
+
 @app.post("/api/analyze")
 async def analyze_file(
     file: Optional[UploadFile] = File(None),
     sample_id: Optional[str] = Form(None),
     arm: Optional[str] = Form("reduced"),
+    mode: Optional[str] = Form("calibrated"),
 ):
     temp_dir = None
     try:
         chosen_arm = _validate_arm(arm)
+        chosen_mode = _validate_triage_mode(mode)
         target_path, temp_dir = _resolve_upload_or_sample(file, sample_id, "graphshield_upload_")
-        res = pipeline.analyze_binary(target_path, arm=chosen_arm)
+        res = pipeline.analyze_binary(target_path, arm=chosen_arm, triage_mode=chosen_mode)
         return res.__dict__
     except HTTPException:
         raise

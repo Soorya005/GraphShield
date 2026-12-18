@@ -92,7 +92,7 @@ class WebAnalysisPipeline:
         self.bundles: Dict[str, VersionedBundle] = {}
         self.loaded_models: Dict[str, torch.nn.Module] = {}
         self.explainers: Dict[str, GraphShieldExplainer] = {}
-        self._result_cache: OrderedDict[Tuple[str, str, str], Tuple[float, AnalysisResult]] = OrderedDict()
+        self._result_cache: OrderedDict[Tuple[str, str, str, str], Tuple[float, AnalysisResult]] = OrderedDict()
         self._scan_cache: OrderedDict[str, Dict[str, Any]] = OrderedDict()
         self._scan_cache_lock = threading.Lock()
         self._job_lock = threading.Lock()
@@ -262,7 +262,7 @@ class WebAnalysisPipeline:
                 h.update(chunk)
         return h.hexdigest().lower()
 
-    def _get_result_cache(self, cache_key: Tuple[str, str, str]) -> Optional[AnalysisResult]:
+    def _get_result_cache(self, cache_key: Tuple[str, str, str, str]) -> Optional[AnalysisResult]:
         now = time.monotonic()
         expired = [k for k, (ts, _) in self._result_cache.items() if (now - ts) > SCAN_CACHE_TTL_S]
         for k in expired:
@@ -274,7 +274,7 @@ class WebAnalysisPipeline:
         self._result_cache[cache_key] = (now, entry[1])
         return entry[1]
 
-    def _put_result_cache(self, cache_key: Tuple[str, str, str], res: AnalysisResult) -> None:
+    def _put_result_cache(self, cache_key: Tuple[str, str, str, str], res: AnalysisResult) -> None:
         now = time.monotonic()
         expired = [k for k, (ts, _) in self._result_cache.items() if (now - ts) > SCAN_CACHE_TTL_S]
         for k in expired:
@@ -375,20 +375,59 @@ class WebAnalysisPipeline:
             )
         return pe_info, None
 
+    @staticmethod
+    def _apply_triage(
+        bundle: VersionedBundle,
+        *,
+        delta_z: float,
+        p_benign: float,
+        p_malware: float,
+        arch_key: str,
+        toolchain_tag: Optional[str],
+        seed_delta_zs: List[float],
+        triage_mode: str,
+    ) -> Tuple[str, List[str], float, float, float, List[str]]:
+        if triage_mode == "direct":
+            verdict = "MALWARE" if delta_z >= 0.0 else "BENIGN"
+            conf = p_malware if verdict == "MALWARE" else p_benign
+            return (
+                verdict,
+                [],
+                0.0,
+                0.0,
+                conf,
+                ["Direct model mode (delta_z >= 0; no REVIEW or toolchain overrides)."],
+            )
+        thr_pair = bundle.thresholds_by_arch.get(arch_key, bundle.thresholds_by_arch["x64"])
+        verdict, review_reasons = bundle.triage_from_logits(
+            delta_z=delta_z,
+            arch_key=arch_key,
+            toolchain_tag=toolchain_tag,
+            seed_delta_zs=seed_delta_zs,
+        )
+        conf = p_malware if verdict == "MALWARE" else (p_benign if verdict == "BENIGN" else max(p_malware, p_benign))
+        return verdict, review_reasons, float(thr_pair["low"]), float(thr_pair["high"]), conf, list(review_reasons)
+
     def analyze_binary(
         self,
         file_path: str,
         arm: Optional[str] = None,
         provided_graph: Optional[Tuple[np.ndarray, np.ndarray]] = None,
+        triage_mode: str = "calibrated",
     ) -> AnalysisResult:
+        if triage_mode not in ("calibrated", "direct"):
+            raise ValueError(f"Unsupported triage_mode '{triage_mode}'; use 'calibrated' or 'direct'.")
         with self._job_lock:
-            return self._analyze_binary_locked(file_path, arm=arm, provided_graph=provided_graph)
+            return self._analyze_binary_locked(
+                file_path, arm=arm, provided_graph=provided_graph, triage_mode=triage_mode
+            )
 
     def _analyze_binary_locked(
         self,
         file_path: str,
         arm: Optional[str] = None,
         provided_graph: Optional[Tuple[np.ndarray, np.ndarray]] = None,
+        triage_mode: str = "calibrated",
     ) -> AnalysisResult:
         t0 = time.perf_counter()
         arm = arm or self.config.inference.default_arm
@@ -409,7 +448,7 @@ class WebAnalysisPipeline:
                     reason=f"Cannot read binary (OS/AV lock): {exc}.",
                     pe_info={"is_pe": False, "error": str(exc)}, t0=t0,
                 )
-        cache_key = (sha256, model_arm_key, bundle.version)
+        cache_key = (sha256, model_arm_key, bundle.version, triage_mode)
         if provided_graph is None and sha256:
             cached_res = self._get_result_cache(cache_key)
             if cached_res is not None and ((not cached_res.scan_id) or self._touch_scan_cache(cached_res.scan_id)):
@@ -505,18 +544,20 @@ class WebAnalysisPipeline:
         mean_attn = pred["mean_attention"]
         model_time_ms = round((time.perf_counter() - t_mod0) * 1000.0, 3)
 
-        # 4. 3-way Triage (per-arch OOF-calibrated raw-logit thresholds + toolchain routing INFO)
+        # 4. Triage (calibrated v5.1 3-zone vs direct delta_z >= 0 model decision)
         toolchain_info = dict(pe_info.get("toolchain") or {})
-        thr_pair = bundle.thresholds_by_arch.get(arch_key, bundle.thresholds_by_arch["x64"])
-        verdict, review_reasons = bundle.triage_from_logits(
+        verdict, review_reasons, thr_low, thr_high, confidence, triage_warnings = self._apply_triage(
+            bundle,
             delta_z=delta_z,
+            p_benign=p_benign,
+            p_malware=p_malware,
             arch_key=arch_key,
             toolchain_tag=toolchain_info.get("toolchain_tag"),
             seed_delta_zs=pred["seed_delta_zs"],
+            triage_mode=triage_mode,
         )
-        confidence = p_malware if verdict == "MALWARE" else (p_benign if verdict == "BENIGN" else max(p_malware, p_benign))
-        if review_reasons:
-            warnings.extend(review_reasons)
+        if triage_warnings:
+            warnings.extend(triage_warnings)
         if arch_key == "x64":
             warnings.append(
                 self.config.notices.get("x64_confidence_notice")
@@ -574,7 +615,7 @@ class WebAnalysisPipeline:
             cache_hit=False,
             why_no_verdict=None,
             stages_completed=["pe_check", "cfg_extraction", "pcc_featurize", "gnn_inference"],
-            thresholds={"arch": arch_key, "low": float(thr_pair["low"]), "high": float(thr_pair["high"])},
+            thresholds={"arch": arch_key, "low": thr_low, "high": thr_high},
             seed_delta_zs=pred["seed_delta_zs"],
             scan_id=scan_id,
             top_attended_blocks=viz["top_attended_blocks"],
