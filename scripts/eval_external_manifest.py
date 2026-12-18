@@ -77,6 +77,33 @@ def _clean(v: Any) -> Any:
     return v
 
 
+def _prescreen_code(pe_info: Dict[str, Any], screening: Any) -> str:
+    """Mirror the production pre-screen gate order (no extraction)."""
+    if not pe_info.get("is_pe", False):
+        return "UNSUPPORTED_FORMAT"
+    raw_size_mb = float(pe_info.get("raw_size_mb") or (pe_info.get("file_size", 0) / (1024.0 * 1024.0)))
+    if raw_size_mb > screening.max_raw_pe_size_mb:
+        return "TOO_LARGE"
+    if pe_info.get("is_installer", False) and screening.abstain_on_installer:
+        return "INSTALLER"
+    if pe_info.get("is_frozen_script", False) and screening.abstain_on_frozen_script:
+        return "FROZEN_SCRIPT"
+    is_dotnet = bool(pe_info.get("is_dotnet", False))
+    is_mixed_mode = bool(pe_info.get("is_mixed_mode", False))
+    if is_dotnet and not is_mixed_mode and screening.abstain_on_managed_dotnet:
+        return "DOTNET"
+    if is_mixed_mode and screening.abstain_on_mixed_mode_cli:
+        return "MIXED_MODE_CLI"
+    if pe_info.get("is_dll", False) and screening.abstain_on_dll:
+        return "DLL"
+    arch_key = str(pe_info.get("arch_key", "unsupported"))
+    if arch_key not in ("x86", "x64") and screening.abstain_on_unsupported_arch:
+        return "UNSUPPORTED_ARCH"
+    if pe_info.get("is_packed", False) and screening.abstain_on_packed:
+        return "PACKED"
+    return ""
+
+
 def _load_completed(jsonl_path: Path) -> Dict[str, Dict[str, Any]]:
     done: Dict[str, Dict[str, Any]] = {}
     if not jsonl_path.exists():
@@ -248,6 +275,11 @@ def main() -> None:
     parser.add_argument("--tag", default="external")
     parser.add_argument("--no-resume", action="store_true")
     parser.add_argument("--limit", type=int, default=None)
+    parser.add_argument(
+        "--prescreen-only",
+        action="store_true",
+        help="Only run the static PE pre-screen (fast; no angr) and write external_<tag>_prescreen.csv",
+    )
     args = parser.parse_args()
 
     manifest_path = args.manifest.expanduser().resolve()
@@ -283,6 +315,43 @@ def main() -> None:
     records = df.to_dict(orient="records")
     if args.limit is not None:
         records = records[: args.limit]
+
+    if args.prescreen_only:
+        from src.models.abstention import StaticPEInspector  # noqa: E402
+        from src.web.config import WebAppConfig  # noqa: E402
+
+        cfg = WebAppConfig.load()
+        rows: List[Dict[str, Any]] = []
+        for rec in records:
+            rec = {k: _clean(v) for k, v in rec.items()}
+            raw_path = Path(str(rec["raw_path"]))
+            if not raw_path.is_absolute():
+                raw_path = data_root / raw_path
+            pe_info = StaticPEInspector.inspect_pe(str(raw_path))
+            code = _prescreen_code(pe_info, cfg.screening) if raw_path.exists() else "FILE_MISSING"
+            actual_sha = _sha256_file(raw_path) if raw_path.exists() else str(rec.get("sha256") or "").lower()
+            rows.append(
+                {
+                    "sha256": actual_sha,
+                    "filename": raw_path.name,
+                    "label": rec.get("label"),
+                    "class": rec.get("class"),
+                    "raw_path": str(rec.get("raw_path")),
+                    "prescreen_abstention_code": code or "PASS",
+                    "arch_key": pe_info.get("arch_key", ""),
+                    "is_packed": bool(pe_info.get("is_packed", False)),
+                    "is_dll": bool(pe_info.get("is_dll", False)),
+                    "is_dotnet": bool(pe_info.get("is_dotnet", False)),
+                    "packed_reason": pe_info.get("packed_reason", ""),
+                    "max_section_entropy": pe_info.get("max_section_entropy"),
+                }
+            )
+        out_csv = output_dir / f"external_{args.tag}_prescreen.csv"
+        pd.DataFrame(rows).to_csv(out_csv, index=False)
+        codes = Counter(r["prescreen_abstention_code"] for r in rows)
+        print(f"[ExternalEval] Wrote pre-screen table -> {out_csv}", flush=True)
+        print(f"[ExternalEval] counts={dict(codes)}", flush=True)
+        return
 
     completed = _load_completed(out_jsonl)
     done_paths = {str(r.get("raw_path")) for r in completed.values()}
