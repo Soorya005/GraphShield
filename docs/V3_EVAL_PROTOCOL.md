@@ -42,3 +42,12 @@
 
 ## 3. Source / Era Confound Disclosure
 In [protocol_splits_v3.csv](file:///c:/Users/SOORYA/projects/major%20project/malware/data_v3/manifests/protocol_splits_v3.csv), **sample source and PE compilation era remain perfectly aligned with class label** (benign = Microsoft OS/VS + third-party official releases; malware = `MalwareBazaar` + `theZoo`). Consequently, all `v3` CV and holdout metrics measure **in-cohort shortcut/confound removal and comparative behavior under uniform CFG extraction — not unconstrained real-world deployment performance.**
+
+---
+
+## 4. Operating-Point Selection Rule (3-Zone Triage Sweep)
+- **Zero-leakage threshold selection:** Per-architecture 3-zone thresholds `(low, high)` (`x86`, `x64`) are selected **strictly on cross-fitted 5-fold OOF CV predictions** (`outputs_v5/oof_predictions_v3_seed{43,44,45}.csv`; for each fold $k \in \{0..4\}$, `(low, high)` are fit on `fold != k` and evaluated on the held-out ensemble mean `mean_dz` of `fold == k`).
+- **Selection objective and constraints (per architecture):** Maximize **cross-fitted OOF accepted coverage** (`(n_benign_verdict + n_malware_verdict) / n`) subject to:
+  1. **Accepted FPR $\le 2.0\%$** (`FP_malware_zone / (FP_malware_zone + TN_benign_zone) <= 0.02`), and
+  2. **Accepted TPR $\ge 95.0\%$** (`TP_malware_zone / (TP_malware_zone + FN_benign_zone) >= 0.95`).
+- **Single-shot holdout reporting:** `canonical_test`, `holdout_x64_benign_fpr`, `holdout_v2_third_party`, `holdout_v3_toolchain`, `holdout_v4_third_party`, `sealed_benign`, `sealed_malware`, and `DikeDataset` (full and leak-free cohorts) are **reported once** for the locked OOF-selected operating point(s) and are **never** inspected or used to choose `(low, high)`.
