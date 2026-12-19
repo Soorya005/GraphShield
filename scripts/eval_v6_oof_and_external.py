@@ -36,6 +36,7 @@ from scripts.train_v6_uniform import (  # noqa: E402
     SVD_V6_PATH,
     VALID_STATUSES,
     _assert_v6_protocol_and_quarantine,
+    _bind_v6_stage1_dir,
 )
 from src.web.bundle import REVIEW_TOOLCHAIN_TAGS  # noqa: E402
 
@@ -70,8 +71,9 @@ def load_v6_oof_ensemble(splits_df: pd.DataFrame) -> pd.DataFrame:
     ens["seed_spread"] = dz_mat.max(axis=1) - dz_mat.min(axis=1)
     ens["mean_prob"] = ens[[f"prob_{s}" for s in SEEDS]].mean(axis=1)
 
-    meta = splits_df[["sha256", "vendor_group", "toolchain_tag", "is_older_or_other_linker", "linker_ver", "v3_cohort"]].copy()
+    meta = splits_df[["sha256", "vendor_group", "toolchain_tag", "linker_ver", "v3_cohort"]].copy()
     meta["sha_l"] = meta["sha256"].astype(str).str.lower()
+    meta["is_older_or_other_linker"] = ~meta["linker_ver"].astype(str).str.startswith("14.")
     ens = ens.merge(meta.drop(columns=["sha256"]), on="sha_l", how="left")
     return ens
 
@@ -256,8 +258,9 @@ def score_split_ensemble(splits_df: pd.DataFrame, split_name: str, svd: Any) -> 
     ens["seed_spread"] = dz_mat.max(axis=1) - dz_mat.min(axis=1)
     ens["mean_prob"] = ens[[f"prob_{s}" for s in SEEDS]].mean(axis=1)
 
-    meta = splits_df[["sha256", "vendor_group", "toolchain_tag", "is_older_or_other_linker", "linker_ver", "v3_cohort"]].copy()
+    meta = splits_df[["sha256", "vendor_group", "toolchain_tag", "linker_ver", "v3_cohort"]].copy()
     meta["sha_l"] = meta["sha256"].astype(str).str.lower()
+    meta["is_older_or_other_linker"] = ~meta["linker_ver"].astype(str).str.startswith("14.")
     return ens.merge(meta.drop(columns=["sha256"]), on="sha_l", how="left")
 
 
@@ -299,6 +302,7 @@ def main() -> None:
     parser.add_argument("--run-external", action="store_true", help="Also run single-shot external_test_v6 & holdout eval.")
     args = parser.parse_args()
 
+    _bind_v6_stage1_dir()
     splits_df = pd.read_csv(SPLITS_V6, low_memory=False)
     splits_df["sha256"] = splits_df["sha256"].astype(str).str.lower()
     _assert_v6_protocol_and_quarantine(splits_df)
