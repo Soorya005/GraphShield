@@ -56,3 +56,71 @@ def test_live_upx_unpack_if_available(tmp_path: Path):
     res = safe_upx_unpack(str(demo), str(tmp_path / "live"), upx_bin=upx)
     assert res.ok and res.unpacked_pe_info is not None
     assert not res.unpacked_pe_info.get("is_packed")
+
+
+def test_pipeline_opt_in_upx_unpack(tmp_path: Path, monkeypatch):
+    from src.models.upx_unpacker import UPXUnpackResult
+    from src.web.config import WebAppConfig
+    from src.web.pipeline import WebAnalysisPipeline
+
+    packed_pe = tmp_path / "packed_upx.exe"
+    packed_pe.write_bytes(_minimal_pe_bytes())
+    unpacked_pe = tmp_path / "unpacked_upx.exe"
+    unpacked_pe.write_bytes(_minimal_pe_bytes())
+
+    cfg = WebAppConfig.load()
+    assert cfg.screening.unpack_upx is False
+    pipe_default = WebAnalysisPipeline(cfg)
+
+    def _fake_inspect(path: str, max_raw_pe_size_mb: float = 15.0):
+        is_packed = Path(path) == packed_pe
+        return {
+            "is_pe": True,
+            "file_size": 512,
+            "raw_size_mb": 0.001,
+            "too_large": False,
+            "is_installer": False,
+            "is_frozen_script": False,
+            "is_dotnet": False,
+            "is_mixed_mode": False,
+            "is_dll": False,
+            "arch_key": "x64",
+            "architecture": "x64",
+            "is_packed": is_packed,
+            "packed_reason": "packer_section:upx1" if is_packed else None,
+            "section_names": ["UPX0", "UPX1"] if is_packed else [".text"],
+            "toolchain": {"toolchain_tag": "msvc_rich"},
+        }
+
+    monkeypatch.setattr("src.web.pipeline.StaticPEInspector.inspect_pe", _fake_inspect)
+    ab = pipe_default.analyze_binary(str(packed_pe))
+    assert ab.is_abstention and ab.abstention_code == "PACKED"
+
+    cfg_opt = WebAppConfig.load()
+    cfg_opt.screening.unpack_upx = True
+    pipe_opt = WebAnalysisPipeline(cfg_opt)
+
+    monkeypatch.setattr(
+        "src.web.pipeline.safe_upx_unpack",
+        lambda src, wdir, max_unpacked_mb=15.0: UPXUnpackResult(
+            ok=True, reason="unpacked_clean", unpacked_path=str(unpacked_pe), unpacked_pe_info=_fake_inspect(str(unpacked_pe))
+        ),
+    )
+    import numpy as np
+    seen_paths = []
+
+    def _fake_extract(bundle, *, cfg_dict=None, file_path="", **_kw):
+        seen_paths.append(file_path)
+        return {
+            "x": np.zeros((4, 44), dtype=np.float32),
+            "edge_index": np.array([[0, 1, 2], [1, 2, 3]], dtype=np.int64),
+            "raw_nodes": [{"address": hex(0x401000 + i * 16), "size": 8, "mnemonics": ["mov", "ret"]} for i in range(4)],
+            "angr_time_s": 0.1,
+            "featurize_time_s": 0.01,
+        }
+
+    monkeypatch.setattr("src.web.pipeline.extract_and_featurize", _fake_extract)
+    res = pipe_opt.analyze_binary(str(packed_pe))
+    assert res.decision == "PREDICTED"
+    assert "UPX_UNPACKED_STATIC" in res.warnings
+    assert seen_paths == [str(unpacked_pe)]

@@ -1,0 +1,67 @@
+{
+  "dnfile_installed": false,
+  "dll_prototype": {
+    "results": [
+      {
+        "path": "/mnt/c/Windows/System32/version.dll",
+        "file_size": 55192,
+        "export_count": 15,
+        "seeded_starts": 16,
+        "entry_only_nodes": 796,
+        "entry_only_edges": 1120,
+        "entry_only_s": 0.556,
+        "export_seeded_nodes": 796,
+        "export_seeded_edges": 1120,
+        "export_seeded_s": 0.414
+      },
+      {
+        "path": "/mnt/c/Windows/System32/ws2_32.dll",
+        "file_size": 549424,
+        "export_count": 195,
+        "seeded_starts": 192,
+        "entry_only_nodes": 21778,
+        "entry_only_edges": 34632,
+        "entry_only_s": 20.171,
+        "export_seeded_nodes": 21777,
+        "export_seeded_edges": 34643,
+        "export_seeded_s": 25.441
+      }
+    ],
+    "conclusion": "Export-seeded CFGFast works statically via pefile DIRECTORY_ENTRY_EXPORT + angr function_starts; requires separate DLL-labeled training data (v7) because v5/v6 models are EXE-only."
+  },
+  "dotnet_readiness": {
+    "results": [
+      {
+        "path": "/mnt/c/Windows/Microsoft.NET/Framework64/v4.0.30319/InstallUtil.exe",
+        "file_size": 35184,
+        "has_clr_descriptor": true,
+        "clr": {
+          "major_runtime": 2,
+          "minor_runtime": 5,
+          "flags": "0x9",
+          "il_only": true,
+          "metadata_rva": "0x22e8",
+          "metadata_size": 19068,
+          "entry_point_token": "0x6000004"
+        },
+        "angr_native_stub_nodes": 0
+      },
+      {
+        "path": "/mnt/c/Windows/Microsoft.NET/Framework64/v4.0.30319/RegAsm.exe",
+        "file_size": 63360,
+        "has_clr_descriptor": true,
+        "clr": {
+          "major_runtime": 2,
+          "minor_runtime": 5,
+          "flags": "0x9",
+          "il_only": true,
+          "metadata_rva": "0x41a4",
+          "metadata_size": 28820,
+          "entry_point_token": "0x6000012"
+        },
+        "angr_native_stub_nodes": 0
+      }
+    ],
+    "conclusion": "CLR metadata and EntryPointToken are detectable via pefile without new dependencies, but full CIL bytecode CFG extraction requires dnfile/dncil and a dedicated CIL model (v7+)."
+  }
+}

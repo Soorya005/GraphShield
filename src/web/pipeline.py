@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import tempfile
 import threading
 import time
 import uuid
@@ -31,6 +32,7 @@ from src.models.abstention import (
     StaticPEInspector,
 )
 from src.models.explainer import GraphShieldExplainer
+from src.models.upx_unpacker import is_upx_candidate, safe_upx_unpack
 from .bundle import VersionedBundle, extract_and_featurize, predict_ensemble_with_attention
 from .cfg_viz import build_cfg_explainability
 from .config import WebAppConfig
@@ -461,54 +463,87 @@ class WebAnalysisPipeline:
                     warnings=list(dict.fromkeys([*cached_res.warnings, "SHA256_CACHE_HIT"])),
                 )
 
-        # 1. Static PE Pre-Screening (INFO + early abstention gates)
-        pe_info, abstain_res = self._prescreen_binary(p, arm=arm, t0=t0, sha256=sha256)
-        if abstain_res is not None:
-            return abstain_res
-        is_dotnet = bool(pe_info.get("is_dotnet", False))
-        is_mixed_mode = bool(pe_info.get("is_mixed_mode", False))
-        arch_key = str(pe_info.get("arch_key", "unsupported"))
-
-        # 2. Shared CFG Acquisition & Featurization
-        angr_time_s, featurize_time_s = 0.0, 0.0
+        # 1. Static PE Pre-Screening (INFO + early abstention gates + opt-in static UPX unpack)
         extra_warnings: List[str] = []
-        raw_nodes: List[Dict[str, Any]] = []
-        if provided_graph is not None:
-            x, edge_index = provided_graph
-        else:
-            cached_cfg, is_red = self._find_cached_cfg(p, sha256=sha256)
-            timeout_s = (
-                self.config.inference.angr_timeout_x86_s
-                if arch_key == "x86"
-                else self.config.inference.angr_timeout_x64_s
-            )
-            feat_res = extract_and_featurize(
-                bundle,
-                cfg_dict=cached_cfg,
-                file_path=str(p),
-                reduce_pcc=True,
-                is_already_reduced=is_red,
-                timeout_s=timeout_s,
-                memory_cap_mb=self.config.inference.memory_cap_mb,
-                max_nodes_abstain=self.config.screening.max_nodes_abstain,
-            )
-            angr_time_s = float(feat_res.get("angr_time_s", 0.0))
-            featurize_time_s = float(feat_res.get("featurize_time_s", 0.0))
-            if feat_res.get("error_code"):
-                return self._abstain_result(
-                    filename=filename, arm=arm,
-                    code=str(feat_res["error_code"]),
-                    reason=str(feat_res["error_reason"]),
-                    pe_info=pe_info, t0=t0,
-                    angr_time_s=angr_time_s, featurize_time_s=featurize_time_s,
+        tmp_ctx: Optional[tempfile.TemporaryDirectory] = None
+        analysis_path = p
+        cfg_sha = sha256
+        try:
+            pe_info, abstain_res = self._prescreen_binary(p, arm=arm, t0=t0, sha256=sha256)
+            if (
+                abstain_res is not None
+                and abstain_res.abstention_code == "PACKED"
+                and self.config.screening.unpack_upx
+                and provided_graph is None
+                and is_upx_candidate(pe_info)
+            ):
+                tmp_ctx = tempfile.TemporaryDirectory(prefix="gs_upx_")
+                upx_res = safe_upx_unpack(
+                    str(p), tmp_ctx.name, max_unpacked_mb=self.config.screening.max_raw_pe_size_mb
                 )
-            x = feat_res["x"]
-            edge_index = feat_res["edge_index"]
-            raw_nodes = feat_res.get("raw_nodes") or []
-            if cached_cfg is not None:
-                extra_warnings.append("CACHED_CFG_USED")
+                if upx_res.ok and upx_res.unpacked_path:
+                    analysis_path = Path(upx_res.unpacked_path)
+                    cfg_sha = self._sha256_file(analysis_path)
+                    extra_warnings.append("UPX_UNPACKED_STATIC")
+                    pe_info, abstain_res = self._prescreen_binary(
+                        analysis_path, arm=arm, t0=t0, sha256=sha256
+                    )
+                    if abstain_res is not None:
+                        abstain_res.filename = filename
+                        abstain_res.warnings = list(dict.fromkeys([*abstain_res.warnings, *extra_warnings]))
+                        return abstain_res
+                else:
+                    extra_warnings.append(f"UPX_UNPACK_SKIPPED ({upx_res.reason})")
+                    abstain_res.warnings = list(dict.fromkeys([*abstain_res.warnings, *extra_warnings]))
+                    return abstain_res
+            if abstain_res is not None:
+                return abstain_res
+            is_dotnet = bool(pe_info.get("is_dotnet", False))
+            is_mixed_mode = bool(pe_info.get("is_mixed_mode", False))
+            arch_key = str(pe_info.get("arch_key", "unsupported"))
+
+            # 2. Shared CFG Acquisition & Featurization
+            angr_time_s, featurize_time_s = 0.0, 0.0
+            raw_nodes: List[Dict[str, Any]] = []
+            if provided_graph is not None:
+                x, edge_index = provided_graph
             else:
-                extra_warnings.append(f"LIVE_ANGR_EXTRACTED ({angr_time_s}s)")
+                cached_cfg, is_red = self._find_cached_cfg(analysis_path, sha256=cfg_sha)
+                timeout_s = (
+                    self.config.inference.angr_timeout_x86_s
+                    if arch_key == "x86"
+                    else self.config.inference.angr_timeout_x64_s
+                )
+                feat_res = extract_and_featurize(
+                    bundle,
+                    cfg_dict=cached_cfg,
+                    file_path=str(analysis_path),
+                    reduce_pcc=True,
+                    is_already_reduced=is_red,
+                    timeout_s=timeout_s,
+                    memory_cap_mb=self.config.inference.memory_cap_mb,
+                    max_nodes_abstain=self.config.screening.max_nodes_abstain,
+                )
+                angr_time_s = float(feat_res.get("angr_time_s", 0.0))
+                featurize_time_s = float(feat_res.get("featurize_time_s", 0.0))
+                if feat_res.get("error_code"):
+                    return self._abstain_result(
+                        filename=filename, arm=arm,
+                        code=str(feat_res["error_code"]),
+                        reason=str(feat_res["error_reason"]),
+                        pe_info=pe_info, warnings=list(extra_warnings), t0=t0,
+                        angr_time_s=angr_time_s, featurize_time_s=featurize_time_s,
+                    )
+                x = feat_res["x"]
+                edge_index = feat_res["edge_index"]
+                raw_nodes = feat_res.get("raw_nodes") or []
+                if cached_cfg is not None:
+                    extra_warnings.append("CACHED_CFG_USED")
+                else:
+                    extra_warnings.append(f"LIVE_ANGR_EXTRACTED ({angr_time_s}s)")
+        finally:
+            if tmp_ctx is not None:
+                tmp_ctx.cleanup()
 
         n_nodes = int(x.shape[0])
         n_edges = int(edge_index.shape[1])

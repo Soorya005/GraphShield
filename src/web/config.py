@@ -62,6 +62,7 @@ class ScreeningConfig:
     abstain_on_installer: bool = True
     abstain_on_frozen_script: bool = True
     abstain_on_packed: bool = True
+    unpack_upx: bool = False
     abstain_on_unsupported_arch: bool = True
     abstain_on_empty_cfg: bool = True
     abstain_on_degenerate_stub: bool = True

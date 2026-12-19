@@ -1,0 +1,1111 @@
+{
+  "summary": {
+    "n_timeout_tested": 30,
+    "n_parity_tested": 6,
+    "note": "v6_cv only (external_test_v6 excluded); bounded variants are candidates for v7 full re-extraction only.",
+    "variant_recovery": {
+      "text_only_dr_true": {
+        "recovered": 3,
+        "still_timeout": 27,
+        "errors": 0,
+        "recovery_rate": 0.1,
+        "median_elapsed_s": 76.059,
+        "median_nodes": 55201
+      },
+      "no_complete_dr_false": {
+        "recovered": 5,
+        "still_timeout": 25,
+        "errors": 0,
+        "recovery_rate": 0.1667,
+        "median_elapsed_s": 99.028,
+        "median_nodes": 75059
+      },
+      "text_only_dr_false": {
+        "recovered": 4,
+        "still_timeout": 26,
+        "errors": 0,
+        "recovery_rate": 0.1333,
+        "median_elapsed_s": 103.85,
+        "median_nodes": 74764
+      }
+    }
+  },
+  "timeout_samples": [
+    {
+      "sha256": "38d78384e616a8b1f43f8b32104b51ccfa71114223672cff1ca522c6a1621a14",
+      "filename": "tldr.exe",
+      "architecture": "x64",
+      "toolchain_tag": "go_buildinfo",
+      "file_size": 12090880,
+      "timeout_cap_s": 120,
+      "variants": {
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "a5e46d68796b033d3ffc67b1938664b6de3dc0edcdaf499f8d62f207b1c0ba28",
+      "filename": "oxfmt-x86_64-pc-windows-msvc.exe",
+      "architecture": "x64",
+      "toolchain_tag": "rust_msvc",
+      "file_size": 6936064,
+      "timeout_cap_s": 120,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "709cc2b756d220128727042bdeaec383f7d42eecc5421bc4a44df9c5c1519d46",
+      "filename": "feroxbuster.exe",
+      "architecture": "x86",
+      "toolchain_tag": "rust_gnu",
+      "file_size": 7337984,
+      "timeout_cap_s": 60,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "2f6fee70694cefb1c7aee2694649fa5b29eefe6ad002cbffaa79b34cd5820b91",
+      "filename": "sacad.exe",
+      "architecture": "x64",
+      "toolchain_tag": "rust_gnu",
+      "file_size": 9673863,
+      "timeout_cap_s": 120,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "5725728fbc75d63f90850c9d56811dc4f8f2bf5b2d90c8e70131e693b4725266",
+      "filename": "zbarcam.exe",
+      "architecture": "x86",
+      "toolchain_tag": "gcc_mingw",
+      "file_size": 2523955,
+      "timeout_cap_s": 60,
+      "variants": {
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "d38f48dd60de6b10f9a132718ccbfddc171a7a7d1cc88ef2e4ce73c0c43dcd5f",
+      "filename": "Everything.exe",
+      "architecture": "x86",
+      "toolchain_tag": "msvc_rich",
+      "file_size": 1785000,
+      "timeout_cap_s": 60,
+      "variants": {
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "4ff4d81950f88c2cf734a5a845c00ca3c52950f68b6588a3e803a37b03ac54b2",
+      "filename": "ect.exe",
+      "architecture": "x64",
+      "toolchain_tag": "gcc_mingw",
+      "file_size": 2099200,
+      "timeout_cap_s": 120,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "17999f4475938ccb1f6081e093f5122e3a1d307bd568065ff1471058ee754a09",
+      "filename": "aichat.exe",
+      "architecture": "x86",
+      "toolchain_tag": "rust_msvc",
+      "file_size": 10086400,
+      "timeout_cap_s": 60,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "0493eeb0aea3759c3f50574d3bac9432690c3ef69bd0a83a1461d24090658d45",
+      "filename": "fvm.exe",
+      "architecture": "x64",
+      "toolchain_tag": "non_rich_other",
+      "file_size": 9056768,
+      "timeout_cap_s": 120,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "e4fb44b559bd8a7d3749d101744cfed41e020e3ea79ff13ac817dafdd0e30607",
+      "filename": "ascii-image-converter.exe",
+      "architecture": "x86",
+      "toolchain_tag": "go_buildinfo",
+      "file_size": 9585664,
+      "timeout_cap_s": 60,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "72d29fbec4cb747c59366ddf91ded0ecb2152d5b549a6c9c99ad3cca9ced706e",
+      "filename": "sendmail.exe",
+      "architecture": "x86",
+      "toolchain_tag": "delphi_fpc",
+      "file_size": 932864,
+      "timeout_cap_s": 60,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "dce2ec300562dde02c9e389fe28b8b7f11e26e452bac77be6a85c86d3fadcbff",
+      "filename": "zsh-patina.exe",
+      "architecture": "x64",
+      "toolchain_tag": "msys2_dll",
+      "file_size": 4437187,
+      "timeout_cap_s": 120,
+      "variants": {
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "bf615d2bc68bed1734024ad9a14ca32b13919c8caab9991a8f988071ae765373",
+      "filename": "ksnip.exe",
+      "architecture": "x64",
+      "toolchain_tag": "qt_cpp",
+      "file_size": 2088960,
+      "timeout_cap_s": 120,
+      "variants": {
+        "no_complete_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 73.282,
+          "num_nodes": 55201,
+          "num_edges": 86311,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_true": {
+          "status": "SUCCESS",
+          "elapsed_s": 76.059,
+          "num_nodes": 55201,
+          "num_edges": 86311,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 113.391,
+          "num_nodes": 59136,
+          "num_edges": 48292,
+          "exec_regions_count": 1
+        }
+      }
+    },
+    {
+      "sha256": "1482b90990deeb0d88dd79ae184a5101a285fd69990f29e786b8ef08784aa01f",
+      "filename": "aren.exe",
+      "architecture": "x64",
+      "toolchain_tag": "delphi_fpc",
+      "file_size": 9185192,
+      "timeout_cap_s": 120,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "975fbed632361ba97ce9c550407141ddfe74c1a4c6769bd60b8fe09c90dbc494",
+      "filename": "luau-analyze.exe",
+      "architecture": "x64",
+      "toolchain_tag": "msvc_rich",
+      "file_size": 3803136,
+      "timeout_cap_s": 120,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "9502eb87fd66162b68471e3d0e866858bf501d7260325fb4c5683e05055744d1",
+      "filename": "ascii-image-converter.exe",
+      "architecture": "x64",
+      "toolchain_tag": "go_buildinfo",
+      "file_size": 9933312,
+      "timeout_cap_s": 120,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "8cd1262b4edac2df219448d3450ff8e810c775e8025cdbe5e031d8f5efd55db8",
+      "filename": "dovi_tool.exe",
+      "architecture": "x64",
+      "toolchain_tag": "rust_msvc",
+      "file_size": 3356672,
+      "timeout_cap_s": 120,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "7f5adc3b7c7e952716cbe69b3dc9c1b4ba622167ed3a65ceeb2251a1e9bd4600",
+      "filename": "nixpacks.exe",
+      "architecture": "x86",
+      "toolchain_tag": "rust_gnu",
+      "file_size": 8358400,
+      "timeout_cap_s": 60,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "b60f25d0e5844b41335d54db66dc887fb9ba0b12fab94be1755375529b6e7e9d",
+      "filename": "ortie.exe",
+      "architecture": "x64",
+      "toolchain_tag": "rust_gnu",
+      "file_size": 5476660,
+      "timeout_cap_s": 120,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "591950615b25aca5870388fba2cebbdb3d6ff45a17b3be4c4693dac8e0592547",
+      "filename": "tikzit.exe",
+      "architecture": "x86",
+      "toolchain_tag": "gcc_mingw",
+      "file_size": 1335310,
+      "timeout_cap_s": 60,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "fbd49d81241dffa7563e3909d36aa2ccac2c300bf9eefdb27cad8149e80ada22",
+      "filename": "HTTP_Downloader.exe",
+      "architecture": "x86",
+      "toolchain_tag": "msvc_rich",
+      "file_size": 533504,
+      "timeout_cap_s": 60,
+      "variants": {
+        "no_complete_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 48.446,
+          "num_nodes": 33565,
+          "num_edges": 59271,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_true": {
+          "status": "SUCCESS",
+          "elapsed_s": 51.556,
+          "num_nodes": 33565,
+          "num_edges": 59271,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 47.942,
+          "num_nodes": 33538,
+          "num_edges": 32445,
+          "exec_regions_count": 1
+        }
+      }
+    },
+    {
+      "sha256": "5571c273c56763958d357899d97f788f5b71b4525d01594d545431973d42b239",
+      "filename": "logstalgia.exe",
+      "architecture": "x64",
+      "toolchain_tag": "gcc_mingw",
+      "file_size": 1405440,
+      "timeout_cap_s": 120,
+      "variants": {
+        "no_complete_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 99.028,
+          "num_nodes": 75059,
+          "num_edges": 112390,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_true": {
+          "status": "SUCCESS",
+          "elapsed_s": 99.89,
+          "num_nodes": 75056,
+          "num_edges": 112389,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "57ab63fe7317d904dd7c1326f7eefb1fc4390975f5239c261406f763b743f9e5",
+      "filename": "oxfmt-i686-pc-windows-msvc.exe",
+      "architecture": "x86",
+      "toolchain_tag": "rust_msvc",
+      "file_size": 6086656,
+      "timeout_cap_s": 60,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "a7e83d1111395010fbf34cc3972fcce106c83b70f54fcdfe999072b9f04293f5",
+      "filename": "git-lfs.exe",
+      "architecture": "x86",
+      "toolchain_tag": "go_buildinfo",
+      "file_size": 13203232,
+      "timeout_cap_s": 60,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "b72bac8e783a9d320811d25468d8970f9ec3bf4e89a35ad13b17d30382036a15",
+      "filename": "FSRecorder.exe",
+      "architecture": "x86",
+      "toolchain_tag": "delphi_fpc",
+      "file_size": 5990336,
+      "timeout_cap_s": 60,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 60.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "a0a6a8296beddcf83efde6c5f0b9a531923784296928277036b9f4d6242aa697",
+      "filename": "redis-check-aof.exe",
+      "architecture": "x64",
+      "toolchain_tag": "msys2_dll",
+      "file_size": 7393074,
+      "timeout_cap_s": 120,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "50ef1446dc1127f724f68db67ef4514c4579147e51d5b0a7a35cf8998e24c60d",
+      "filename": "Notepad4.exe",
+      "architecture": "x64",
+      "toolchain_tag": "delphi_fpc",
+      "file_size": 3130880,
+      "timeout_cap_s": 120,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 101.161,
+          "num_nodes": 97935,
+          "num_edges": 142867,
+          "exec_regions_count": 1
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "f191f756996a14a11e5445fa7103d302efd510cf2fbf920e6c0c8ed51d512e36",
+      "filename": "everything.exe",
+      "architecture": "x64",
+      "toolchain_tag": "msvc_rich",
+      "file_size": 2272424,
+      "timeout_cap_s": 120,
+      "variants": {
+        "no_complete_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 104.755,
+          "num_nodes": 118078,
+          "num_edges": 197290,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "791c07e8fbb1e313d588d473a6d9f57d862b0f434e1e8459933811f36388fa6a",
+      "filename": "trzsz.exe",
+      "architecture": "x64",
+      "toolchain_tag": "go_buildinfo",
+      "file_size": 7625216,
+      "timeout_cap_s": 120,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "text_only_dr_false": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        }
+      }
+    },
+    {
+      "sha256": "fb118fe030ebfa72f32b95a2475526e781de6f0270a68105e77a3733b7e6c4b0",
+      "filename": "divoom-cli.exe",
+      "architecture": "x64",
+      "toolchain_tag": "rust_msvc",
+      "file_size": 3064304,
+      "timeout_cap_s": 120,
+      "variants": {
+        "text_only_dr_true": {
+          "status": "TIMEOUT",
+          "elapsed_s": 120.0,
+          "num_nodes": 0,
+          "num_edges": 0
+        },
+        "no_complete_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 112.241,
+          "num_nodes": 88984,
+          "num_edges": 137769,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 106.538,
+          "num_nodes": 90392,
+          "num_edges": 126532,
+          "exec_regions_count": 1
+        }
+      }
+    }
+  ],
+  "parity_controls": [
+    {
+      "sha256": "91afebfe8eae34bbffa40da25a66aed68a3b6fffa4c43846e7bba251135194e7",
+      "filename": "ios_webkit_debug_proxy.exe",
+      "architecture": "x64",
+      "toolchain_tag": "gcc_mingw",
+      "file_size": 882812,
+      "variants": {
+        "baseline": {
+          "status": "SUCCESS",
+          "elapsed_s": 10.756,
+          "num_nodes": 9434,
+          "num_edges": 14062,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_true": {
+          "status": "SUCCESS",
+          "elapsed_s": 10.48,
+          "num_nodes": 9434,
+          "num_edges": 14062,
+          "exec_regions_count": 1
+        },
+        "no_complete_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 10.344,
+          "num_nodes": 9434,
+          "num_edges": 14062,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 11.058,
+          "num_nodes": 9275,
+          "num_edges": 11836,
+          "exec_regions_count": 1
+        }
+      }
+    },
+    {
+      "sha256": "55b15ab8f71d024a66ad37da76231b77fee917833ec2179003743a26a4a9afcb",
+      "filename": "Color_Sustainer.exe",
+      "architecture": "x86",
+      "toolchain_tag": "qt_cpp",
+      "file_size": 196608,
+      "variants": {
+        "baseline": {
+          "status": "SUCCESS",
+          "elapsed_s": 9.567,
+          "num_nodes": 8413,
+          "num_edges": 12499,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_true": {
+          "status": "SUCCESS",
+          "elapsed_s": 9.731,
+          "num_nodes": 8413,
+          "num_edges": 12499,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 6.747,
+          "num_nodes": 7910,
+          "num_edges": 6624,
+          "exec_regions_count": 1
+        },
+        "no_complete_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 9.527,
+          "num_nodes": 8413,
+          "num_edges": 12499,
+          "exec_regions_count": 1
+        }
+      }
+    },
+    {
+      "sha256": "0e6b6910c0e0a8643d0bee7edb72f27d461c1dc5535fb48625319df9fe8c55bd",
+      "filename": "listing.exe",
+      "architecture": "x86",
+      "toolchain_tag": "non_rich_other",
+      "file_size": 4608,
+      "variants": {
+        "baseline": {
+          "status": "SUCCESS",
+          "elapsed_s": 0.346,
+          "num_nodes": 371,
+          "num_edges": 555,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_true": {
+          "status": "SUCCESS",
+          "elapsed_s": 0.341,
+          "num_nodes": 371,
+          "num_edges": 555,
+          "exec_regions_count": 1
+        },
+        "no_complete_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 0.308,
+          "num_nodes": 371,
+          "num_edges": 555,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 0.293,
+          "num_nodes": 361,
+          "num_edges": 501,
+          "exec_regions_count": 1
+        }
+      }
+    },
+    {
+      "sha256": "e016dc1fd7f4823757a56f437c921d28ffcf172a2b4887de7d3fff556e7d05a2",
+      "filename": "setpci.exe",
+      "architecture": "x86",
+      "toolchain_tag": "gcc_mingw",
+      "file_size": 143280,
+      "variants": {
+        "baseline": {
+          "status": "SUCCESS",
+          "elapsed_s": 4.176,
+          "num_nodes": 6684,
+          "num_edges": 10044,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_true": {
+          "status": "SUCCESS",
+          "elapsed_s": 4.265,
+          "num_nodes": 6684,
+          "num_edges": 10044,
+          "exec_regions_count": 1
+        },
+        "no_complete_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 4.003,
+          "num_nodes": 6684,
+          "num_edges": 10044,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 3.423,
+          "num_nodes": 6602,
+          "num_edges": 9039,
+          "exec_regions_count": 1
+        }
+      }
+    },
+    {
+      "sha256": "3efc5930b8aeb3ca7624d2bfa9a1101ac7a7ee5d07fc4a3114d6d4f02e27c27c",
+      "filename": "redis-benchmark.exe",
+      "architecture": "x64",
+      "toolchain_tag": "msys2_dll",
+      "file_size": 609254,
+      "variants": {
+        "baseline": {
+          "status": "SUCCESS",
+          "elapsed_s": 6.038,
+          "num_nodes": 9428,
+          "num_edges": 14225,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_true": {
+          "status": "SUCCESS",
+          "elapsed_s": 6.135,
+          "num_nodes": 9428,
+          "num_edges": 14225,
+          "exec_regions_count": 1
+        },
+        "no_complete_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 6.718,
+          "num_nodes": 9428,
+          "num_edges": 14225,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 9.273,
+          "num_nodes": 9313,
+          "num_edges": 12590,
+          "exec_regions_count": 1
+        }
+      }
+    },
+    {
+      "sha256": "22cad4f87c7b063bfe8651cca88fa51bf9b172f53a3f988065abb0ba4ae4965c",
+      "filename": "TrafficMonitor.exe",
+      "architecture": "x64",
+      "toolchain_tag": "msvc_rich",
+      "file_size": 1934336,
+      "variants": {
+        "baseline": {
+          "status": "SUCCESS",
+          "elapsed_s": 47.256,
+          "num_nodes": 40438,
+          "num_edges": 63930,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_true": {
+          "status": "SUCCESS",
+          "elapsed_s": 46.749,
+          "num_nodes": 40438,
+          "num_edges": 63930,
+          "exec_regions_count": 1
+        },
+        "no_complete_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 44.056,
+          "num_nodes": 40438,
+          "num_edges": 63930,
+          "exec_regions_count": 1
+        },
+        "text_only_dr_false": {
+          "status": "SUCCESS",
+          "elapsed_s": 67.079,
+          "num_nodes": 41326,
+          "num_edges": 46057,
+          "exec_regions_count": 1
+        }
+      }
+    }
+  ]
+}

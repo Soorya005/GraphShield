@@ -71,6 +71,7 @@
     "abstain_on_installer": true,
     "abstain_on_frozen_script": true,
     "abstain_on_packed": true,
+    "unpack_upx": false,
     "abstain_on_unsupported_arch": true,
     "abstain_on_empty_cfg": true,
     "abstain_on_degenerate_stub": true,
