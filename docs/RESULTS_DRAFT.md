@@ -334,3 +334,18 @@ Executed via [`scripts/close_thesis_gaps_v5_v6.py`](../scripts/close_thesis_gaps
 4. **`M6` Live `upx -d` vs. Pre-UPX Logit Parity (`n = 95` pairs, `n = 92` verified unpacked):**
    - **Deployed `v5.1.0`:** `corr(delta_z) = 0.9601`, `mean |Δdelta_z| = 0.2955` (`max 1.5740`), **`91/92` (`98.9%`)** `p = 0.5` binary decision match, `82/92` 3-way verdict match.
    - **`v6.0.0` Pilot:** `corr(delta_z) = 0.9420`, `mean |Δdelta_z| = 0.3766` (`max 1.8447`), **`90/92` (`97.8%`)** `p = 0.5` binary decision match, `78/92` 3-way verdict match.
+
+---
+
+## 18. 5-Fold Pure-Graph Hybrid OOF Benchmark (`91D GBDT + 3-Hop GNN`, [`v6_hybrid_5fold_oof_eval.json`](../outputs_v6/v6_hybrid_5fold_oof_eval.json))
+
+Evaluated strictly on the `3,106` `v6_cv` CFGs via [`scripts/eval_v6_hybrid_5fold_oof.py`](../scripts/eval_v6_hybrid_5fold_oof.py) (`external_test_v6` untouched; Ground Rule 4 compliant: `log1p(nodes)`, `log1p(edges)`, `edge/node ratio` + `88D` mean||max node pool; mean val-selected GNN weight `0.67`):
+
+- **Direct `p = 0.5` Comparison (`n = 3,106`):**
+  - `v6` 3-hop GNN: `AUC 0.9376` (`x86 0.9657`, `x64 0.9004`), `BAcc 0.8542`, `FPR @0 13.94%` (`x64 17.90%`), `TPR @0 84.79%`.
+  - Pure-graph `91D` GBDT: `AUC 0.9177` (`x86 0.9459`, `x64 0.8808`), `BAcc 0.8275`, `FPR @0 10.57%` (`x64 10.09%`), `TPR @0 76.07%`.
+  - **Hybrid (`3-hop GNN + 91D GBDT`):** **`AUC 0.9412`** (`x86 0.9659`, **`x64 0.9066`**; beats GNN on `4/5` folds overall and `4/5` folds on `x64`), `BAcc 0.8554`, `FPR @0 11.17%` (`x64 13.22%`), `TPR @0 82.25%`.
+- **3-Zone Triage (`accepted FPR <= 2.0%`, `accepted TPR >= 95.0%`, vendor-clustered 95% CIs):**
+  - `x86`: `v6` GNN cross-fit `72.80%` cov (`2.26%` FPR / `94.76%` TPR) → **Hybrid `74.55%` cov** (`2.10%` FPR / `94.10%` TPR; full-OOF `73.19%` cov `[67.80%, 77.90%]`, `1.82%` FPR, `95.22%` TPR).
+  - `x64`: `v6` GNN cross-fit **`20.54%`** cov (`17.59%` full-OOF) → **Hybrid cross-fit `38.13%` cov** (`3.49%` FPR / `86.40%` TPR; **still short of the `>= 40%` promotion gate** and overfits thresholds under cross-fitting). On full-OOF, Hybrid reaches **`34.21%` cov** (`[30.08%, 38.93%]`, `1.72%` FPR `[0.38%, 3.37%]`, `95.06%` TPR `[90.60%, 99.51%]`, `spread_cutoff = None`).
+- **PC Runtime & Footprint (CPU):** `3,106`-graph `91D` feature extraction **`19.2 s`**, GBDT mean fit **`1.02 s`**, mean inference **`0.0115 ms/graph`**, compressed model size **`439.5 KB`**. *Decision:* keep `v5.1.0` deployed until `M1` adds diverse non-`CobaltStrike` `x64` malware + `v7` `Capstone` uniform extraction.
