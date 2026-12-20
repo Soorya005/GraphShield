@@ -1,0 +1,90 @@
+{
+  "n_total": 299,
+  "by_source": {
+    "dike_malware": 90,
+    "mb_v7_malware": 80,
+    "win_syswow64": 59,
+    "git_usr": 57,
+    "git_mingw64": 33
+  },
+  "by_arch": {
+    "x86": 230,
+    "x64": 89
+  },
+  "elapsed_s": 1742.8,
+  "runtime_profile": {
+    "tree_infer_ms_per_graph": 0.6135,
+    "bundle_size_kb": 444.1
+  },
+  "cv_5fold_group_disjoint": {
+    "rf_91d": {
+      "n": 299,
+      "n_ben": 129,
+      "n_mal": 170,
+      "roc_auc": 0.9681,
+      "bacc_at_0": 0.9104,
+      "fpr_at_0": 0.1085,
+      "tpr_at_0": 0.9294
+    },
+    "gbdt_91d": {
+      "n": 299,
+      "n_ben": 129,
+      "n_mal": 170,
+      "roc_auc": 0.9166,
+      "bacc_at_0": 0.8043,
+      "fpr_at_0": 0.2326,
+      "tpr_at_0": 0.8412
+    },
+    "tree_ens_91d": {
+      "n": 299,
+      "n_ben": 129,
+      "n_mal": 170,
+      "roc_auc": 0.9272,
+      "bacc_at_0": 0.8189,
+      "fpr_at_0": 0.2093,
+      "tpr_at_0": 0.8471
+    },
+    "gnn_3hop": {
+      "n": 299,
+      "n_ben": 129,
+      "n_mal": 170,
+      "roc_auc": 0.961,
+      "bacc_at_0": 0.871,
+      "fpr_at_0": 0.2403,
+      "tpr_at_0": 0.9824
+    },
+    "hybrid_gnn_plus_trees": {
+      "n": 299,
+      "n_ben": 129,
+      "n_mal": 170,
+      "roc_auc": 0.942,
+      "bacc_at_0": 0.8266,
+      "fpr_at_0": 0.1938,
+      "tpr_at_0": 0.8471
+    }
+  },
+  "three_zone_tree_ens": {
+    "low": -2.6427,
+    "high": 4.2231,
+    "coverage": 0.5953,
+    "accepted_fpr": 0.0152,
+    "accepted_tpr": 0.9643
+  },
+  "three_zone_hybrid": {
+    "low": -1.16,
+    "high": 2.247,
+    "coverage": 0.6154,
+    "accepted_fpr": 0.0139,
+    "accepted_tpr": 0.9643
+  },
+  "source_fpr_tree_ens_at_0": {
+    "git_mingw64": 0.0,
+    "git_usr": 0.4211,
+    "win_syswow64": 0.0769
+  },
+  "source_tpr_tree_ens_at_0": {
+    "dike_malware": 1.0,
+    "mb_v7_malware": 0.675
+  },
+  "caveat": "All 80 MalwareBazaar v7 DLLs are x86; benign DLLs come from OSS Git/MSYS2 + Windows SysWOW64 + Dike benign (source/arch confound disclosed until x64 malware DLLs and matched third-party benign DLLs are added)."
+}

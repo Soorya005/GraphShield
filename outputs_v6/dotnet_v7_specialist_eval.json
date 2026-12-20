@@ -1,0 +1,80 @@
+{
+  "n_total": 351,
+  "by_source": {
+    "mb_v7_malware": 200,
+    "dike_benign": 136,
+    "dike_malware": 15
+  },
+  "n_malware_families": 34,
+  "elapsed_s": 552.2,
+  "runtime_profile": {
+    "tree_infer_ms_per_graph": 0.4421,
+    "bundle_size_kb": 662.5
+  },
+  "cv_5fold_family_disjoint": {
+    "rf_91d": {
+      "n": 351,
+      "n_ben": 136,
+      "n_mal": 215,
+      "roc_auc": 0.9701,
+      "bacc_at_0": 0.9314,
+      "fpr_at_0": 0.0441,
+      "tpr_at_0": 0.907
+    },
+    "gbdt_91d": {
+      "n": 351,
+      "n_ben": 136,
+      "n_mal": 215,
+      "roc_auc": 0.9644,
+      "bacc_at_0": 0.9307,
+      "fpr_at_0": 0.0735,
+      "tpr_at_0": 0.9349
+    },
+    "tree_ens_91d": {
+      "n": 351,
+      "n_ben": 136,
+      "n_mal": 215,
+      "roc_auc": 0.9692,
+      "bacc_at_0": 0.9404,
+      "fpr_at_0": 0.0588,
+      "tpr_at_0": 0.9395
+    },
+    "gnn_3hop": {
+      "n": 351,
+      "n_ben": 136,
+      "n_mal": 215,
+      "roc_auc": 0.9583,
+      "bacc_at_0": 0.9101,
+      "fpr_at_0": 0.0588,
+      "tpr_at_0": 0.8791
+    },
+    "hybrid_gnn_plus_trees": {
+      "n": 351,
+      "n_ben": 136,
+      "n_mal": 215,
+      "roc_auc": 0.9737,
+      "bacc_at_0": 0.9437,
+      "fpr_at_0": 0.0662,
+      "tpr_at_0": 0.9535
+    }
+  },
+  "three_zone_tree_ens": {
+    "low": -4.0885,
+    "high": 4.3342,
+    "coverage": 0.5185,
+    "accepted_fpr": 0.0114,
+    "accepted_tpr": 0.9681
+  },
+  "three_zone_hybrid": {
+    "low": -2.4253,
+    "high": 3.5677,
+    "coverage": 0.661,
+    "accepted_fpr": 0.0175,
+    "accepted_tpr": 0.9576
+  },
+  "source_tpr_tree_ens_at_0": {
+    "dike_malware": 0.8,
+    "mb_v7_malware": 0.95
+  },
+  "caveat": "Benign .NET assemblies come solely from DikeDataset (n=136); add non-Dike OSS/Windows .NET benign assemblies before production deployment to rule out source shift."
+}
