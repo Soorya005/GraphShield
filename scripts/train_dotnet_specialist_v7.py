@@ -41,8 +41,10 @@ from src.models.improved_graphsage import ImprovedGraphShield  # noqa: E402
 
 DIKE_MANIFEST = PROJECT_ROOT / "data_v5_public_eval" / "manifests" / "dike_cohort_manifest.csv"
 MB_MANIFEST = PROJECT_ROOT / "data_v3" / "manifests" / "v7_malware_manifest_dotnet.csv"
+LOCAL_BEN_MANIFEST = PROJECT_ROOT / "data_v3" / "manifests" / "v7_confound_dotnet_benign.csv"
 DIKE_CFG_DIR = Path.home() / "graphshield_v7_proto" / "dotnet" / "cfgs_pcc"
 MB_CFG_DIR = Path.home() / "graphshield_v7" / "processed" / "cfgs_dotnet" / "malware"
+LOCAL_BEN_CFG_DIR = Path.home() / "graphshield_v7" / "processed" / "cfgs_dotnet" / "benign_local"
 WORK_ROOT = Path.home() / "graphshield_v7" / "dotnet_train"
 STAGE1_DIR = WORK_ROOT / "stage1"
 STAGE2_DIR = WORK_ROOT / "stage2"
@@ -170,6 +172,31 @@ def main() -> None:
             "file_size": 0, "nodes": int(cfg["num_nodes"]),
         })
 
+    # 3. Non-Dike local Windows .NET Framework benign CIL CFGs (closes Dike-only benign confound)
+    if LOCAL_BEN_MANIFEST.exists():
+        lb = pd.read_csv(LOCAL_BEN_MANIFEST, low_memory=False)
+        for r in lb[lb["status"] == "SUCCESS"].itertuples(index=False):
+            sha = str(r.sha256).lower()
+            cfg_p = LOCAL_BEN_CFG_DIR / f"{sha}_reduced_cfg.json"
+            if sha in seen or not cfg_p.exists():
+                continue
+            cfg = json.loads(cfg_p.read_text(encoding="utf-8"))
+            if int(cfg.get("num_nodes", 0)) < 3:
+                continue
+            npz_p = STAGE1_DIR / f"{sha}.npz"
+            if not npz_p.exists():
+                bgf._stage1_worker((sha, str(cfg_p), str(npz_p)))
+            seen.add(sha)
+            src = str(r.source or "win_dotnet_fw")
+            stem = Path(str(r.name or sha)).stem.split(".")[0].lower()
+            recs.append({
+                "sha256": sha, "label": 0, "architecture": str(r.architecture or "x86"),
+                "family": "benign_local", "source": src,
+                "group_id": f"win_dn_{stem}",
+                "split": "train", "cv_fold": 0, "is_legacy": False, "cell_weight": 1.0,
+                "file_size": 0, "nodes": int(cfg["num_nodes"]),
+            })
+
     df = pd.DataFrame(recs)
     print(f"[DOTNET-v7] Corpus: n={len(df)} (ben={(df['label']==0).sum()}, mal={(df['label']==1).sum()}, sources={df['source'].value_counts().to_dict()})", flush=True)
 
@@ -270,7 +297,15 @@ def main() -> None:
             src: round(float((g["dz_tree_ens"] >= 0.0).mean()), 4)
             for src, g in oof[oof["y_true"] == 1].groupby("source")
         },
-        "caveat": "Benign .NET assemblies come solely from DikeDataset (n=136); add non-Dike OSS/Windows .NET benign assemblies before production deployment to rule out source shift.",
+        "source_fpr_tree_ens_at_0": {
+            src: round(float((g["dz_tree_ens"] >= 0.0).mean()), 4)
+            for src, g in oof[oof["y_true"] == 0].groupby("source")
+        },
+        "source_fpr_hybrid_at_0": {
+            src: round(float((g["dz_hybrid"] >= 0.0).mean()), 4)
+            for src, g in oof[oof["y_true"] == 0].groupby("source")
+        },
+        "caveat": "Benign .NET now spans two independent sources (DikeDataset n=136 + Windows .NET Framework n=133); non-Microsoft third-party OSS .NET benign apps should still be tested as an external check.",
     }
     OUT_JSON.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2), flush=True)

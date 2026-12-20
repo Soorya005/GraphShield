@@ -376,3 +376,20 @@ Both specialists use strictly uniform extractors across classes, Ground Rule 4 p
    - **5-fold group-disjoint CV:** **`rf_91d` `0.9681` AUC** (`91.04%` BAcc, `67.22%` 3-zone cov at `1.02%` AccFPR / `96.12%` AccTPR; benign FPR `@0`: `git_mingw64 3.03%`, `win_syswow64 10.26%`, `git_usr 15.79%`; malware TPR `@0`: `dike 100.0%`, `mb_v7 85.0%`); `gnn_3hop` `0.9610` (`24.03%` FPR `@0`); `gbdt_91d` `0.9166`; `hybrid` `0.9420`.
    - **Critical `x86`/`x64` arch-confound audit:** In the evaluated corpus, **`89/129` benign DLLs are `x64` while `0/170` malware DLLs are `x64`**. On the **`x86`-only slice (`n = 210`: `40` ben / `170` mal)**, `gnn_3hop` drops sharply (`0.8946` AUC, `65.00%` FPR `@0`), whereas **`rf_91d` holds up cleanly at `0.9629` AUC, `90.22%` BAcc** (`12.50%` FPR / `92.94%` TPR `@0`).
    - **Footprint (`models_v7_proto/dll_v7/`):** **`444.1 KB`** total (`rf 171.2 KB`, `gbdt 204.1 KB`, `svd_components.npz 68.8 KB`), **`0.6135 ms/graph`** tree CPU inference. *Limit:* collect `x64` malware DLLs and matched third-party benign DLLs before production routing.
+
+---
+
+## 21. Multi-Source `.NET` Benign Expansion (`n = 484`) & MalwareBazaar Timeout Note
+
+Extracted **`133` non-Dike local Windows `.NET` Framework benign CIL CFGs** (`win_dotnet_fw32: 73`, `win_dotnet_fw64: 59`, `win_ps_mod: 1`; `125 x86 / 8 x64`; [`v7_confound_dotnet_benign.csv`](../data_v3/manifests/v7_confound_dotnet_benign.csv)) via [`scripts/close_v7_data_confounds.py`](../scripts/close_v7_data_confounds.py) (`0` overlap with Dike). MalwareBazaar `dll_x64` / `native_x64` passes were skipped after API read timeouts hit all `100`-row probes (`get_file_type`, `tag:rust`, `tag:64`); `~/.abusech_key` was deleted and `leftover=0` verified.
+
+Retrained [`scripts/train_dotnet_specialist_v7.py`](../scripts/train_dotnet_specialist_v7.py) on **`n = 484`** (`269` benign across 2 independent sources vs. `215` malware across `34` families; `x86: 243 ben / 199 mal`, `x64: 25 ben / 16 mal`, `unsupported: 1 ben`; [`dotnet_v7_specialist_eval.json`](../outputs_v6/dotnet_v7_specialist_eval.json)):
+
+- **Full 5-fold family/source-disjoint CV (`n = 484`):**
+  - `rf_91d`: `AUC 0.9759` (`87.40%` BAcc, `3.35%` FPR / `78.14%` TPR `@0`).
+  - `gbdt_91d`: `AUC 0.9819` (`89.54%` BAcc, `3.72%` FPR / `82.79%` TPR `@0`).
+  - `tree_ens_91d`: **`AUC 0.9827`** (`89.72%` BAcc, **`88.64%` 3-zone cov** at `2.00%` AccFPR / `96.65%` AccTPR; **`790.5 KB`** bundle, **`0.3372 ms/graph`**).
+  - `gnn_3hop`: `AUC 0.9777` (`95.07%` BAcc, `3.35%` FPR / `93.49%` TPR `@0`).
+  - **`hybrid` (`GNN + 91D trees`):** **`AUC 0.9867`**, **`96.05%` BAcc**, **`1.86%` FPR / `93.95%` TPR `@0`**, **`96.90%` 3-zone cov** (`1.92%` AccFPR / `96.65%` AccTPR).
+- **Per-source benign FPR `@0` (`hybrid`):** `dike_benign` **`3.68%`**, `win_dotnet_fw32` **`0.0%`**, `win_dotnet_fw64` **`0.0%`**, `win_ps_mod` **`0.0%`**.
+- **Anti-shortcut check (excluding all `133` Windows Framework benign files, `n = 351`):** `hybrid` **improved** over the Dike-only run (`AUC 0.9737 →` **`0.9761`**, `BAcc 94.37% →` **`95.14%`**, `FPR 3.68%`, `TPR 93.95%`), confirming it did not exploit Framework artifacts. *Limit:* non-Microsoft third-party OSS `.NET` apps should still be checked externally before production.
