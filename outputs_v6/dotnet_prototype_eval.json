@@ -1,0 +1,23 @@
+{
+  "n_dotnet_manifest": 154,
+  "n_extracted": 151,
+  "failures": {
+    "parse_err": 3
+  },
+  "median_pcc_nodes": 1074,
+  "elapsed_s": 56.7,
+  "cv_3fold_oof": {
+    "n": 151,
+    "n_ben": 136,
+    "n_mal": 15,
+    "roc_auc": 0.4711,
+    "bacc": 0.4975,
+    "fpr_at_0.5": 0.3382,
+    "tpr_at_0.5": 0.3333
+  },
+  "cv_3fold_pure_graph_rf_91d": {
+    "roc_auc": 0.9588,
+    "bacc": 0.6667
+  },
+  "caveat": "Small-n malware prototype (18 malware .NET binaries from DikeDataset); requires >= 200 diverse .NET malware families before deployment."
+}

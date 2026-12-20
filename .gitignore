@@ -53,6 +53,7 @@ htmlcov/
 /models_v3/
 /models_v4/
 /models_v6/
+/models_v7_proto/
 !/models_v5/
 *.npz
 !/models_v5/*.npz

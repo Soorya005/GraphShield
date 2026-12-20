@@ -1,0 +1,26 @@
+{
+  "n_attempted": 177,
+  "n_extracted": 156,
+  "by_source": {
+    "dike_malware_y1": 90,
+    "git_mingw64_y0": 9,
+    "git_usr_y0": 31,
+    "win_syswow64_y0": 26
+  },
+  "elapsed_s": 223.0,
+  "cv_3fold_oof": {
+    "n": 149,
+    "n_ben": 59,
+    "n_mal": 90,
+    "roc_auc": 0.9992,
+    "bacc": 0.9407,
+    "fpr_at_0.5": 0.1186,
+    "tpr_at_0.5": 1.0
+  },
+  "source_fpr_breakdown": {
+    "git_mingw64": 0.0,
+    "git_usr": 0.0,
+    "win_syswow64": 0.3684
+  },
+  "caveat": "Prototype only: benign DLLs include OSS Git/MSYS2 + Windows SysWOW64 while malware DLLs come from DikeDataset (source/toolchain confound unresolved until matched MalwareBazaar DLLs are added)."
+}
