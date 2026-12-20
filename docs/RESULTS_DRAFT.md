@@ -407,3 +407,23 @@ Run via [`scripts/eval_external_specialists_v7.py`](../scripts/eval_external_spe
 2. **Blind Third-Party Non-Microsoft `.NET` Benign (`n = 75`: `Git 42`, `ASUS 28`, `Common Files 5`; `68 x86 / 7 x64`):**
    - **`rf_91d` FPR `@0`: `0.0%` (`0/75`)**, **`gbdt_91d` FPR `@0`: `0.0%` (`0/75`)**, **`tree_ens_91d` FPR `@0`: `0.0%` (`0/75`)**.
    - **3-zone triage at `v7` thresholds (`[-1.8826, 0.7153]`):** **`74 BENIGN / 1 REVIEW / 0 MALWARE`** (**`98.7%` accepted, `0.0%` false alarms**). *(Note: no non-Dike `.NET` malware holdout was scored beyond 5-fold family-disjoint CV.)*
+
+---
+
+## 23. Blind External 2026 Academic Benchmark: `Thcrull/win-exe-malware-analysis` (TU Delft, MIT)
+
+Evaluated via [`scripts/eval_external_hf_thcrull.py`](../scripts/eval_external_hf_thcrull.py) strictly in WSL2 `ext4` (`0` execution, `0` leftover raw files, `0` SHA-256 overlap with `v5`/`v6`/`v7`/`Dike`; [`external_hf_thcrull_summary.json`](../outputs_v6/external_hf_thcrull_summary.json)). Plan: `310` samples (`150` `malware_samples` + `100` `PortableApps` + `60` `Benign-NET-netwindows`).
+
+- **Abstention/filter funnel (`n = 310`):**
+  - Malware (`150`): `53` `NATIVE_SCORED` (`34 x86 / 19 x64`: `28 msvc_rich`, `19 go_buildinfo`, `4 non_rich_other`, `2 gcc_mingw`), `15` `DOTNET_SCORED`, `21` `PACKED`, `6` `DOTNET_PACKED`, `10` `INSTALLER`, `3` `FROZEN_SCRIPT`, `8` `TIMEOUT`, `9` `SKIP_GT4MB`, `5` `UNSUPPORTED_ARCH`, `1` `EMPTY_CFG`, `19` `ERROR` (`zip > 16 MB`).
+  - Benign (`160`): `51` `DOTNET_SCORED`, `2` `NATIVE_SCORED` (`x64`), `22` `INSTALLER`, `28` `NOT_PE`, `7` `SKIP_OVERLAP`, `50` `ERROR` (`zip > 16 MB` / large `PortableApps`). `0` `x86` `.DLL`s appeared in this random draw.
+
+1. **Native `.exe` (`n = 55`: `53` unseen 2026 malware, `2` unseen `x64` benign):**
+   - **`v5.1.0` (deployed):** `AUC 0.9906` (`x64 1.0000`, `n_ben = 2` caveat!), `direct p = 0.5` TPR **`75.47%` (`40/53`)** (`x86 67.65%`, **`x64 89.47%` = `17/19`**), `0/2` benign FPs; calibrated `3-zone` cov **`9.09%`** (`x64`: `2 MAL / 17 REV / 0 BEN`; `x86`: `0 MAL / 31 REV / 3 BEN`).
+   - **`v6.0.0` Pilot:** `AUC 1.0000` (`n_ben = 2` caveat!), **`direct p = 0.5` TPR `81.13%` (`43/53`)** (`x86` **`76.47%`**, **`x64 89.47%` = `17/19`**), `0/2` benign FPs; calibrated `3-zone` cov **`10.91%`** (`x64`: `2 MAL / 17 REV / 0 BEN`, med `dz +2.1864` vs `+1.7017` `v5.1.0`; `x86`: `2 MAL / 30 REV / 2 BEN`, med `dz +0.4246`).
+   - *Key finding:* Both models rank unseen 2026 `x64` malware strongly (`17/19` caught at `p = 0.5`, `0` missed as `BENIGN`), and `v6.0.0` lifts `x86` recall `+8.8 pts`, **but `89%–91%` land in `REVIEW`** because calibrated `high` cutoffs (`+2.87` to `+3.83`) sit above the unseen 2026 malware median (`+0.42` `x86`, `+2.19` `x64`).
+
+2. **`.NET` CIL Specialist Reality Check (`dotnet_v7_tree_ens`, `n = 66`: `51` unseen `Benign-NET`, `15` unseen 2026 `.NET` malware):**
+   - **Benign:** **`50 BENIGN / 1 REVIEW / 0 MALWARE`** (**`0.0%` FPR**).
+   - **Malware (`n = 15`):** **`13 BENIGN / 2 REVIEW / 0 MALWARE`** (**`ROC-AUC 0.6327`**, **`direct p = 0.5` TPR `6.67%` = `1/15`**).
+   - *Root-cause audit:* Several unseen 2026 `.NET` malware samples produced identical feature vectors/scores (likely tiny/repeated loader stubs; `dotnet_dz_rf` medians `-1.88` mal vs `-3.29` ben, while `gbdt` pushed extreme `-10.6` benign logits). **Supersedes the CV-only `.NET` confidence note in `§21–22`: `dotnet_v7_tree_ens` MUST NOT be promoted for production `.NET` malware detection until it handles unseen 2026 `.NET` stubs/loaders.**

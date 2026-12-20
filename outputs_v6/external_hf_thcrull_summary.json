@@ -1,0 +1,186 @@
+{
+  "dataset": "Thcrull/win-exe-malware-analysis (TU Delft 2026, MIT)",
+  "n_attempted": 310,
+  "elapsed_s": 2546.2,
+  "leftover_raw_files": 0,
+  "bucket_counts": {
+    "y0_DOTNET_SCORED": 51,
+    "y0_ERROR": 50,
+    "y0_INSTALLER": 22,
+    "y0_NATIVE_SCORED": 2,
+    "y0_NOT_PE": 28,
+    "y0_SKIP_OVERLAP": 7,
+    "y1_DOTNET_PACKED": 6,
+    "y1_DOTNET_SCORED": 15,
+    "y1_EMPTY_CFG": 1,
+    "y1_ERROR": 19,
+    "y1_FROZEN_SCRIPT": 3,
+    "y1_INSTALLER": 10,
+    "y1_NATIVE_SCORED": 53,
+    "y1_PACKED": 21,
+    "y1_SKIP_GT4MB": 9,
+    "y1_TIMEOUT": 8,
+    "y1_UNSUPPORTED_ARCH": 5
+  },
+  "native_v5_1_0": {
+    "overall": {
+      "n": 55,
+      "n_ben": 2,
+      "n_mal": 53,
+      "roc_auc": 0.9906,
+      "direct_p05_bacc": 0.8774,
+      "direct_p05_fpr": 0.0,
+      "direct_p05_tpr": 0.7547,
+      "calibrated_coverage": 0.0909,
+      "accepted_fpr": null,
+      "accepted_tpr": 0.4,
+      "ben_verdicts": {
+        "BENIGN": 0,
+        "REVIEW": 2,
+        "MALWARE": 0
+      },
+      "mal_verdicts": {
+        "BENIGN": 3,
+        "REVIEW": 48,
+        "MALWARE": 2
+      }
+    },
+    "x86": {
+      "n": 34,
+      "n_ben": 0,
+      "n_mal": 34,
+      "roc_auc": null,
+      "direct_p05_bacc": null,
+      "direct_p05_fpr": null,
+      "direct_p05_tpr": 0.6765,
+      "calibrated_coverage": 0.0882,
+      "accepted_fpr": null,
+      "accepted_tpr": 0.0,
+      "ben_verdicts": {
+        "BENIGN": 0,
+        "REVIEW": 0,
+        "MALWARE": 0
+      },
+      "mal_verdicts": {
+        "BENIGN": 3,
+        "REVIEW": 31,
+        "MALWARE": 0
+      }
+    },
+    "x64": {
+      "n": 21,
+      "n_ben": 2,
+      "n_mal": 19,
+      "roc_auc": 1.0,
+      "direct_p05_bacc": 0.9474,
+      "direct_p05_fpr": 0.0,
+      "direct_p05_tpr": 0.8947,
+      "calibrated_coverage": 0.0952,
+      "accepted_fpr": null,
+      "accepted_tpr": 1.0,
+      "ben_verdicts": {
+        "BENIGN": 0,
+        "REVIEW": 2,
+        "MALWARE": 0
+      },
+      "mal_verdicts": {
+        "BENIGN": 0,
+        "REVIEW": 17,
+        "MALWARE": 2
+      }
+    }
+  },
+  "native_v6_0_0_pilot": {
+    "overall": {
+      "n": 55,
+      "n_ben": 2,
+      "n_mal": 53,
+      "roc_auc": 1.0,
+      "direct_p05_bacc": 0.9057,
+      "direct_p05_fpr": 0.0,
+      "direct_p05_tpr": 0.8113,
+      "calibrated_coverage": 0.1091,
+      "accepted_fpr": null,
+      "accepted_tpr": 0.6667,
+      "ben_verdicts": {
+        "BENIGN": 0,
+        "REVIEW": 2,
+        "MALWARE": 0
+      },
+      "mal_verdicts": {
+        "BENIGN": 2,
+        "REVIEW": 47,
+        "MALWARE": 4
+      }
+    },
+    "x86": {
+      "n": 34,
+      "n_ben": 0,
+      "n_mal": 34,
+      "roc_auc": null,
+      "direct_p05_bacc": null,
+      "direct_p05_fpr": null,
+      "direct_p05_tpr": 0.7647,
+      "calibrated_coverage": 0.1176,
+      "accepted_fpr": null,
+      "accepted_tpr": 0.5,
+      "ben_verdicts": {
+        "BENIGN": 0,
+        "REVIEW": 0,
+        "MALWARE": 0
+      },
+      "mal_verdicts": {
+        "BENIGN": 2,
+        "REVIEW": 30,
+        "MALWARE": 2
+      }
+    },
+    "x64": {
+      "n": 21,
+      "n_ben": 2,
+      "n_mal": 19,
+      "roc_auc": 1.0,
+      "direct_p05_bacc": 0.9474,
+      "direct_p05_fpr": 0.0,
+      "direct_p05_tpr": 0.8947,
+      "calibrated_coverage": 0.0952,
+      "accepted_fpr": null,
+      "accepted_tpr": 1.0,
+      "ben_verdicts": {
+        "BENIGN": 0,
+        "REVIEW": 2,
+        "MALWARE": 0
+      },
+      "mal_verdicts": {
+        "BENIGN": 0,
+        "REVIEW": 17,
+        "MALWARE": 2
+      }
+    }
+  },
+  "dotnet_v7_tree_ens": {
+    "n": 66,
+    "n_ben": 51,
+    "n_mal": 15,
+    "roc_auc": 0.6327,
+    "direct_p05_bacc": 0.5333,
+    "direct_p05_fpr": 0.0,
+    "direct_p05_tpr": 0.0667,
+    "calibrated_coverage": 0.9545,
+    "accepted_fpr": 0.0,
+    "accepted_tpr": 0.0,
+    "ben_verdicts": {
+      "BENIGN": 50,
+      "REVIEW": 1,
+      "MALWARE": 0
+    },
+    "mal_verdicts": {
+      "BENIGN": 13,
+      "REVIEW": 2,
+      "MALWARE": 0
+    }
+  },
+  "dll_v7_x86_rf": {
+    "n": 0
+  }
+}
