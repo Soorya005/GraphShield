@@ -313,3 +313,24 @@ Keeping deployed `v5.1.0` (`models_v5/`, `config/webapp_config.json`) untouched 
 2. **Pure-Graph 91D GBDT + 3-Hop GNN Hybrid on `v6` Fold 0 ([`scripts/benchmark_v6_stronger_gnn.py`](../scripts/benchmark_v6_stronger_gnn.py), [`outputs_v6/v6_stronger_gnn_fold0.json`](../outputs_v6/v6_stronger_gnn_fold0.json)):** Combining saved `v6` Fold-0 3-hop GNN logits (`w = 0.70` selected on `val`) with a Ground-Rule-4-compliant `HistGradientBoostingClassifier` over `[log1p(nodes), log1p(edges), edge/node]` + `88D` `mean||max` node features raised `x64` test AUC **`0.9111 -> 0.9200`** and lowered `x64` FPR (`@0`) **`22.56% -> 17.44%`** (overall AUC `0.9661 -> 0.9666`, `x86` AUC `0.9959 -> 0.9960`).
 3. **`.DLL` Export-Seeded Specialist Prototype ([`src/cfg/dll_extractor.py`](../src/cfg/dll_extractor.py), [`outputs_v6/dll_prototype_eval.json`](../outputs_v6/dll_prototype_eval.json)):** Extracted `156/177` local DLLs (`149` evaluated: `59` Git/MSYS2 + Windows `SysWOW64` benign vs `90` Dike malware) in 3-fold group-disjoint CV -> **`ROC-AUC 0.9992`**, `BAcc 94.07%`, `100.0%` TPR, `11.86%` FPR (`0.0%` on Git/MSYS2 OSS DLLs, `36.84%` on `SysWOW64`). *Limit:* source/toolchain confound between OSS/OS benign DLLs and Dike malware remains unresolved until matched MalwareBazaar DLLs are added.
 4. **Pure-Python `.NET` CIL Specialist Prototype ([`src/cfg/dotnet_cil.py`](../src/cfg/dotnet_cil.py), [`outputs_v6/dotnet_prototype_eval.json`](../outputs_v6/dotnet_prototype_eval.json)):** Zero-dependency ECMA-335 CLR parser + CIL disassembler (`InstallUtil.exe` `0` `angr` nodes -> full CIL CFG) extracted **`151/154` (`98.1%`)** Dike `.NET` assemblies (`136` ben, `15` mal; median `1,074` PCC nodes). At `n = 15` malware, 3-fold 43K-param GNN collapsed (`AUC 0.4711`), whereas a pure-graph 91D `RandomForest` on the exact same CIL CFGs achieved **`ROC-AUC 0.9588`** (`BAcc 66.67%`), confirming CIL feature signal and the need for `>= 200` diverse `.NET` malware samples before training a `.NET` GNN.
+
+---
+
+## 17. Offline Thesis-Gap Closures (`M3`, `M4`, `M6`, [`thesis_gaps_m3_m4_m6.json`](../outputs_v6/thesis_gaps_m3_m4_m6.json))
+
+Executed via [`scripts/close_thesis_gaps_v5_v6.py`](../scripts/close_thesis_gaps_v5_v6.py) (frozen `v5.1.0` unchanged; `M1` external `t1/t2/t3` sets remain external teammate inputs):
+
+1. **`M4` Vendor-Clustered 95% Bootstrap CIs (`p = 0.5` & `v4` Rescore):**
+   - **`v4` OOF (`n = 2,627`: `1,643` ben, `984` mal):** `ROC-AUC 0.9392` (`[0.9120, 0.9619]`), `FPR @0.5 = 13.63%` (`[9.72%, 19.58%]`), `TPR @0.5 = 86.08%` (`[78.85%, 92.16%]`). Rescored under `v5.1.0`: `45.79%` coverage (`[39.87%, 51.56%]`), `0.90%` accepted FPR (`[0.30%, 1.66%]`), `88.39%` accepted TPR (`[76.42%, 95.81%]`).
+   - **`v5` OOF (`n = 2,841`: `1,672` ben, `1,169` mal):** `ROC-AUC 0.9415` (`[0.9151, 0.9633]`), `FPR @0.5 = 13.22%` (`[9.99%, 17.08%]`), `TPR @0.5 = 87.08%` (`[80.85%, 91.98%]`).
+2. **`M3a` GNNExplainer Perturbation Faithfulness (`seed 43`):**
+   - **`v5` (`n = 51` graphs):** At `k = 10` masked top nodes/features, `topk_prob_drop = 0.1038` vs. `randk_prob_drop = 0.0713` (`Δ = +0.0324`, `95% CI [+0.0133, +0.0534]`); `k = 5` `Δ = -0.0009` (`[-0.0198, +0.0200]`); `k = 20` `Δ = +0.0140` (`[-0.0073, +0.0360]`).
+   - **`v6` (`n = 57` graphs):** At `k = 20`, `topk_prob_drop = 0.1059` vs. `randk_prob_drop = 0.0434` (`Δ = +0.0624`, `95% CI [+0.0310, +0.0973]`); `k = 5` `Δ = +0.0074` (`[-0.0057, +0.0234]`); `k = 10` `Δ = +0.0086` (`[-0.0127, +0.0303]`).
+3. **`M3b` `v5` PCC Compression & Paired Unreduced vs. PCC Inference Ablation:**
+   - **Full `v5_cv` corpus (`n = 2,841`):** `8.72%` pooled node reduction (`8.32%` mean per graph) and `5.67%` pooled edge reduction.
+   - **Paired unreduced vs. PCC scoring (`n = 56` matched `raw/pcc` graphs):**
+     - `v5.1.0`: median inference latency **`55.64 -> 34.54 ms`** (`-37.9%`), `ROC-AUC 0.9860 -> 0.9911`, `mean |Δdelta_z| = 0.3044`, `10.71%` 3-way verdict flip disagreement (`p=0.5` acc `76.79% -> 73.21%`).
+     - `v6.0.0` Pilot: median inference latency **`56.97 -> 32.54 ms`** (`-42.9%`), `ROC-AUC 0.9872 -> 0.9821`, `mean |Δdelta_z| = 0.4024`, `5.36%` 3-way flip disagreement (`85.71% -> 83.93%`).
+4. **`M6` Live `upx -d` vs. Pre-UPX Logit Parity (`n = 95` pairs, `n = 92` verified unpacked):**
+   - **Deployed `v5.1.0`:** `corr(delta_z) = 0.9601`, `mean |Δdelta_z| = 0.2955` (`max 1.5740`), **`91/92` (`98.9%`)** `p = 0.5` binary decision match, `82/92` 3-way verdict match.
+   - **`v6.0.0` Pilot:** `corr(delta_z) = 0.9420`, `mean |Δdelta_z| = 0.3766` (`max 1.8447`), **`90/92` (`97.8%`)** `p = 0.5` binary decision match, `78/92` 3-way verdict match.

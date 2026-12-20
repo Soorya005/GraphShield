@@ -347,3 +347,18 @@ or launching of malware samples. CFG extraction treats binaries as input data fi
 5. **12 non-PE benign files excluded:** negligible count but asymmetric (all benign)
 6. **Node cap (6,000):** if applied, must be checked for class/family imbalance in exclusions
 7. **No real-world generalization test:** benchmark result ≠ real-world malware detector
+
+---
+
+## Uniform-Extraction & Calibration Progression (`v3` -> `v5.1.0` Deployed -> `v6.0.0` Pilot -> `v7` Prototypes)
+
+Detailed provenance, cluster-bootstrap confidence intervals, and full disclosures are recorded in [`docs/RESULTS_DRAFT.md`](docs/RESULTS_DRAFT.md), [`docs/HANDOFF.md`](docs/HANDOFF.md), and [`docs/THESIS_OUTLINE.md`](docs/THESIS_OUTLINE.md).
+
+- **`v3`–`v4` Uniform Extraction (`2026-12-11` to `2026-12-13`):** Eliminated the `v2` `CFGFast` extraction-regime confound (`normalize=False` malware vs `normalize=True` benign), expanded third-party and older-linker benign cohorts (`protocol_splits_v4.csv`), added `--cap-ms-os 280`, and verified Ground Rule 4 (no PE header/import/entropy/toolchain inputs enter the GNN).
+- **`v5` & `v5.1.0` Deployed Production Bundle (`2026-12-14` to `2026-12-18`, `models_v5/`):** Trained 3-seed Fold-0 `ImprovedGraphShield` (`44`-dim structural + pickle-free `fitted_svd_32_v5_components.npz`, `3,380` uniform CFGs), calibrated per-arch 3-zone thresholds on cross-fitted OOF (`x86: [-1.3534, +3.3894]`; `x64: [-3.0552, +2.9423]` with `seed_spread < 2.5`), and hardened `src/web/` (SHA-256-only CFG cache, streaming upload size caps, `/api/explain` pre-screen gates). Remains the active deployed web bundle for external evaluations (`t1`–`t3`).
+- **`v6.0.0` Pilot & `external_test_v6` (`2026-12-19`, `models_v6/` — not deployed):** Added matched `v6_cv` (`172` benign + `93` non-`CobaltStrike` `x64`/MinGW/Go/Rust malware; `3,784` uniform CFGs total) while quarantining `external_test_v6` (`n = 139`). Improved `x64` OOF AUC (`0.8770 -> 0.9004`), single-shot `external_test_v6` (`0.8994` `x64` AUC, `0/44` `x64` FPs, `0/77` missed malware), and `DikeDataset` (`4,062` scored: AUC `0.9931 -> 0.9961`, coverage `48.65% -> 74.99%`), but held out of deployment because `x64` coverage (`17.59%`) stayed below the `>= 40%` gate.
+- **Month 2–3 / `v7` Offline Prototypes (`2026-12-20`, `v5.1.0` kept frozen):**
+  - Opt-in static `upx -d` pipeline wiring (`unpack_upx: false` default) + Dike `PACKED` audit (`Candidate A exec_only` admits `2,941` non-exec-entropy PEs where `v6.0.0` Pilot catches `66/100` calibrated / `100/100` direct `p = 0.5`; `63/72` Dike UPX headers modified/un-unpackable).
+  - Pure `Capstone` (`skipdata=True`) fast CFG extractor (`30/30` `angr` `> 3 MB` timeouts recovered in median `3.494s`; requires uniform `v7` re-extraction).
+  - Pure-graph `91D` GBDT + 3-hop GNN hybrid (`v6` Fold-0 `x64` AUC `0.9111 -> 0.9200`, `x64` FPR `@0` `22.56% -> 17.44%`).
+  - Local `.DLL` export-seeded specialist (`0.9992` CV AUC across `149` local DLLs, source confound disclosed) and zero-dependency ECMA-335 `.NET` CIL extractor (`151/154` Dike `.NET` extracted; `0.9588` CV AUC via pure-graph `RandomForest` vs `0.4711` GNN at `n = 15` malware).

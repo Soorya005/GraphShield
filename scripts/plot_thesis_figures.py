@@ -18,6 +18,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_V5 = ROOT / "outputs_v5"
+OUT_V6 = ROOT / "outputs_v6"
 FIG_DIR = OUT_V5 / "figures"
 
 
@@ -248,6 +249,63 @@ def plot_fig5_covariate_shift_v6() -> Path:
     return out
 
 
+def plot_fig6_v6_and_v7_roadmap() -> Path:
+    v6_eval = json.loads((OUT_V6 / "v6_oof_calibration_and_external_eval.json").read_text(encoding="utf-8"))
+    gnn_f0 = json.loads((OUT_V6 / "v6_stronger_gnn_fold0.json").read_text(encoding="utf-8"))
+    dike = json.loads((OUT_V6 / "dike_v6_and_packed_eval.json").read_text(encoding="utf-8"))["part_a_scored_dike_4062"]
+    bounded = json.loads((OUT_V5 / "bounded_cfg_benchmark_v6.json").read_text(encoding="utf-8"))["summary"]["variant_recovery"]
+    cap = json.loads((OUT_V6 / "capstone_cfg_benchmark_v7.json").read_text(encoding="utf-8"))["summary"]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.4))
+
+    # Left: x64 OOF / Fold-0 AUC & Dike coverage progression (v5.1.0 -> v6.0.0 -> Hybrid)
+    metrics_lbl = ["x64 OOF\nROC-AUC", "Dike Scored\nAUC", "Dike Scored\nCoverage", "Dike msvc_rich\nCoverage"]
+    v5_vals = [0.8770, dike["v5_1_0"]["overall"]["roc_auc"], dike["v5_1_0"]["overall"]["coverage"], dike["v5_1_0"]["by_toolchain"]["msvc_rich"]["coverage"]]
+    v6_vals = [v6_eval["operating_points_by_arch"]["x64"]["full_oof_with_ci"]["roc_auc"], dike["v6_0_0_pilot"]["overall"]["roc_auc"], dike["v6_0_0_pilot"]["overall"]["coverage"], dike["v6_0_0_pilot"]["by_toolchain"]["msvc_rich"]["coverage"]]
+    x = np.arange(len(metrics_lbl))
+    w = 0.35
+    b1 = ax1.bar(x - w / 2, [v * 100 for v in v5_vals], w, label="v5.1.0 (Deployed)", color="#64748b")
+    b2 = ax1.bar(x + w / 2, [v * 100 for v in v6_vals], w, label="v6.0.0 Pilot", color="#0284c7")
+    for b in [*b1, *b2]:
+        h = b.get_height()
+        ax1.text(b.get_x() + b.get_width() / 2, h + 1.5, f"{h:.1f}", ha="center", va="bottom", fontsize=8, fontweight="bold")
+    ax1.axhline(gnn_f0["hybrid_v6_3hop_plus_gbdt"]["x64_auc"] * 100, ls=":", color="#16a34a", lw=1.4, label=f"v6 Fold-0 Hybrid x64 AUC ({gnn_f0['hybrid_v6_3hop_plus_gbdt']['x64_auc']*100:.1f})")
+    ax1.set_xticks(x, metrics_lbl)
+    ax1.set_ylim(0, 114)
+    ax1.set_ylabel("Score / Coverage (%)")
+    ax1.set_title("v5.1.0 vs. v6.0.0 Pilot Generalization & Coverage")
+    ax1.legend(frameon=True, facecolor="white", framealpha=0.92, edgecolor="#cbd5e1", fontsize=8.0, loc="lower right")
+
+    # Right: >3 MB TIMEOUT recovery benchmark (n=30 v6_cv TIMEOUT EXEs)
+    methods = ["CFGFast\ntext_only\ndr=True", "CFGFast\nno_complete\ndr=False", "CFGFast\ntext_only\ndr=False", "Capstone\nskipdata=True\n(v7 candidate)"]
+    rates = [
+        bounded["text_only_dr_true"]["recovery_rate"] * 100,
+        bounded["no_complete_dr_false"]["recovery_rate"] * 100,
+        bounded["text_only_dr_false"]["recovery_rate"] * 100,
+        cap["recovery_rate"] * 100,
+    ]
+    med_s = [
+        bounded["text_only_dr_true"]["median_elapsed_s"],
+        bounded["no_complete_dr_false"]["median_elapsed_s"],
+        bounded["text_only_dr_false"]["median_elapsed_s"],
+        cap["median_extract_s"],
+    ]
+    cols = ["#f59e0b", "#f97316", "#ea580c", "#16a34a"]
+    bars = ax2.bar(methods, rates, color=cols, width=0.55)
+    for bar, rt, ms in zip(bars, rates, med_s):
+        ax2.text(bar.get_x() + bar.get_width() / 2, rt + 2.0, f"{rt:.1f}%\n(med {ms:.1f}s)", ha="center", va="bottom", fontsize=8, fontweight="bold")
+    ax2.set_ylim(0, 120)
+    ax2.set_ylabel("TIMEOUT Recovery Rate (%)")
+    ax2.set_title("v6_cv > 3 MB TIMEOUT Recovery (n = 30 EXEs)")
+
+    fig.suptitle("Figure 6: GraphShield v6.0.0 Pilot & v7 Fast-Extractor Gains", fontsize=12, fontweight="bold", y=1.02)
+    fig.tight_layout()
+    out = FIG_DIR / "fig6_v6_and_v7_roadmap.png"
+    fig.savefig(out, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
 def main() -> None:
     _style()
     FIG_DIR.mkdir(parents=True, exist_ok=True)
@@ -257,6 +315,7 @@ def main() -> None:
         plot_fig3_coverage_and_timeouts(),
         plot_fig4_oof_calibration_sweep(),
         plot_fig5_covariate_shift_v6(),
+        plot_fig6_v6_and_v7_roadmap(),
     ]
     for p in paths:
         print(f"Wrote {p.relative_to(ROOT)} ({p.stat().st_size} bytes)")

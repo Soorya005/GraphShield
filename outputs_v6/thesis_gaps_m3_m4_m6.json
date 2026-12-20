@@ -1,0 +1,208 @@
+{
+  "M4_cluster_cis": {
+    "v4_oof_p05": {
+      "n": 2627,
+      "n_ben": 1643,
+      "n_mal": 984,
+      "roc_auc": 0.9392,
+      "fpr_p05": 0.1363,
+      "tpr_p05": 0.8608,
+      "ci_95": {
+        "roc_auc": [
+          0.912,
+          0.9619
+        ],
+        "fpr_p05": [
+          0.0972,
+          0.1958
+        ],
+        "tpr_p05": [
+          0.7885,
+          0.9216
+        ]
+      }
+    },
+    "v5_oof_p05": {
+      "n": 2841,
+      "n_ben": 1672,
+      "n_mal": 1169,
+      "roc_auc": 0.9415,
+      "fpr_p05": 0.1322,
+      "tpr_p05": 0.8708,
+      "ci_95": {
+        "roc_auc": [
+          0.9151,
+          0.9633
+        ],
+        "fpr_p05": [
+          0.0999,
+          0.1708
+        ],
+        "tpr_p05": [
+          0.8085,
+          0.9198
+        ]
+      }
+    },
+    "v4_oof_rescored_v5_1_0": {
+      "n": 2627,
+      "n_ben": 1643,
+      "n_mal": 984,
+      "roc_auc": 0.9392,
+      "coverage": 0.4579,
+      "ben_coverage": 0.5435,
+      "mal_coverage": 0.315,
+      "accepted_fpr": 0.009,
+      "accepted_tpr": 0.8839,
+      "ben_verdicts": {
+        "BENIGN": 885,
+        "REVIEW": 750,
+        "MALWARE": 8
+      },
+      "mal_verdicts": {
+        "BENIGN": 36,
+        "REVIEW": 674,
+        "MALWARE": 274
+      },
+      "ci_95": {
+        "accepted_fpr": [
+          0.003,
+          0.0166
+        ],
+        "accepted_tpr": [
+          0.7642,
+          0.9581
+        ],
+        "coverage": [
+          0.3987,
+          0.5156
+        ]
+      }
+    }
+  },
+  "M3a_explainer_faithfulness": {
+    "v5_seed43": {
+      "n_graphs": 51,
+      "k=5": {
+        "topk_prob_drop_mean": 0.0695,
+        "randk_prob_drop_mean": 0.0704,
+        "delta_prob_drop_mean": -0.0009,
+        "delta_prob_drop_ci95": [
+          -0.0198,
+          0.02
+        ],
+        "topk_logit_drop_mean": 0.9556,
+        "randk_logit_drop_mean": 0.9921
+      },
+      "k=10": {
+        "topk_prob_drop_mean": 0.1038,
+        "randk_prob_drop_mean": 0.0713,
+        "delta_prob_drop_mean": 0.0324,
+        "delta_prob_drop_ci95": [
+          0.0133,
+          0.0534
+        ],
+        "topk_logit_drop_mean": 1.2536,
+        "randk_logit_drop_mean": 1.0329
+      },
+      "k=20": {
+        "topk_prob_drop_mean": 0.0884,
+        "randk_prob_drop_mean": 0.0744,
+        "delta_prob_drop_mean": 0.014,
+        "delta_prob_drop_ci95": [
+          -0.0073,
+          0.036
+        ],
+        "topk_logit_drop_mean": 1.1512,
+        "randk_logit_drop_mean": 1.025
+      }
+    },
+    "v6_seed43": {
+      "n_graphs": 57,
+      "k=5": {
+        "topk_prob_drop_mean": 0.0498,
+        "randk_prob_drop_mean": 0.0424,
+        "delta_prob_drop_mean": 0.0074,
+        "delta_prob_drop_ci95": [
+          -0.0057,
+          0.0234
+        ],
+        "topk_logit_drop_mean": 1.6544,
+        "randk_logit_drop_mean": 1.3733
+      },
+      "k=10": {
+        "topk_prob_drop_mean": 0.0558,
+        "randk_prob_drop_mean": 0.0472,
+        "delta_prob_drop_mean": 0.0086,
+        "delta_prob_drop_ci95": [
+          -0.0127,
+          0.0303
+        ],
+        "topk_logit_drop_mean": 1.6594,
+        "randk_logit_drop_mean": 1.4606
+      },
+      "k=20": {
+        "topk_prob_drop_mean": 0.1059,
+        "randk_prob_drop_mean": 0.0434,
+        "delta_prob_drop_mean": 0.0624,
+        "delta_prob_drop_ci95": [
+          0.031,
+          0.0973
+        ],
+        "topk_logit_drop_mean": 2.0917,
+        "randk_logit_drop_mean": 1.365
+      }
+    }
+  },
+  "M3b_pcc_ablation": {
+    "full_corpus_v5_cv": {
+      "n_graphs": 2841,
+      "pooled_node_reduction_pct": 8.72,
+      "mean_per_graph_node_reduction_pct": 8.32,
+      "pooled_edge_reduction_pct": 5.67
+    },
+    "paired_live_v5_1_0": {
+      "n_paired": 56,
+      "median_orig_ms": 55.64,
+      "median_pcc_ms": 34.54,
+      "flip_disagreement_pct": 10.71,
+      "mean_abs_dz_diff": 0.3044,
+      "orig_auc": 0.986,
+      "pcc_auc": 0.9911,
+      "orig_acc": 0.7679,
+      "pcc_acc": 0.7321
+    },
+    "paired_live_v6_0_0": {
+      "n_paired": 56,
+      "median_orig_ms": 56.97,
+      "median_pcc_ms": 32.54,
+      "flip_disagreement_pct": 5.36,
+      "mean_abs_dz_diff": 0.4024,
+      "orig_auc": 0.9872,
+      "pcc_auc": 0.9821,
+      "orig_acc": 0.8571,
+      "pcc_acc": 0.8393
+    }
+  },
+  "M6_upx_unpacked_parity": {
+    "n_pairs_found": 95,
+    "n_pairs_verified": 92,
+    "v5_1_0": {
+      "n_pairs": 92,
+      "mean_abs_dz_diff": 0.29552,
+      "max_abs_dz_diff": 1.574019,
+      "corr_dz": 0.960128,
+      "verdict_match_3way_count": 82,
+      "p05_match_count": 91
+    },
+    "v6_0_0_pilot": {
+      "n_pairs": 92,
+      "mean_abs_dz_diff": 0.376563,
+      "max_abs_dz_diff": 1.844689,
+      "corr_dz": 0.941986,
+      "verdict_match_3way_count": 78,
+      "p05_match_count": 90
+    }
+  },
+  "elapsed_s": 1009.3
+}
