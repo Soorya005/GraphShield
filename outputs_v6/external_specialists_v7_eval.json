@@ -1,0 +1,72 @@
+{
+  "blind_unseen_dike_dlls": {
+    "n_unseen_manifest": 835,
+    "n_scored": 823,
+    "n_ben": 0,
+    "n_mal": 823,
+    "by_arch": {
+      "x64_y1": 3,
+      "x86_y1": 820
+    },
+    "elapsed_s": 5.7,
+    "rf_91d": {
+      "roc_auc": null,
+      "bacc_at_0": null,
+      "fpr_at_0": 0.0,
+      "tpr_at_0": 0.9964,
+      "mal_caught": 820,
+      "mal_total": 823,
+      "ben_fp": 0,
+      "ben_total": 0,
+      "x64_mal_caught": 0,
+      "x64_mal_total": 3
+    },
+    "gbdt_91d": {
+      "roc_auc": null,
+      "bacc_at_0": null,
+      "fpr_at_0": 0.0,
+      "tpr_at_0": 0.9964,
+      "mal_caught": 820,
+      "mal_total": 823,
+      "ben_fp": 0,
+      "ben_total": 0,
+      "x64_mal_caught": 0,
+      "x64_mal_total": 3
+    },
+    "tree_ens_91d": {
+      "roc_auc": null,
+      "bacc_at_0": null,
+      "fpr_at_0": 0.0,
+      "tpr_at_0": 0.9964,
+      "mal_caught": 820,
+      "mal_total": 823,
+      "ben_fp": 0,
+      "ben_total": 0,
+      "x64_mal_caught": 0,
+      "x64_mal_total": 3
+    }
+  },
+  "blind_external_thirdparty_dotnet_benign": {
+    "n_scored": 75,
+    "by_app": {
+      "Git": 42,
+      "ASUS": 28,
+      "Common Files": 5
+    },
+    "by_arch": {
+      "x86": 68,
+      "x64": 7
+    },
+    "elapsed_s": 231.9,
+    "rf_91d_fpr_at_0": 0.0,
+    "gbdt_91d_fpr_at_0": 0.0,
+    "tree_ens_91d_fpr_at_0": 0.0,
+    "tree_ens_91d_fp_count": 0,
+    "tree_ens_91d_fp_examples": [],
+    "tree_ens_91d_3zone_at_v7_thresh": {
+      "benign": 74,
+      "review": 1,
+      "malware_fp": 0
+    }
+  }
+}

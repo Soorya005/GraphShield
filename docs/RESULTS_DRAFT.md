@@ -393,3 +393,17 @@ Retrained [`scripts/train_dotnet_specialist_v7.py`](../scripts/train_dotnet_spec
   - **`hybrid` (`GNN + 91D trees`):** **`AUC 0.9867`**, **`96.05%` BAcc**, **`1.86%` FPR / `93.95%` TPR `@0`**, **`96.90%` 3-zone cov** (`1.92%` AccFPR / `96.65%` AccTPR).
 - **Per-source benign FPR `@0` (`hybrid`):** `dike_benign` **`3.68%`**, `win_dotnet_fw32` **`0.0%`**, `win_dotnet_fw64` **`0.0%`**, `win_ps_mod` **`0.0%`**.
 - **Anti-shortcut check (excluding all `133` Windows Framework benign files, `n = 351`):** `hybrid` **improved** over the Dike-only run (`AUC 0.9737 →` **`0.9761`**, `BAcc 94.37% →` **`95.14%`**, `FPR 3.68%`, `TPR 93.95%`), confirming it did not exploit Framework artifacts. *Limit:* non-Microsoft third-party OSS `.NET` apps should still be checked externally before production.
+
+---
+
+## 22. Blind External Tests for `v7` Specialists ([`external_specialists_v7_eval.json`](../outputs_v6/external_specialists_v7_eval.json))
+
+Run via [`scripts/eval_external_specialists_v7.py`](../scripts/eval_external_specialists_v7.py) with frozen `models_v7_proto/` tree bundles (`0` overlap with training sets):
+
+1. **Blind Unseen Held-Out Dike `.DLL` Malware (`n = 823` scored of `835` manifest; `820 x86 / 3 x64`, `0` benign scored):**
+   - `rf_91d`, `gbdt_91d`, and `tree_ens_91d` each caught **`820 / 823` (`99.64%` TPR)** in `5.7s` — **`820 / 820` (`100.0%`) on `x86`**, **`0 / 3` (`0.0%`) on `x64`**.
+   - **Actionable finding:** Confirms the `x64` benign shortcut caught in `§20` (`89/129` benign vs `0/170` malware were `x64`). **Any opt-in `dll_v7` routing must restrict scoring to `x86` DLLs (`x64` DLLs → `REVIEW`) until `x64` malware DLLs are added.** *(Note: the `12` Dike benign DLLs were filtered out before scoring, so benign FPR was not measured in this holdout.)*
+
+2. **Blind Third-Party Non-Microsoft `.NET` Benign (`n = 75`: `Git 42`, `ASUS 28`, `Common Files 5`; `68 x86 / 7 x64`):**
+   - **`rf_91d` FPR `@0`: `0.0%` (`0/75`)**, **`gbdt_91d` FPR `@0`: `0.0%` (`0/75`)**, **`tree_ens_91d` FPR `@0`: `0.0%` (`0/75`)**.
+   - **3-zone triage at `v7` thresholds (`[-1.8826, 0.7153]`):** **`74 BENIGN / 1 REVIEW / 0 MALWARE`** (**`98.7%` accepted, `0.0%` false alarms**). *(Note: no non-Dike `.NET` malware holdout was scored beyond 5-fold family-disjoint CV.)*
