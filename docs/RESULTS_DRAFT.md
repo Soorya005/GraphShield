@@ -427,3 +427,22 @@ Evaluated via [`scripts/eval_external_hf_thcrull.py`](../scripts/eval_external_h
    - **Benign:** **`50 BENIGN / 1 REVIEW / 0 MALWARE`** (**`0.0%` FPR**).
    - **Malware (`n = 15`):** **`13 BENIGN / 2 REVIEW / 0 MALWARE`** (**`ROC-AUC 0.6327`**, **`direct p = 0.5` TPR `6.67%` = `1/15`**).
    - *Root-cause audit:* Several unseen 2026 `.NET` malware samples produced identical feature vectors/scores (likely tiny/repeated loader stubs; `dotnet_dz_rf` medians `-1.88` mal vs `-3.29` ben, while `gbdt` pushed extreme `-10.6` benign logits). **Supersedes the CV-only `.NET` confidence note in `§21–22`: `dotnet_v7_tree_ens` MUST NOT be promoted for production `.NET` malware detection until it handles unseen 2026 `.NET` stubs/loaders.**
+
+---
+
+## 24. TU Delft `HF26` Harvest (`526` New CFGs) & `.NET v7.1` Blind Fix (`AUC 0.6327 → 0.9893`)
+
+1. **Parallel `HF26` Harvest ([`harvest_hf_thcrull_v7.py`](../scripts/harvest_hf_thcrull_v7.py), [`v7_hf_thcrull_summary.json`](../outputs_v6/v7_hf_thcrull_summary.json)):**
+   - Processed `1,254` remaining `Thcrull/win-exe-malware-analysis` zips in WSL2 `ext4` (`0` API key, `0` execution, `0` leftover raw files, `0` overlap with `v5`/`v6`/`v7`/`Dike`/blind-`310`) with a frozen deterministic `70/30` split (`hf26_v1`: `hf26_train` vs. sealed `hf26_blind_test`).
+   - Extracted **`526` new CFGs**: **`377` native `Capstone`** (`193` new `x64` malware → **`395` non-`CobaltStrike` `x64` total**, `183` `x86` malware, `1` `x86` benign; `171 msvc_rich`, **`122 go_buildinfo`**, `56 non_rich_other`, `14 gcc_mingw`, `7 delphi_fpc`, `3 rust_msvc`, `2 qt_cpp`, `1 rust_gnu`) and **`149` `.NET` CIL** (`111` malware + `38` benign).
+
+2. **`.NET v7.1` Specialist ([`train_dotnet_v7_1.py`](../scripts/train_dotnet_v7_1.py), [`dotnet_v7_1_eval.json`](../outputs_v6/dotnet_v7_1_eval.json)):**
+   - **Train (`n = 577`: `294` ben / `283` mal):** Dike + Windows `.NET` Framework + MB `v7` + `hf26_train` (`25` ben / `68` mal). Regularized `HistGradientBoosting` (`l2=1.0`, `max_leaf_nodes=15`, `min_samples_leaf=15`). **Footprint (`models_v7_proto/dotnet_v7_1/`):** **`916.7 KB`** total (`rf + reg_gbdt + svd + gnn + scaler`), **`0.3878 ms/graph`** tree CPU inference.
+   - **5-Fold Group-Disjoint CV (`n = 577`):** `hybrid` **`0.9803` AUC** (`93.33%` BAcc, `2.04%` FPR / `88.69%` TPR `@0`, `85.44%` 3-zone cov at `1.22%` AccFPR / `96.37%` AccTPR); `tree_ens_91d` `0.9732` AUC (`79.38%` cov); `gnn_3hop` `0.9757` AUC.
+   - **Single-Shot Sealed `hf26_blind_test` (`n = 56`: `13` unseen 2026 ben / `43` unseen 2026 mal):**
+     - `rf_91d`: **`AUC 0.9848`**, `BAcc 91.86%`, `0.0%` FPR / `83.72%` TPR `@0`.
+     - `reg_gbdt_91d`: `AUC 0.9750`, `BAcc 90.34%`, `7.69%` FPR / `88.37%` TPR `@0`.
+     - `tree_ens_91d`: **`AUC 0.9803`**, calibrated **`76.79%` cov**, **`0.0%` AccFPR (`10 BEN / 3 REV / 0 MAL`)**, **`96.97%` AccTPR (`32 MAL / 10 REV / 1 BEN`)**.
+     - `gnn_3hop`: **`AUC 0.9893`**, `BAcc 90.70%`, `0.0%` FPR / `81.40%` TPR `@0`.
+     - **`hybrid` (`GNN + Trees`):** **`AUC 0.9893`**, **`BAcc 94.19%`**, **`0.0%` FPR / `88.37%` TPR `@0`**, calibrated **`78.57%` cov**, **`0.0%` AccFPR (`12 BEN / 1 REV / 0 MAL`)**, **`96.88%` AccTPR (`31 MAL / 11 REV / 1 BEN`)**.
+   - *Note:* The earlier `n = 15` blind `.NET` malware draw in `§23` was not re-scored with `v7.1`; `hf26_blind_test` (`n = 56`) is the independent single-shot 2026 test for `v7.1` (still small `n_ben = 13`, and same TU Delft source family as `hf26_train` though SHA-256 disjoint).

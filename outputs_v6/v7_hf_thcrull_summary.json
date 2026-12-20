@@ -1,0 +1,48 @@
+{
+  "total_attempted": 1254,
+  "elapsed_s": 1381.2,
+  "leftover_raw_files": 0,
+  "bucket_counts": {
+    "y0_DOTNET_OK": 38,
+    "y0_INSTALLER": 41,
+    "y0_NATIVE_OK": 1,
+    "y0_NOT_PE": 32,
+    "y0_SKIP_GT6MB": 1,
+    "y0_SKIP_OVERLAP": 86,
+    "y0_SKIP_ZIP_GT8MB": 154,
+    "y1_DOTNET_OK": 111,
+    "y1_DOTNET_PACKED": 51,
+    "y1_FROZEN_SCRIPT": 13,
+    "y1_INSTALLER": 48,
+    "y1_NATIVE_OK": 376,
+    "y1_PACKED": 103,
+    "y1_SKIP_GT6MB": 76,
+    "y1_SKIP_ZIP_GT8MB": 123
+  },
+  "ok_by_partition_bucket_arch": {
+    "hf26_blind_test|DOTNET_OK|y0|x64": 3,
+    "hf26_blind_test|DOTNET_OK|y0|x86": 10,
+    "hf26_blind_test|DOTNET_OK|y1|x64": 1,
+    "hf26_blind_test|DOTNET_OK|y1|x86": 42,
+    "hf26_blind_test|NATIVE_OK|y0|x86": 1,
+    "hf26_blind_test|NATIVE_OK|y1|x64": 58,
+    "hf26_blind_test|NATIVE_OK|y1|x86": 58,
+    "hf26_train|DOTNET_OK|y0|x64": 9,
+    "hf26_train|DOTNET_OK|y0|x86": 16,
+    "hf26_train|DOTNET_OK|y1|x64": 4,
+    "hf26_train|DOTNET_OK|y1|x86": 64,
+    "hf26_train|NATIVE_OK|y1|x64": 135,
+    "hf26_train|NATIVE_OK|y1|x86": 125
+  },
+  "native_ok_by_toolchain": {
+    "y0|msvc_rich": 1,
+    "y1|delphi_fpc": 7,
+    "y1|gcc_mingw": 14,
+    "y1|go_buildinfo": 122,
+    "y1|msvc_rich": 171,
+    "y1|non_rich_other": 56,
+    "y1|qt_cpp": 2,
+    "y1|rust_gnu": 1,
+    "y1|rust_msvc": 3
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "n_train": 577,
+  "train_by_source": {
+    "mb_v7_malware": 200,
+    "dike_benign": 136,
+    "win_dotnet_fw32": 73,
+    "hf26_malware": 68,
+    "win_dotnet_fw64": 59,
+    "hf26_benign": 25,
+    "dike_malware": 15,
+    "win_ps_mod": 1
+  },
+  "n_blind_hf26": 56,
+  "elapsed_s": 2784.5,
+  "runtime_profile": {
+    "tree_infer_ms_per_graph": 0.3878,
+    "bundle_size_kb": 916.7
+  },
+  "cv_5fold_oof": {
+    "rf_91d": {
+      "n": 577,
+      "n_ben": 294,
+      "n_mal": 283,
+      "roc_auc": 0.9668,
+      "bacc_at_0": 0.9107,
+      "fpr_at_0": 0.0408,
+      "tpr_at_0": 0.8622
+    },
+    "reg_gbdt_91d": {
+      "n": 577,
+      "n_ben": 294,
+      "n_mal": 283,
+      "roc_auc": 0.9729,
+      "bacc_at_0": 0.9216,
+      "fpr_at_0": 0.0544,
+      "tpr_at_0": 0.8975
+    },
+    "tree_ens_91d": {
+      "n": 577,
+      "n_ben": 294,
+      "n_mal": 283,
+      "roc_auc": 0.9732,
+      "bacc_at_0": 0.9178,
+      "fpr_at_0": 0.0442,
+      "tpr_at_0": 0.8799
+    },
+    "gnn_3hop": {
+      "n": 577,
+      "n_ben": 294,
+      "n_mal": 283,
+      "roc_auc": 0.9757,
+      "bacc_at_0": 0.9142,
+      "fpr_at_0": 0.0408,
+      "tpr_at_0": 0.8693
+    },
+    "hybrid": {
+      "n": 577,
+      "n_ben": 294,
+      "n_mal": 283,
+      "roc_auc": 0.9803,
+      "bacc_at_0": 0.9333,
+      "fpr_at_0": 0.0204,
+      "tpr_at_0": 0.8869
+    }
+  },
+  "three_zone_thresholds_from_oof": {
+    "tree_ens": {
+      "low": -1.8366,
+      "high": 0.8916,
+      "coverage": 0.7938,
+      "accepted_fpr": 0.0136,
+      "accepted_tpr": 0.9622
+    },
+    "hybrid": {
+      "low": -1.5304,
+      "high": 0.8776,
+      "coverage": 0.8544,
+      "accepted_fpr": 0.0122,
+      "accepted_tpr": 0.9637
+    }
+  },
+  "blind_hf26_test_single_shot": {
+    "rf_91d": {
+      "n": 56,
+      "n_ben": 13,
+      "n_mal": 43,
+      "roc_auc": 0.9848,
+      "bacc_at_0": 0.9186,
+      "fpr_at_0": 0.0,
+      "tpr_at_0": 0.8372
+    },
+    "reg_gbdt_91d": {
+      "n": 56,
+      "n_ben": 13,
+      "n_mal": 43,
+      "roc_auc": 0.975,
+      "bacc_at_0": 0.9034,
+      "fpr_at_0": 0.0769,
+      "tpr_at_0": 0.8837
+    },
+    "tree_ens_91d": {
+      "n": 56,
+      "n_ben": 13,
+      "n_mal": 43,
+      "roc_auc": 0.9803,
+      "bacc_at_0": 0.9034,
+      "fpr_at_0": 0.0769,
+      "tpr_at_0": 0.8837,
+      "calibrated_coverage": 0.7679,
+      "accepted_fpr": 0.0,
+      "accepted_tpr": 0.9697,
+      "ben_verdicts": {
+        "BENIGN": 10,
+        "REVIEW": 3,
+        "MALWARE": 0
+      },
+      "mal_verdicts": {
+        "BENIGN": 1,
+        "REVIEW": 10,
+        "MALWARE": 32
+      }
+    },
+    "gnn_3hop": {
+      "n": 56,
+      "n_ben": 13,
+      "n_mal": 43,
+      "roc_auc": 0.9893,
+      "bacc_at_0": 0.907,
+      "fpr_at_0": 0.0,
+      "tpr_at_0": 0.814
+    },
+    "hybrid": {
+      "n": 56,
+      "n_ben": 13,
+      "n_mal": 43,
+      "roc_auc": 0.9893,
+      "bacc_at_0": 0.9419,
+      "fpr_at_0": 0.0,
+      "tpr_at_0": 0.8837,
+      "calibrated_coverage": 0.7857,
+      "accepted_fpr": 0.0,
+      "accepted_tpr": 0.9688,
+      "ben_verdicts": {
+        "BENIGN": 12,
+        "REVIEW": 1,
+        "MALWARE": 0
+      },
+      "mal_verdicts": {
+        "BENIGN": 1,
+        "REVIEW": 11,
+        "MALWARE": 31
+      }
+    }
+  }
+}
