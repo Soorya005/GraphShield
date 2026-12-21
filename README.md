@@ -22,7 +22,7 @@ GraphShield is an end-to-end **static** malware-analysis research project for Wi
 |---|---|---|---|
 | **Native PE (x86/x64 EXE)** — deployed | `v5.1.0` — 3-seed Fold-0 `ImprovedGraphShield` + `TemperatureScaler`, 44-dim CFG features (12 structural + 32 SVD), `models_v5/` | **Deployed in web app** | Cross-fitted OOF 3-zone: `x86` 72.02% cov / 1.58% AccFPR / 95.48% AccTPR; `x64` 20.46% cov / 1.63% AccFPR / 95.70% AccTPR (wide CIs) |
 | **Native PE — pilot** | `v6.0.0` — 3-hop GNN + 91D pure-graph GBDT hybrid, `models_v6/` | Pilot, not deployed (`x64` coverage below 40% gate) | 5-fold OOF hybrid AUC **0.9412** (`x86` 0.9659 / `x64` 0.9066); Dike AUC 0.9961, 74.99% cov |
-| **`.NET` CIL** | `v7.1` specialist (`dotnet_gnn_3hop` + `rf_91d` + `reg_gbdt_91d` hybrid), `models_v7_proto/dotnet_v7_1/` | Prototype, not deployed | 5-fold CV AUC **0.9803**; sealed blind 2026 test AUC **0.9893**, BAcc 94.19%, 78.57% cov, 0.0% AccFPR |
+| **`.NET` CIL** | `v7.1` specialist (`dotnet_gnn_3hop` + `rf_91d` + `reg_gbdt_91d` hybrid), `models_v7_proto/dotnet_v7_1/` | Prototype, not deployed | 5-fold CV AUC **0.9803**; sealed blind 2026 test AUC **0.9893**, BAcc 94.19%, 78.57% cov, 0.0% AccFPR; re-used 66-sample `.NET` draw AUC **0.6327 → 0.9895**; 75 third-party benign FPR `@0` **4.0%** (`v7.0`: 0.0%) |
 | **`.DLL`** | `v7` Capstone export-seeded specialist (`rf_91d` tree ensemble), `models_v7_proto/dll_v7/` | Prototype, `x86`-only gate required | 5-fold CV AUC **0.9681** (x86-only **0.9629**); blind Dike DLL malware **820/820 x86 (100% TPR)**, `x64` DLLs must go to `REVIEW` |
 | **Fast CFG extraction** | `v7` static `Capstone` (`skipdata=True`) extractor, `src/cfg/capstone_cfg.py` | Prototype (needs uniform v7 re-extraction) | Recovers **30/30** `angr` timeouts in median **3.49 s** (max 5.98 s) |
 
@@ -41,9 +41,17 @@ Trained on `n = 577` CIL CFGs (`294` benign / `283` malware) from Dike, Windows 
 | **Sealed `hf26_blind_test`** (`n = 56`: 13 ben / 43 mal, single-shot) | `hybrid` | **0.9893** | **94.19%** | **78.57%** | **0.0%** | **96.88%** |
 | Sealed `hf26_blind_test` | `tree_ens_91d` | 0.9803 | 90.34% | 76.79% | 0.0% | 96.97% |
 
-Blind `hybrid` verdicts on `hf26_blind_test`: benign `12 BENIGN / 1 REVIEW / 0 MALWARE`; malware `31 MALWARE / 11 REVIEW / 1 BENIGN`. On a separate blind set of `75` third-party non-Microsoft `.NET` benign binaries (Git 42, ASUS 28, Common Files 5), `tree_ens_91d` produced **`74 BENIGN / 1 REVIEW / 0 MALWARE`** (`0.0%` false positives).
+**Verified `v7.1` external evaluations (2026-12-21; [`dotnet_v7_1_external_eval.json`](outputs_v6/dotnet_v7_1_external_eval.json)):**
 
-> **Caveats:** `hf26_train` and `hf26_blind_test` are SHA-256 disjoint but come from the same TU Delft repository family; `n_ben = 13` in the blind test. The earlier `v7.0` model scored only `0.6327` AUC (`1/15` TPR) on a separate unseen 2026 `.NET` malware draw — that failure triggered the `v7.1` retrain.
+| Evaluation set | Status | Model | ROC-AUC (95% CI) | BAcc `@0` | FPR `@0` / TPR `@0` | 3-zone verdicts |
+|---|---|---|---:|---:|---:|---|
+| Sealed `hf26_blind_test` (`n = 56`: 13 ben / 43 mal) | **Untouched single-shot blind** | `hybrid` | **0.9893** [0.9642, 1.0000] | **94.19%** [89.53, 98.84] | **0.0%** (0/13) / **88.37%** (38/43) | ben: `12 BENIGN / 1 REVIEW / 0 MALWARE`; mal: `31 MALWARE / 11 REVIEW / 1 BENIGN`; cov 78.57%, AccFPR 0.0%, AccTPR 96.88% |
+| Re-used blind-310 `.NET` subset (`n = 66`: 51 ben / 15 mal) | Re-used development set (scored by `v7.0` in §23; failure motivated `v7.1`) | `hybrid` | **0.9895** [0.9647, 1.0000] | **93.33%** [83.33, 100.0] | **0.0%** (0/51) / **86.67%** (13/15) | ben: `47 BENIGN / 4 REVIEW / 0 MALWARE`; mal: `12 MALWARE / 1 REVIEW / 2 BENIGN`; cov 92.42%, AccFPR 0.0%, AccTPR 85.71% |
+| Re-used 75 third-party benign `.NET` (Git 42 / ASUS 28 / Common Files 5) | Re-used external benign set (already scored by `v7.0` in §22) | `hybrid` | n/a (benign-only) | n/a | **FPR `@0` 4.0%** (3/75; Wilson 95% [1.37%, 11.11%]) | `56 BENIGN / 19 REVIEW / 0 MALWARE` (median `dz -2.4338`, max `+0.8312`) |
+
+On the same re-used 66-sample set, `v7.0` scored **AUC 0.6327**, BAcc `53.33%`, TPR `@0` `6.67%` (`1/15`), so `v7.1` lifts AUC by `+0.3568` and catches `12/15` malware outright. On the 75 third-party benign set, `v7.1` regresses vs. `v7.0` (`0.0%` FPR `@0`; `74 BENIGN / 1 REVIEW / 0 MALWARE`): 3/75 now exceed `dz = 0` under the `v7.1` hybrid, and `tree_ens_91d` 3-zone yields `43 BENIGN / 31 REVIEW / 1 MALWARE`. Bootstrap 95% CIs use 1,000 stratified resamples (seed 43); `hf26_blind_test` has only `n_ben = 13`. Full per-sample scores and raw GNN margins are in `outputs_v6/dotnet_v7_1_{hf26_blind,blind310,external_benign}_predictions.csv`.
+
+> **Caveats:** `hf26_train` and `hf26_blind_test` are SHA-256 disjoint but come from the same TU Delft repository family; `n_ben = 13` in the blind test. The earlier `v7.0` model scored only `0.6327` AUC (`1/15` TPR) on the 66-sample 2026 `.NET` draw (`51` benign / `15` malware) — that failure triggered the `v7.1` retrain; re-scoring that same set with `v7.1` is disclosed above as a re-used development set, not a blind test.
 
 ### 2. `.DLL` Capstone Specialist — `v7`
 
@@ -54,6 +62,8 @@ Blind `hybrid` verdicts on `hf26_blind_test`: benign `12 BENIGN / 1 REVIEW / 0 M
 | Blind unseen Dike `.DLL` malware (`n = 823`: 820 x86 / 3 x64) | `tree_ens_91d` | **820/820 x86 caught (100% TPR)**; `0/3` x64 caught |
 
 > **Deployment gate:** benign DLLs in the corpus are mostly `x64` (`89/129`) while all `170` malware DLLs are `x86`. **Any `dll_v7` routing must be restricted to `x86`; `x64` DLLs should return `REVIEW`** until `x64` malware DLLs are collected. Model footprint: `444.1 KB`, `0.61 ms/graph`.
+
+> **Benign DLL holdout diagnosis (2026-12-21):** Of the 12 held-out Dike benign `.DLL` rows filtered out of the `n = 835` unseen manifest, all 12 are **resource-only DLLs** (only `.rsrc` / `.rdata` sections; `AddressOfEntryPoint = 0`, no exports, no `.text`/code sections). They legitimately produce a 0-node CFG, so no graph model can score them; benign DLL false-positive rate remains unmeasured because the holdout contains no code-bearing benign DLLs.
 
 ### 3. Native PE — `v6.0.0` Pilot & Pure-Graph Hybrid
 
@@ -242,6 +252,7 @@ GraphShield/
 | `scripts/train_dll_specialist_v7.py` | `.DLL` Capstone specialist |
 | `scripts/eval_external_hf_thcrull.py` | Blind TU Delft external benchmark |
 | `scripts/eval_external_specialists_v7.py` | Blind `.DLL` / third-party `.NET` tests |
+| `scripts/eval_dotnet_v7_1_external_extra.py` | `v7.1` re-scoring of re-used `.NET` sets + bootstrap CIs (`outputs_v6/dotnet_v7_1_external_eval.json`) |
 
 ---
 
@@ -250,7 +261,7 @@ GraphShield/
 - **Not an antivirus product.** GraphShield is a research prototype; verdicts are assistive signals for analysts and must not be the sole basis for security decisions.
 - **Deployed scope is narrow.** The web app handles native x86/x64 `.exe` only; `.NET`, `.DLL`, installers, packed binaries, frozen scripts, and timeouts abstain. The `v7.1` `.NET`, `v7` `.DLL`, and `v6` native models are offline prototypes and not routed in the live web pipeline.
 - **Calibration limits.** `v5.1.0` `x64` accepted coverage is only `20.46%` with wide cluster CIs; on unseen 2026 native malware, `~89–91%` fall into `REVIEW`. `v6` `x64` coverage (`38.13%`) still misses the `>= 40%` promotion gate.
-- **Small-sample caveats.** `hf26_blind_test` has `n_ben = 13` and shares the TU Delft source family with `hf26_train`. Blind Dike `.DLL` malware had no benign controls, and `x64` DLLs are unvalidated → gate `x64` to `REVIEW`.
+- **Small-sample caveats.** `hf26_blind_test` has `n_ben = 13` and shares the TU Delft source family with `hf26_train`. Blind Dike `.DLL` malware had no benign controls (the 12 filtered benign DLLs are resource-only and yield no code CFG), and `x64` DLLs are unvalidated → gate `x64` to `REVIEW`. The `v7.1` 66-sample `.NET` draw and 75-benign `.NET` set are re-used evaluations, not untouched blind tests; on the latter `v7.1` has `4.0%` FPR `@0` vs. `v7.0` `0.0%`.
 - **Confounds & non-blind sets.** Benign malware source/era and compiler toolchain remain partially aligned with labels; `holdout_*` / `sealed_*` splits have been rescored across model versions and are **not blind test sets**. Public benchmark numbers are benchmark discrimination, not proof of real-world generalization.
 - **Extraction coverage bias.** `angr` timeouts disproportionately affect large third-party apps; `Capstone` fast extraction is the planned `v7` remedy but requires uniform corpus re-extraction.
 - **Sample handling.** Never execute downloaded samples; stage them only in WSL2 `ext4` (`/home/...`), verify SHA-256, delete raw malware after extraction, and never store samples in git/cloud sync.

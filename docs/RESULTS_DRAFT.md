@@ -445,4 +445,69 @@ Evaluated via [`scripts/eval_external_hf_thcrull.py`](../scripts/eval_external_h
      - `tree_ens_91d`: **`AUC 0.9803`**, calibrated **`76.79%` cov**, **`0.0%` AccFPR (`10 BEN / 3 REV / 0 MAL`)**, **`96.97%` AccTPR (`32 MAL / 10 REV / 1 BEN`)**.
      - `gnn_3hop`: **`AUC 0.9893`**, `BAcc 90.70%`, `0.0%` FPR / `81.40%` TPR `@0`.
      - **`hybrid` (`GNN + Trees`):** **`AUC 0.9893`**, **`BAcc 94.19%`**, **`0.0%` FPR / `88.37%` TPR `@0`**, calibrated **`78.57%` cov**, **`0.0%` AccFPR (`12 BEN / 1 REV / 0 MAL`)**, **`96.88%` AccTPR (`31 MAL / 11 REV / 1 BEN`)**.
-   - *Note:* The earlier `n = 15` blind `.NET` malware draw in `§23` was not re-scored with `v7.1`; `hf26_blind_test` (`n = 56`) is the independent single-shot 2026 test for `v7.1` (still small `n_ben = 13`, and same TU Delft source family as `hf26_train` though SHA-256 disjoint).
+   - *Note:* The earlier `n = 66` (51 benign / 15 malware) `.NET` draw from `§23` has now been re-scored with `v7.1` in `§25` as a **re-used development set**; `hf26_blind_test` (`n = 56`) remains the independent single-shot 2026 test for `v7.1` (still small `n_ben = 13`, and same TU Delft source family as `hf26_train` though SHA-256 disjoint).
+
+---
+
+## 25. Additional `v7.1` External Re-Scorings, Bootstrap CIs & `.DLL` Benign Diagnosis
+
+Run via [`scripts/eval_dotnet_v7_1_external_extra.py`](../scripts/eval_dotnet_v7_1_external_extra.py) (pure-graph static features only, no sample execution, no `models_v5/` or `config/webapp_config.json` changes), writing [`dotnet_v7_1_external_eval.json`](../outputs_v6/dotnet_v7_1_external_eval.json) and per-sample CSVs [`dotnet_v7_1_blind310_predictions.csv`](../outputs_v6/dotnet_v7_1_blind310_predictions.csv), [`dotnet_v7_1_external_benign_predictions.csv`](../outputs_v6/dotnet_v7_1_external_benign_predictions.csv), and [`dotnet_v7_1_hf26_blind_predictions.csv`](../outputs_v6/dotnet_v7_1_hf26_blind_predictions.csv).
+
+**Protocol checks:**
+- Re-scoring the 66 blind-310 `.NET` CFGs with `v7.0` reproduced the frozen `external_hf_thcrull_predictions.csv` exactly (`max |Δdz| = 0.0`, verdict agreement `100%`).
+- Re-scoring sealed `hf26_blind_test` with `v7.1` reproduced `dotnet_v7_1_eval.json` exactly (hybrid AUC `0.9893`, BAcc `94.19%`, cov `78.57%`, AccFPR `0.0%`, AccTPR `96.88%`). GNN margins for the hybrid blend use the **raw** `logit[1] - logit[0]` (the `predict_loader` `raw_logit_diff` on which the OOF thresholds were calibrated); temperature scaling is a positive scalar and leaves GNN AUC unchanged.
+- All 66 re-downloaded blind-310 zips were statically parsed to CIL CFGs in WSL2 `ext4`, with `0` leftover raw files after extraction.
+- Bootstrap 95% CIs: 1,000 stratified resamples within benign/malware classes, seed `43`.
+
+### 25.1 Re-used Blind-310 `.NET` Subset (`n = 66`: 51 benign / 15 malware; 46 x86, 20 x64)
+
+This is the same set scored by `v7.0` in `§23` (AUC `0.6327`) whose failure motivated the `v7.1` retrain; it is therefore a **re-used development/model-selection set, not an untouched blind test for `v7.1`**.
+
+| Model | ROC-AUC (95% CI) | BAcc `@0` (95% CI) | FPR `@0` | TPR `@0` (95% CI) | 3-zone cov | 3-zone AccFPR / AccTPR | Benign verdicts | Malware verdicts |
+|---|---:|---:|---:|---:|---:|---:|---|---|
+| `v7.0 tree_ens` | 0.6327 [0.4392, 0.8118] | 53.33% [50.0, 60.0] | 0.0% | 6.67% [0.0, 20.0] | 95.45% | 0.0% / 0.0% | 50 BEN / 1 REV / 0 MAL | 13 BEN / 2 REV / 0 MAL |
+| `v7.1 rf_91d` | 0.9895 [0.9647, 1.0000] | 85.69% [73.33, 96.67] | 1.96% | 73.33% [46.67, 93.33] | 71.21% | 0.0% / 100.0% | 36 BEN / 15 REV / 0 MAL | 0 BEN / 4 REV / 11 MAL |
+| `v7.1 reg_gbdt_91d` | 0.9856 [0.9608, 1.0000] | 91.37% [81.37, 99.02] | 3.92% | 86.67% [66.67, 100.0] | 86.36% | 4.35% / 100.0% | 44 BEN / 5 REV / 2 MAL | 0 BEN / 4 REV / 11 MAL |
+| `v7.1 tree_ens_91d` | 0.9882 [0.9634, 1.0000] | 84.71% [72.75, 95.69] | 3.92% | 73.33% [46.67, 93.33] | 83.33% | 2.27% / 100.0% | 43 BEN / 7 REV / 1 MAL | 0 BEN / 4 REV / 11 MAL |
+| `v7.1 gnn_3hop` | 0.9673 [0.9046, 1.0000] | 93.33% [83.33, 100.0] | 0.0% | 86.67% [66.67, 100.0] | 89.39% | 0.0% / 84.62% | 46 BEN / 5 REV / 0 MAL | 2 BEN / 2 REV / 11 MAL |
+| **`v7.1 hybrid`** | **0.9895 [0.9647, 1.0000]** | **93.33% [83.33, 100.0]** | **0.0%** | **86.67% [66.67, 100.0]** | **92.42%** | **0.0% / 85.71%** | **47 BEN / 4 REV / 0 MAL** | **12 MAL / 1 REV / 2 BEN** |
+
+- `x86` slice (`n = 46`: 32 ben / 14 mal), `v7.1 hybrid`: AUC `0.9955`, TPR `@0` `85.71%` (`12/14`), FPR `@0` `0.0%`; `x64` slice (`n = 20`: 19 ben / 1 mal): AUC `1.0000`, FPR `@0` `0.0%`, TPR `@0` `100.0%` (the single x64 malware sample was a `MALWARE` hit). Both malware `BENIGN` misses are `x86`; the hybrid 3-zone verdicts are `12 MAL / 1 REV / 2 BEN` overall.
+- Headline shift on the same 66 rows: AUC `0.6327 → 0.9895` (`+0.3568`), BAcc `@0` `53.33% → 93.33%`, malware caught outright `0/15 → 12/15`.
+
+### 25.2 Re-used Third-Party Non-Microsoft `.NET` Benign (`n = 75`: Git 42 / ASUS 28 / Common Files 5; 68 x86 / 7 x64)
+
+This benign-only set was already used for `v7.0` in `§22`; the `v7.1` scores below are a **re-used external benign test**, not a new untouched set.
+
+| Model | FP `@0` | FPR `@0` (Wilson 95% CI) | Median `dz` | Range `dz` | 3-zone at `v7.1` thresholds |
+|---|---:|---:|---:|---:|---|
+| `v7.0 tree_ens` | 0/75 | 0.0% [0.0, 4.87%] | -5.3456 | [-8.0965, -1.4866] | 74 BEN / 1 REV / 0 MAL (v7.0 cutoffs) |
+| `v7.1 rf_91d` | 7/75 | 9.33% [4.59, 18.03] | -1.2891 | [-3.8918, +0.4055] | n/a (single model) |
+| `v7.1 reg_gbdt_91d` | 3/75 | 4.00% [1.37, 11.11] | -2.8370 | [-6.2605, +2.2605] | n/a (single model) |
+| `v7.1 tree_ens_91d` | 3/75 | 4.00% [1.37, 11.11] | -2.0992 | [-4.8126, +1.3330] | **43 BEN / 31 REV / 1 MAL** |
+| `v7.1 gnn_3hop` | 6/75 | 8.00% [3.72, 16.37] | -2.9943 | [-5.4450, +1.6805] | n/a (single model) |
+| **`v7.1 hybrid`** | **3/75** | **4.00% [1.37, 11.11]** | **-2.4338** | **[-4.8237, +0.8312]** | **56 BEN / 19 REV / 0 MAL** |
+
+- **Honest trade-off:** `v7.1` improves the unseen-2026 `.NET` detection dramatically but raises third-party benign `FPR @0` from `0.0%` (`v7.0`) to `4.0%` (`3/75`) and moves 19/75 benign files into `REVIEW` at `v7.1` hybrid thresholds. The 3 `FPR @0` files are Git/ASUS benign assemblies with `rf` / `gbdt` margins between `-0.11` and `+2.26`; they are not sent to `MALWARE` by the hybrid 3-zone (`0 MALWARE`), but they do inflate the `REVIEW` queue. This is a known cost of adding `hf26_train` and regularizing `gbdt`; `v7.1` hybrid 3-zone coverage is `74.67%` benign (`56/75` accepted) vs `98.67%` under `v7.0`. The 3 `FPR @0` files (hybrid) are `ASUS/GlideX/GlideXRemote/GlideXRemoteCmdManager.dll` (`x64`), `ASUS/GlideX/GlideXRemote/Microsoft.WindowsAPICodePack.Shell.dll` (`x86`), and `Git/mingw64/bin/Microsoft.Identity.Client.NativeInterop.dll` (`x86`); `x64` benign FPR `@0` is therefore `1/7` (`14.29%`) and `x86` is `2/68` (`2.94%`). The same 3 files are the `tree_ens` false positives; none reaches the `MALWARE` zone under the hybrid 3-zone (`0 MALWARE`).
+
+### 25.3 Sealed `hf26_blind_test` Bootstrap CIs (`n = 56`: 13 ben / 43 mal, single-shot)
+
+Reproduces `dotnet_v7_1_eval.json`; 1,000 stratified bootstrap resamples:
+
+| Model | ROC-AUC (95% CI) | BAcc `@0` (95% CI) | FPR `@0` | TPR `@0` (95% CI) | 3-zone cov (95% CI) | AccFPR (95% CI) | AccTPR (95% CI) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `v7.1 rf_91d` | 0.9848 [0.9553, 1.0000] | 91.86% [86.05, 96.51] | 0.0% | 83.72% [72.09, 93.02] | 62.50% [48.21, 76.79] | 0.0% [0.0, 0.0] | 100.0% [100.0, 100.0] |
+| `v7.1 reg_gbdt_91d` | 0.9750 [0.9284, 1.0000] | 90.34% [80.32, 97.67] | 7.69% | 88.37% [76.74, 97.67] | 87.50% [78.57, 96.43] | 8.33% [0.0, 27.27] | 97.30% [91.43, 100.0] |
+| `v7.1 tree_ens_91d` | 0.9803 [0.9428, 1.0000] | 90.34% [80.32, 97.67] | 7.69% | 88.37% [76.74, 97.67] | 76.79% [64.29, 87.50] | 0.0% [0.0, 0.0] | 96.97% [90.32, 100.0] |
+| `v7.1 gnn_3hop` | 0.9893 [0.9624, 1.0000] | 90.70% [84.88, 96.51] | 0.0% | 81.40% [69.77, 93.02] | 76.79% [66.07, 87.50] | 0.0% [0.0, 0.0] | 96.88% [90.32, 100.0] |
+| **`v7.1 hybrid`** | **0.9893 [0.9642, 1.0000]** | **94.19% [89.53, 98.84]** | **0.0%** | **88.37% [79.07, 97.67]** | **78.57% [67.86, 89.29]** | **0.0% [0.0, 0.0]** | **96.88% [90.32, 100.0]** |
+
+- The percentile bootstrap CI for `FPR @0` and `AccFPR` is `[0, 0]` whenever zero false positives occur; with `n_ben = 13`, the Wilson 95% upper bound on `0/13` is `22.8%` (shown in `§25.2` style for the 75-benign set). Verdict note: hybrid `BENIGN` on benign is `12/13` (`1 REVIEW`), and `1/43` malware is `BENIGN` (`11 REVIEW`, `31 MALWARE`).
+
+### 25.4 Held-Out Dike Benign `.DLL` Diagnosis (`12/835` Unscored)
+
+The 12 held-out benign `.DLL` rows excluded from `§22` (`n = 823` scored of `835` manifest) were inspected statically with `pefile` + [`src/cfg/capstone_cfg.py`](../src/cfg/capstone_cfg.py):
+
+- All 12 are valid x86 PE DLLs (`IMAGE_FILE_DLL` set) that contain **only `.rsrc` and/or `.rdata` sections**, no `.text`/code sections, `AddressOfEntryPoint = 0`, `0` exports, `0` imports/CLR header (`DataDirectory[14] = 0`).
+- The export-seeded Capstone extractor therefore returns a 0-node CFG for all 12 (not an extraction failure or bug).
+- **Conclusion:** holdout `dll_v7` malware recall (`820/820 x86`, `0/3 x64`) is valid, but benign DLL FPR still has **no code-bearing holdout control**; the 12 excluded benign DLLs are resource-only and cannot be scored by any CFG-based model. Any future `.DLL v7` promotion should add code-bearing benign `x64`/`x86` DLLs to an untouched holdout and gate `x64` DLLs to `REVIEW`.
