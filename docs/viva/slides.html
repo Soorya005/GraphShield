@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GraphShield — Viva Slides</title>
+<style>
+  :root{
+    --bg:#0b1220; --bg2:#111c31; --card:#16233d; --card2:#1b2b49;
+    --text:#e8eef8; --muted:#9fb0c9; --accent:#38bdf8; --accent2:#34d399;
+    --warn:#fbbf24; --danger:#f87171; --border:#26385a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 700px at 80% -10%, #1a2c4d 0%, var(--bg) 55%);
+    color:var(--text); overflow:hidden;
+  }
+  .deck{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:28px 40px 64px}
+  .slide{
+    display:none; width:min(1180px,100%); max-height:100%;
+    background:linear-gradient(160deg,var(--bg2),#0d1729);
+    border:1px solid var(--border); border-radius:18px;
+    box-shadow:0 30px 80px rgba(0,0,0,.5);
+    padding:44px 56px; overflow:auto;
+  }
+  .slide.active{display:block;animation:fade .28s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h1{font-size:44px;line-height:1.12;letter-spacing:-.5px;margin-bottom:14px}
+  h2{font-size:32px;line-height:1.15;margin-bottom:22px;letter-spacing:-.3px}
+  h2 .bar{display:inline-block;width:8px;height:28px;border-radius:4px;background:linear-gradient(var(--accent),var(--accent2));margin-right:14px;vertical-align:-3px}
+  h3{font-size:18px;color:var(--accent);margin:16px 0 8px;text-transform:uppercase;letter-spacing:.8px}
+  p,li{font-size:20px;line-height:1.55;color:var(--text)}
+  .muted{color:var(--muted)}
+  .sub{font-size:22px;color:var(--muted);margin-top:10px}
+  .tag{display:inline-block;padding:5px 12px;border-radius:999px;border:1px solid var(--border);background:rgba(56,189,248,.08);color:var(--accent);font-size:14px;font-weight:600;letter-spacing:.4px;margin-bottom:16px}
+  ul{list-style:none;display:grid;gap:11px;margin-top:8px}
+  li{padding-left:26px;position:relative}
+  li::before{content:"";position:absolute;left:4px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  li.good::before{background:var(--accent2)}
+  li.warn::before{background:var(--warn)}
+  li.bad::before{background:var(--danger)}
+  b,strong{color:#fff}
+  .accent{color:var(--accent)} .green{color:var(--accent2)} .amber{color:var(--warn)} .red{color:var(--danger)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 20px}
+  .card h4{font-size:17px;color:var(--accent);margin-bottom:8px;letter-spacing:.3px}
+  .card p,.card li{font-size:17px;line-height:1.45}
+  .card ul{gap:6px}
+  .card li::before{top:9px;width:6px;height:6px}
+  .big{font-size:34px;font-weight:700;letter-spacing:-.5px}
+  .stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+  .stat .label{font-size:13px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin-bottom:6px}
+  .stat .value{font-size:28px;font-weight:700}
+  .stat .note{font-size:14px;color:var(--muted);margin-top:4px}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-top:16px}
+  .step{flex:1 1 150px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;min-width:140px}
+  .step .n{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:1px;margin-bottom:5px}
+  .step .t{font-size:16px;font-weight:600;line-height:1.3}
+  .step .d{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.35}
+  .arrow{align-self:center;color:var(--muted);font-size:18px}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:17px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.7px}
+  tr:last-child td{border-bottom:none}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700}
+  .pill.benign{background:rgba(52,211,153,.15);color:var(--accent2)}
+  .pill.review{background:rgba(251,191,36,.15);color:var(--warn)}
+  .pill.malware{background:rgba(248,113,113,.15);color:var(--danger)}
+  .pill.abstain{background:rgba(159,176,201,.15);color:var(--muted)}
+  .title-wrap{text-align:left;padding:20px 0}
+  .title-wrap h1{font-size:52px;background:linear-gradient(90deg,#fff,#8ad8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .kicker{color:var(--accent2);font-weight:700;letter-spacing:2px;text-transform:uppercase;font-size:14px;margin-bottom:18px}
+  .meta{color:var(--muted);font-size:17px;margin-top:26px;line-height:1.8}
+  .callout{margin-top:16px;padding:14px 18px;border-radius:12px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.35);font-size:18px;line-height:1.5}
+  .callout.warn{background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.35)}
+  .callout.good{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.35)}
+  .eq{font-family:Consolas,"Cascadia Code",monospace;background:#0a1322;border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-size:17px;color:#bfe6ff;margin-top:10px;overflow-x:auto}
+  .footer{position:fixed;left:0;right:0;bottom:0;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:rgba(8,14,26,.85);backdrop-filter:blur(8px);border-top:1px solid var(--border);font-size:13px;color:var(--muted);z-index:10}
+  .footer .left{display:flex;align-items:center;gap:14px}
+  .footer .brand{color:var(--text);font-weight:700;letter-spacing:.3px}
+  .progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;z-index:20;transition:width .2s ease}
+  .nav{display:flex;gap:6px}
+  button.navbtn{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 11px;cursor:pointer;font-size:13px}
+  button.navbtn:hover{border-color:var(--accent);color:var(--accent)}
+  .notes{display:none;position:fixed;left:0;right:0;bottom:46px;background:rgba(8,14,26,.96);border-top:1px solid var(--border);padding:14px 24px;font-size:15px;line-height:1.5;color:var(--muted);z-index:9;max-height:30vh;overflow:auto}
+  .notes.show{display:block}
+  .notes b{color:var(--accent)}
+  @media (max-width:900px){
+    .deck{padding:14px 14px 58px}
+    .slide{padding:26px 22px;border-radius:12px}
+    h1{font-size:32px} h2{font-size:24px} p,li{font-size:16px}
+    .grid2,.grid3{grid-template-columns:1fr}
+    .title-wrap h1{font-size:34px}
+  }
+  @media print{
+    body{overflow:visible;background:#fff;color:#000}
+    .slide{display:block!important;page-break-after:always;box-shadow:none;border:none;max-height:none;margin-bottom:20px}
+    .footer,.progress,.notes{display:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<div class="deck" id="deck">
+
+  <!-- 1 -->
+  <section class="slide active" data-notes="Smile, give the 30-second pitch, move on. Do not read the slide.">
+    <div class="title-wrap">
+      <div class="kicker">Major Project · Viva Presentation</div>
+      <h1>GraphShield</h1>
+      <p class="sub" style="font-size:26px;color:var(--text);max-width:900px">
+        Static Control-Flow-Graph Malware Detection with<br>Lightweight GraphSAGE &amp; Calibrated Abstention
+      </p>
+      <div class="meta">
+        Team members · Guide · Department · Institution<br>
+        <span class="muted">Deployed model: v5.1.0 · Research prototypes: v6.0.0 / v7.1</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="slide" data-notes="Emphasise static-only: the file is never executed. Bridge to CFG on next slide.">
+    <span class="tag">01 · Problem</span>
+    <h2><span class="bar"></span>Why malware detection is hard</h2>
+    <div class="grid2">
+      <div class="card">
+        <h4>Existing approaches</h4>
+        <ul>
+          <li><b>Signatures / hashes</b> — fast, but broken by small byte changes</li>
+          <li><b>Static heuristics</b> — imports, entropy, sections are easy to fake</li>
+          <li><b>Dynamic sandboxes</b> — slow, need execution, evaded by anti-VM tricks</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Our goal</h4>
+        <ul>
+          <li>Detect malware from <b>program structure</b>, not bytes</li>
+          <li><b>Static only</b> — never run the sample</li>
+          <li>Lightweight enough for a <b>normal laptop CPU</b></li>
+          <li>Know when to <b>abstain / ask for review</b></li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">A malicious program still has to <b>do something</b> — loops, branches, calls. That logic is visible in its control-flow graph.</div>
+  </section>
+
+  <!-- 3 -->
+  <section class="slide" data-notes="Define basic block and CFG simply. Ground Rule 4 is a key differentiator: pure graph inputs only.">
+    <span class="tag">02 · Core idea</span>
+    <h2><span class="bar"></span>Why Control-Flow Graphs?</h2>
+    <div class="grid2">
+      <div class="card">
+        <h4>What is a CFG?</h4>
+        <ul>
+          <li><b>Node</b> = basic block (straight-line instructions)</li>
+          <li><b>Edge</b> = jump / branch / call flow</li>
+          <li>Shape reflects real program behaviour</li>
+          <li>Survives byte-level mutation better than hashes</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Ground Rule 4</h4>
+        <ul>
+          <li>Model sees <b>graph topology / features only</b></li>
+          <li>No PE headers, imports, entropy, Rich Header, toolchain tags</li>
+          <li>Those are <b>INFO only</b> — used for pre-screen, routing, abstention</li>
+          <li>Prevents shortcut learning (compiler / packer detection)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="slide" data-notes="Walk left to right. Mention fixed timeouts 60s/120s and explicit abstain reasons. End on the 3-zone triage.">
+    <span class="tag">03 · Architecture</span>
+    <h2><span class="bar"></span>The GraphShield pipeline</h2>
+    <div class="flow">
+      <div class="step"><div class="n">1 · PRE-SCREEN</div><div class="t">PE gate</div><div class="d">.NET / DLL / packed / non-PE → ABSTAIN</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">2 · EXTRACT</div><div class="t">angr CFGFast</div><div class="d">fixed knobs · 60 s x86 / 120 s x64</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">3 · REDUCE</div><div class="t">PCC compression</div><div class="d">shrink graph, cut latency</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">4 · FEATURIZE</div><div class="t">44-D node features</div><div class="d">12 structural + 32 SVD tokens</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">5 · CLASSIFY</div><div class="t">3-seed GNN</div><div class="d">ImprovedGraphShield + calibration</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><div class="n">6 · TRIAGE</div><div class="t">3-zone verdict</div><div class="d">BENIGN / REVIEW / MALWARE</div></div>
+    </div>
+    <div class="grid3" style="margin-top:18px">
+      <div class="stat"><div class="label">Parameters</div><div class="value">43,331</div><div class="note">&lt;175 KB per checkpoint</div></div>
+      <div class="stat"><div class="label">CPU inference</div><div class="value">~30 ms</div><div class="note">per graph (after extraction)</div></div>
+      <div class="stat"><div class="label">Formal abstention</div><div class="value">ABSTAIN</div><div class="note">unsupported / timeout / crash</div></div>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="slide" data-notes="This is the 'graph reduction works' evidence. Be honest: PCC is lossy (10.71% 3-way disagreement). Capstone fixes the extraction timeout bottleneck.">
+    <span class="tag">04 · Extraction &amp; reduction</span>
+    <h2><span class="bar"></span>Fast extraction and PCC graph reduction</h2>
+    <div class="grid2">
+      <div class="card">
+        <h4>angr CFGFast (deployed)</h4>
+        <ul>
+          <li><code>normalize=True</code>, <code>data_references=True</code>, <code>resolve_indirect_jumps=True</code></li>
+          <li>Pinned <code>angr==9.2.213</code> / <code>capstone==5.0.6</code></li>
+          <li>Live-vs-cached parity ≈ 2.6e-5 logits</li>
+          <li>Timeouts / crashes → explicit abstain</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>PCC reduction results</h4>
+        <ul>
+          <li>Latency <b>55.64 → 34.54 ms</b> (−37.9%, n=56 paired)</li>
+          <li>AUC <b>0.9860 → 0.9911</b> (unchanged / slightly better)</li>
+          <li>v5_cv: −8.72% nodes, −5.67% edges</li>
+          <li class="warn">Lossy: 10.71% 3-way verdict disagreement</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout good"><b>v7 Capstone extractor:</b> recovers 30/30 angr timeouts, median <b>3.49 s</b> (max 5.98 s) — requires uniform v7 re-extraction.</div>
+  </section>
+
+  <!-- 6 -->
+  <section class="slide" data-notes="Explain why SVD: sparse hashed token features compressed to dense 32 dims, fitted per training fold to avoid leakage.">
+    <span class="tag">05 · Features</span>
+    <h2><span class="bar"></span>44-dimensional pure-graph node features</h2>
+    <div class="grid2">
+      <div class="card">
+        <h4>Per-node vector</h4>
+        <ul>
+          <li><b>12 structural / topological</b> features (degree, local stats)</li>
+          <li><b>32 SVD components</b> of hashed instruction-token features</li>
+          <li>SVD fitted <b>per training fold</b> — no leakage</li>
+          <li>Saved pickle-free as <code>.npz</code></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>v6 / v7 tree features (91-D)</h4>
+        <ul>
+          <li><code>[log1p(nodes), log1p(edges), edge/node ratio]</code></li>
+          <li>+ 88-D mean/max-pooled node features</li>
+          <li>Still pure graph — no PE metadata</li>
+          <li>Used by GBDT / RF hybrid add-ons</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">Why SVD? Raw instruction-token vocabulary is huge and sparse; SVD gives a compact dense representation that is cheap to store and safe to load.</div>
+  </section>
+
+  <!-- 7 -->
+  <section class="slide" data-notes="Key architecture facts: residual SAGE + GraphNorm, 3-head readout, size-invariant max pool removed the graph-size shortcut. Mention LOFO improvement if asked.">
+    <span class="tag">06 · Model</span>
+    <h2><span class="bar"></span>ImprovedGraphShield</h2>
+    <div class="grid2">
+      <div class="card">
+        <h4>Architecture</h4>
+        <ul>
+          <li>Linear 44→64 → LayerNorm → ReLU</li>
+          <li><b>3 × ResidualSAGEBlock</b> (GraphNorm + skip)</li>
+          <li>Readout: attention + mean + <b>size-invariant max</b> → 192-D</li>
+          <li>Head: LayerNorm → Linear → ReLU → Dropout 0.5 → Linear 2</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Why these choices</h4>
+        <ul>
+          <li><b>Attentional pooling</b> weights security-relevant blocks</li>
+          <li><b>Size-invariant max</b> scales by 1/√ln(N+e)</li>
+          <li>Graph-size shortcut: r = −0.4869 → <b>+0.0391</b> (p=0.58)</li>
+          <li>LOFO: Mediyes recall 0.35% / 12.8% → <b>~68–70%</b>; Zeroaccess → 100%</li>
+        </ul>
+      </div>
+    </div>
+    <div class="grid3" style="margin-top:16px">
+      <div class="stat"><div class="label">Model size</div><div class="value">43,331</div><div class="note">parameters</div></div>
+      <div class="stat"><div class="label">Weight file</div><div class="value">&lt;175 KB</div><div class="note">per seed checkpoint</div></div>
+      <div class="stat"><div class="label">Ensemble</div><div class="value">3 seeds</div><div class="note">43 · 44 · 45</div></div>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="slide" data-notes="Define delta_z. Emphasise thresholds chosen ONLY on OOF, accepted FPR<=2%, TPR>=95%, max coverage. Explain x64 seed-spread gate and toolchain routing.">
+    <span class="tag">07 · Training &amp; calibration</span>
+    <h2><span class="bar"></span>From logits to a risk-controlled verdict</h2>
+    <div class="eq">delta_z = z_malware − z_benign &nbsp;&nbsp;·&nbsp;&nbsp; BENIGN: delta_z &lt; low &nbsp;|&nbsp; REVIEW: low ≤ delta_z &lt; high &nbsp;|&nbsp; MALWARE: delta_z ≥ high</div>
+    <div class="grid2" style="margin-top:14px">
+      <div class="card">
+        <h4>Training protocol</h4>
+        <ul>
+          <li>3 seeds × 5-fold <b>group-disjoint</b> CV</li>
+          <li>DropEdge + node-feature jitter / masking</li>
+          <li>CosineAnnealing, gradient accumulation &amp; clipping</li>
+          <li>Per-seed <b>TemperatureScaler</b></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Deployed v5.1.0 thresholds</h4>
+        <ul>
+          <li>x86: <code>[-1.3534, +3.3894]</code></li>
+          <li>x64: <code>[-3.0552, +2.9423]</code> + <code>seed_spread &lt; 2.5</code></li>
+          <li>Selected on OOF only: AccFPR ≤ 2%, AccTPR ≥ 95%, max coverage</li>
+          <li>Toolchain routing (gcc_mingw / msys2_dll / go_buildinfo) → REVIEW</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout warn">Accepted metrics are measured <b>only on decided (non-REVIEW) samples</b> — always reported together with coverage.</div>
+  </section>
+
+  <!-- 9 -->
+  <section class="slide" data-notes="Stress pre-registration, frozen splits, cluster bootstrap by vendor/family, and that holdouts/sealed were reused so they are not blind. external_test_v6 is single-shot.">
+    <span class="tag">08 · Data &amp; protocol</span>
+    <h2><span class="bar"></span>Datasets, splits and statistical protocol</h2>
+    <div class="grid2">
+      <div class="card">
+        <h4>Frozen v5 cohort</h4>
+        <ul>
+          <li><b>3,380</b> uniform CFGs</li>
+          <li>2,841 CV = 1,672 benign + 1,169 malware</li>
+          <li>539 quarantined (holdouts / sealed)</li>
+          <li>x86 835/652 · x64 837/517 (ben/mal)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>v6 &amp; v7 cohorts</h4>
+        <ul>
+          <li>v6: 3,784 CFGs; 3,106 CV; <b>external_test_v6 = 139</b> single-shot</li>
+          <li>v7: +331 MalwareBazaar CFGs, +526 HF26 CFGs</li>
+          <li>Capstone / CIL / DLL uniform extractors</li>
+        </ul>
+      </div>
+    </div>
+    <div class="grid3" style="margin-top:16px">
+      <div class="stat"><div class="label">Uncertainty</div><div class="value">Cluster CI</div><div class="note">vendor / family bootstrap, 1,000×</div></div>
+      <div class="stat"><div class="label">Blind protocol</div><div class="value">Single-shot</div><div class="note">weights + thresholds frozen first</div></div>
+      <div class="stat"><div class="label">Non-blind sets</div><div class="value">Disclosed</div><div class="note">holdout_* / sealed_* reused</div></div>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="slide" data-notes="Read headline numbers. Do not hide REVIEW: on the blind 2026 set most malware lands in REVIEW under strict calibration. Coverage and error always together.">
+    <span class="tag">09 · Results</span>
+    <h2><span class="bar"></span>Key results</h2>
+    <table>
+      <tr><th>Evaluation</th><th>Result</th></tr>
+      <tr><td><b>v5.1.0 3-seed OOF</b> (n=2,841)</td><td>ROC-AUC <b class="green">0.9300 ± 0.0022</b> · Acc 84.85% ± 0.50% · BAcc 84.64% ± 0.82%</td></tr>
+      <tr><td><b>x86</b> cross-fitted 3-zone</td><td>coverage <b>72.02%</b> · AccFPR <b>1.58%</b> · AccTPR <b>95.48%</b></td></tr>
+      <tr><td><b>x64</b> cross-fitted 3-zone</td><td>coverage <b>20.46%</b> · AccFPR 1.63% · AccTPR 95.70% <span class="amber">(wide CIs)</span></td></tr>
+      <tr><td><b>DikeDataset</b> (4,062 scored)</td><td>AUC <b class="green">0.9931</b> · coverage 48.65% · AccFPR 0.57%</td></tr>
+      <tr><td><b>Blind TU Delft 2026</b> native (n=55)</td><td>v5.1.0 AUC 0.9906 · v6 AUC <b>1.0000</b> · most malware → <span class="pill review">REVIEW</span></td></tr>
+    </table>
+    <div class="callout warn">Strict calibration is safe but conservative: on unseen 2026 native malware, ~89–91% land in <span class="pill review">REVIEW</span>.</div>
+  </section>
+
+  <!-- 11 -->
+  <section class="slide" data-notes="This is the strongest scientific-rigour slide. Tell the confound discovery as a story: audit -> counterfactual proof -> uniform retrain -> progression.">
+    <span class="tag">10 · Scientific rigour</span>
+    <h2><span class="bar"></span>The v2 extraction confound — and the fix</h2>
+    <div class="grid2">
+      <div class="card">
+        <h4>What we found</h4>
+        <ul>
+          <li>595 malware graphs used <code>normalize=False</code></li>
+          <li>Benign graphs used <code>normalize=True</code> / <code>data_references=True</code></li>
+          <li>Model could learn the <b>extraction setting</b>, not malware</li>
+          <li>All v2 metrics are diagnostic only</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Proof &amp; remediation</h4>
+        <ul>
+          <li>Mirror counterfactual (100 benign x86): <b>+8.90</b> mean logit shift</li>
+          <li><b>74</b> BENIGN → MALWARE flips; 98/100 shifted up</li>
+          <li>v3 retrained from scratch with <b>uniform extraction</b></li>
+          <li>Residual shift shrank v3→v5: +2.85 → +3.20 → <b>+1.80</b></li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout good"><b>Version arc:</b> v3 uniform (AUC 0.9647, old-linker FPR 85.5%) → v4 +older benign (0.924, 39.0%) → v5 +Go/Rust +non-CS x64 +leak fix (<b>0.9300, deployed v5.1.0</b>).</div>
+  </section>
+
+  <!-- 12 -->
+  <section class="slide" data-notes="Emphasise these are offline prototypes with pre-registered promotion gates. v6 misses x64 gate by 1.9pp; v7 specialists are strong but not wired in.">
+    <span class="tag">11 · Roadmap</span>
+    <h2><span class="bar"></span>v6 and v7 prototypes (trained offline, not deployed)</h2>
+    <table>
+      <tr><th>Track</th><th>What</th><th>Headline result</th><th>Gate / caveat</th></tr>
+      <tr><td><b>v6.0.0 Pilot</b></td><td>3-hop GNN + 91-D pure-graph GBDT</td><td>OOF AUC <b>0.9412</b> · x64 AUC 0.9066 · Dike AUC 0.9961, cov 74.99%</td><td>x64 cov <b>38.13%</b> &lt; 40% gate → not deployed</td></tr>
+      <tr><td><b>Capstone CFG</b></td><td>Fast static extractor</td><td>30/30 angr timeouts recovered, median <b>3.49 s</b></td><td>Needs uniform v7 re-extraction</td></tr>
+      <tr><td><b>.NET v7.1</b></td><td>CIL CFG + GNN/tree hybrid</td><td>CV AUC 0.9803 · blind hf26 AUC <b>0.9893</b> · cov 78.57% · 0% AccFPR</td><td>917 KB · n_ben=13 caveat</td></tr>
+      <tr><td><b>.DLL v7</b></td><td>Export-seeded Capstone + RF</td><td>CV AUC <b>0.9681</b> · blind 820/820 x86 caught</td><td><b>x86 only</b> · 0/3 x64 caught → x64 REVIEW</td></tr>
+    </table>
+  </section>
+
+  <!-- 13 -->
+  <section class="slide" data-notes="Say limitations before examiners ask. Then finish with the concrete future-work plan. Shows maturity and honesty.">
+    <span class="tag">12 · Limitations &amp; future work</span>
+    <h2><span class="bar"></span>Limitations — and what comes next</h2>
+    <div class="grid2">
+      <div class="card">
+        <h4>Limitations we disclose</h4>
+        <ul>
+          <li>Research prototype — <b>not an antivirus</b>; narrow deployed scope (native x86/x64 EXE)</li>
+          <li>x64 coverage weak (20.46% deployed, 38.13% v6)</li>
+          <li>REVIEW-heavy under strict calibration</li>
+          <li>Source / era / toolchain confounds; reused holdouts are not blind</li>
+          <li>Timeout bias &gt;3 MB (93.3%); PCC lossy; v7 not wired</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Future work</h4>
+        <ul>
+          <li>Matched non-CS x64 + MinGW/Go/Rust malware &amp; benign data</li>
+          <li>Uniform Capstone v7 re-extraction → retrain to pass 40% x64 gate</li>
+          <li>Wire v6 hybrid + v7.1 .NET + v7 .DLL with format gating</li>
+          <li>Collect x64 DLL malware &amp; code-bearing benign DLLs</li>
+          <li>Larger non-TU-Delft blind test; ONNX / quantised laptop deployment</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 14 -->
+  <section class="slide" data-notes="Switch to browser demo: benign, malware, REVIEW, abstain. Then thank the panel and invite questions.">
+    <span class="tag">13 · Demo</span>
+    <h2><span class="bar"></span>Live demo &amp; thank you</h2>
+    <div class="grid3">
+      <div class="stat"><div class="label">Benign sample</div><div class="value green">BENIGN</div><div class="note">negative delta_z</div></div>
+      <div class="stat"><div class="label">Malware sample</div><div class="value red">MALWARE</div><div class="note">positive delta_z</div></div>
+      <div class="stat"><div class="label">Uncertain sample</div><div class="value amber">REVIEW</div><div class="note">between calibrated cutoffs</div></div>
+    </div>
+    <div class="callout" style="margin-top:20px">
+      <b>FastAPI + uvicorn</b> · static analysis only · 43k-param CPU model · graph visualization + GNNExplainer attribution<br>
+      <span class="muted">Run: <code>python -m uvicorn src.web.app:app --host 127.0.0.1 --port 8000</code> → http://127.0.0.1:8000</span>
+    </div>
+    <p style="margin-top:22px;font-size:26px;font-weight:600">Thank you — questions welcome.</p>
+  </section>
+
+</div>
+
+<div class="notes" id="notes"></div>
+<div class="footer">
+  <div class="left">
+    <span class="brand">GraphShield</span>
+    <span id="counter">1 / 14</span>
+    <span class="muted">← → navigate · N notes · F fullscreen</span>
+  </div>
+  <div class="nav">
+    <button class="navbtn" id="prev">← Prev</button>
+    <button class="navbtn" id="notesBtn">Notes (N)</button>
+    <button class="navbtn" id="next">Next →</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const progress = document.getElementById('progress');
+  const counter = document.getElementById('counter');
+  const notesEl = document.getElementById('notes');
+  let i = 0;
+
+  function show(n){
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    progress.style.width = ((i + 1) / slides.length * 100) + '%';
+    counter.textContent = (i + 1) + ' / ' + slides.length;
+    notesEl.innerHTML = '<b>Speaker notes:</b> ' + (slides[i].dataset.notes || '');
+  }
+  function next(){ show(i + 1); }
+  function prev(){ show(i - 1); }
+  function toggleNotes(){ notesEl.classList.toggle('show'); }
+  function toggleFull(){
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  }
+
+  document.getElementById('next').addEventListener('click', next);
+  document.getElementById('prev').addEventListener('click', prev);
+  document.getElementById('notesBtn').addEventListener('click', toggleNotes);
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight','PageDown',' '].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft','PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key.toLowerCase() === 'n') toggleNotes();
+    else if (e.key.toLowerCase() === 'f') toggleFull();
+  });
+  show(0);
+})();
+</script>
+</body>
+</html>
